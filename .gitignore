@@ -61,3 +61,16 @@ CLAUDE.local.md
 *.mp4
 *.mov
 *.mkv
+
+# impeccable-ignore-start
+# Impeccable design skills: commit the shared context, ignore runtime working files.
+.impeccable/*
+!.impeccable/config.json
+!.impeccable/design.json
+!.impeccable/surfaces/
+!.impeccable/live/
+!.impeccable/critique/
+.impeccable/critique/*
+!.impeccable/critique/ignore.md
+.impeccable/config.local.json
+# impeccable-ignore-end

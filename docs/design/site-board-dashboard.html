@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fleet Manager — Site Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0B3D91;--blue-d:#08306f;--ink:#111418;--steel:#8A9099;--label:#5E6570;--ground:#E8EBEE;--line:#D3D8DE;--amber:#E0A100;--ok:#1E7A4C;--res:#0B3D91;--shop:#B45309;--bad:#C62828;--off:#8A9099}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+body{font-family:Archivo,system-ui,sans-serif;font-stretch:100%;color:var(--ink);background:var(--ground);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+.k{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--label)}
+.num{font-stretch:118%;font-weight:800;letter-spacing:-.01em;line-height:1}
+/* shell */
+.top{height:56px;background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 24px 0 0}
+.brand{width:232px;padding-left:24px;display:flex;align-items:center;gap:10px;font-stretch:118%;font-weight:800;font-size:17px;letter-spacing:.01em}
+.brand i{width:22px;height:22px;background:var(--amber);display:block;border:2px solid #fff}
+.search{margin-left:24px;width:420px;height:36px;background:#fff;border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 12px;color:#5E6570}
+.search kbd{margin-left:auto;font:600 11px Archivo;border:1px solid var(--line);border-radius:3px;padding:1px 5px;color:var(--label)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:14px}
+.bell{position:relative;width:38px;height:38px;border-radius:4px;display:grid;place-items:center}
+.bell b{position:absolute;top:3px;right:2px;background:var(--amber);color:var(--ink);font-size:11px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;border:2px solid var(--blue)}
+.user{display:flex;align-items:center;gap:10px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.28);border-radius:4px;font-weight:600}
+.user span{width:28px;height:28px;border-radius:3px;background:#fff;color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:800}
+.wrap{display:flex;height:844px}
+nav{width:232px;background:#fff;border-right:1px solid var(--line);padding:16px 12px}
+nav a{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:4px;color:#2A3038;text-decoration:none;font-weight:500;margin-bottom:2px}
+nav a svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;color:var(--steel)}
+nav a.on{background:#FFF4D6;color:var(--ink);font-weight:700;box-shadow:inset 3px 0 0 var(--amber)}
+nav a.on svg{color:var(--ink)}
+nav .sec{margin:6px 12px 10px}
+main{flex:1;padding:22px 28px;display:grid;grid-template-columns:repeat(12,1fr);gap:16px;align-content:start}
+.head{grid-column:1/-1;display:flex;align-items:flex-end;gap:16px;margin-bottom:2px}
+h1{font-stretch:118%;font-weight:800;font-size:30px;line-height:1}
+.date{color:var(--label);font-weight:500;padding-bottom:2px}
+.btn{height:38px;padding:0 16px;border-radius:4px;border:1px solid var(--line);background:#fff;font:600 14px Archivo;color:var(--ink);display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:var(--ink);font-weight:700}
+.btn.sm{height:30px;padding:0 12px;font-size:13px}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.head .acts{margin-left:auto;display:flex;gap:10px}
+/* signature: boards */
+.board{background:#fff;border:2px solid var(--blue);display:flex;flex-direction:column}
+.band{background:var(--blue);color:#fff;height:36px;display:flex;align-items:center;gap:10px;padding:0 14px}
+.band .k{color:#BFD0EE}
+.band h2,.band h3{font-size:14px;font-weight:700;font-stretch:112%;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band em{margin-left:auto;font-style:normal;font-size:12px;color:#BFD0EE}
+.fields{display:grid;border-top:2px solid var(--ink)}
+.fields div{padding:8px 14px;border-right:1px solid var(--line)}
+.fields div:last-child{border-right:0}
+.fields dd{font-weight:700;font-size:14px;margin-top:2px;white-space:nowrap}
+/* fleet */
+.fleet{grid-column:span 7}
+.fleet .body{display:flex;flex:1}
+.fleet .total{width:200px;padding:16px 18px;border-right:2px solid var(--ink)}
+.fleet .total .num{font-size:96px;margin:6px 0 4px}
+.fleet .split{flex:1;padding:16px 18px;display:flex;flex-direction:column}
+.stat{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.stat div{padding-left:12px;border-left:4px solid}
+.stat .num{font-size:40px;margin-top:6px}
+.bar{display:flex;height:12px;margin-top:auto;gap:2px}
+.bar i{display:block}
+.legend{margin-top:8px;color:var(--label);font-size:12px}
+/* panel */
+.panel{background:#fff;border:1px solid var(--line);border-radius:4px;display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:15px;font-weight:700;font-stretch:112%}
+.ph a{margin-left:auto;color:var(--blue);font-weight:600;font-size:13px;text-decoration:none}
+.act{grid-column:span 5}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .num{font-size:34px}
+.row b{display:block;font-weight:700}
+.row p{color:#3A414B;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:3px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-crit{background:#FDECEC;color:var(--bad)}.b-warn{background:#FCEFE3;color:var(--shop)}.b-pend{background:#E7EEFA;color:var(--blue)}
+/* sites */
+.site{grid-column:span 3}
+.site .big{padding:14px 14px 10px;display:flex;align-items:flex-end;gap:10px}
+.site .big .num{font-size:60px}
+.site .big span{color:var(--label);font-size:12px;padding-bottom:6px;line-height:1.25}
+.meter{height:8px;margin:0 14px 14px;background:#E3E7EC;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--blue)}
+.site .fields{grid-template-columns:1fr 1fr}
+.site .fields div:nth-child(2){border-right:0}
+.site .fields div:nth-child(n+3){border-top:1px solid var(--line)}
+.over .num,.over .spent{color:var(--bad)}.over .meter i{background:var(--bad)}
+/* table */
+.req{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:9px 16px;background:#F5F6F8;border-bottom:1px solid var(--line)}
+th.s::after{content:" \2195";color:var(--steel)}
+th.sorted::after{content:" \2191";color:var(--ink)}
+td{padding:10px 16px;border-bottom:1px solid var(--line);font-weight:500}
+tr:last-child td{border-bottom:0}
+td.eq{font-weight:700}
+td.r{text-align:right;white-space:nowrap}
+td.r .btn+.btn{margin-left:8px}
+</style></head><body>
+<header class="top">
+  <div class="brand"><i></i>Fleet Manager</div>
+  <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search equipment, sites, reservations<kbd>Ctrl K</kbd></label>
+  <div class="tools">
+    <span class="bell" aria-label="Notifications, 3 unread"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b>3</b></span>
+    <span class="user"><span>FM</span>Fleet manager<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+</header>
+<div class="wrap">
+<nav>
+  <div class="k sec">Workspace</div>
+  <a class="on" href="#"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="5"/><rect x="13" y="10" width="8" height="11"/><rect x="3" y="13" width="8" height="8"/></svg>Dashboard</a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 17h13v-5l-3-4H8v4H3z"/><circle cx="7" cy="18" r="2"/><circle cx="14" cy="18" r="2"/><path d="M16 12h5V7"/></svg>Equipment</a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-2 8 2v16"/><path d="M9 21v-5h6v5M8 9h2M14 9h2M8 13h2M14 13h2"/></svg>Sites</a>
+  <a href="#"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17"/><path d="M8 2v4M16 2v4M8 12l3 3 5-5"/></svg>Reservations</a>
+  <a href="#"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9-4-4 9-9z"/></svg>Maintenance</a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16V9M12 16V5M17 16v-4"/></svg>Operations</a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</a>
+</nav>
+<main>
+  <div class="head"><h1>Dashboard</h1><span class="date">Monday 30 Nov 2026</span>
+    <div class="acts"><button class="btn pri">+ New reservation</button></div></div>
+
+  <section class="board fleet">
+    <div class="band"><span class="k">Board</span><h2>Fleet status</h2><em>4 active sites</em></div>
+    <div class="body">
+      <div class="total"><div class="k">Machines in fleet</div><div class="num">20</div><div style="color:var(--label);font-size:13px">12 ready to send today</div></div>
+      <div class="split">
+        <div class="stat">
+          <div style="border-color:var(--ok)"><div class="k">Available</div><div class="num">12</div></div>
+          <div style="border-color:var(--res)"><div class="k">Reserved</div><div class="num">5</div></div>
+          <div style="border-color:var(--shop)"><div class="k">In workshop</div><div class="num">1</div></div>
+          <div style="border-color:var(--bad)"><div class="k">Defective</div><div class="num" style="color:var(--bad)">1</div></div>
+          <div style="border-color:var(--off)"><div class="k">Retired</div><div class="num" style="color:var(--steel)">1</div></div>
+        </div>
+        <div class="bar"><i style="flex:12;background:var(--ok)"></i><i style="flex:5;background:var(--res)"></i><i style="flex:1;background:var(--shop)"></i><i style="flex:1;background:var(--bad)"></i><i style="flex:1;background:var(--off)"></i></div>
+        <div class="legend">Available 12 · Reserved 5 · In workshop 1 · Defective 1 · Retired 1</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel act">
+    <div class="ph"><h2>Needs your action</h2><span class="badge b-pend">8 items</span></div>
+    <div class="row"><span class="num">5</span><div><b>Pending approvals</b><p>Reservation requests waiting for a decision</p></div><button class="btn sm">Review</button></div>
+    <div class="row"><span class="num" style="color:var(--shop)">2</span><div><b>Overdue service</b><p>CAT D8 Bulldozer · 103 days overdue</p><p>Volvo EC220E Excavator · engine hours reached</p></div><button class="btn sm">Plan revision</button></div>
+    <div class="row"><span class="num" style="color:var(--bad)">1</span><div><b>Defective</b><p>Volvo EC220E · hydraulic oil leak</p></div><span class="badge b-crit">Critical</span></div>
+  </section>
+
+  <section class="board site"><div class="band"><span class="k">Site</span><h3>North Ring Road</h3></div>
+    <div class="big"><span class="num">3%</span><span>of budget<br>spent</span></div><div class="meter"><i style="width:3%"></i></div>
+    <dl class="fields"><div><dt class="k">Location</dt><dd>Bucharest</dd></div><div><dt class="k">Ends</dt><dd>30 Jun 2027</dd></div><div><dt class="k">Budget</dt><dd>850.000 RON</dd></div><div><dt class="k">Spent</dt><dd>28.600 RON</dd></div></dl></section>
+  <section class="board site"><div class="band"><span class="k">Site</span><h3>Dambovita Bridge</h3></div>
+    <div class="big"><span class="num">90%</span><span>of budget<br>spent</span></div><div class="meter"><i style="width:90%"></i></div>
+    <dl class="fields"><div><dt class="k">Location</dt><dd>Bucharest</dd></div><div><dt class="k">Ends</dt><dd>31 Aug 2027</dd></div><div><dt class="k">Budget</dt><dd>65.000 RON</dd></div><div><dt class="k">Spent</dt><dd>58.485 RON</dd></div></dl></section>
+  <section class="board site over"><div class="band"><span class="k">Site</span><h3>Pipera Business Park</h3></div>
+    <div class="big"><span class="num">112%</span><span class="badge b-crit" style="margin-bottom:8px">Over budget</span></div><div class="meter"><i style="width:100%"></i></div>
+    <dl class="fields"><div><dt class="k">Location</dt><dd>Voluntari</dd></div><div><dt class="k">Ends</dt><dd>—</dd></div><div><dt class="k">Budget</dt><dd>20.000 RON</dd></div><div><dt class="k">Spent</dt><dd class="spent">22.480 RON</dd></div></dl></section>
+  <section class="board site"><div class="band"><span class="k">Site</span><h3>A1 Highway Section 4</h3></div>
+    <div class="big"><span class="num">2%</span><span>of budget<br>spent</span></div><div class="meter"><i style="width:2%"></i></div>
+    <dl class="fields"><div><dt class="k">Location</dt><dd>Giurgiu</dd></div><div><dt class="k">Ends</dt><dd>—</dd></div><div><dt class="k">Budget</dt><dd>2.300.000 RON</dd></div><div><dt class="k">Spent</dt><dd>55.080 RON</dd></div></dl></section>
+
+  <section class="panel req">
+    <div class="ph"><h2>Pending requests</h2><span class="badge b-pend">5 waiting</span><a href="#">Open approvals inbox</a></div>
+    <table><thead><tr><th class="k s">Equipment</th><th class="k s">Site</th><th class="k sorted">Dates</th><th class="k">Status</th><th class="k" style="text-align:right">Decision</th></tr></thead>
+    <tbody>
+      <tr><td class="eq">CAT 320 Excavator</td><td>North Ring Road</td><td>7–11 Dec 2026</td><td><span class="badge b-pend">Pending</span></td><td class="r"><button class="btn sm blue">Approve</button><button class="btn sm">Reject</button></td></tr>
+      <tr><td class="eq">Tadano ATF 60 Crane</td><td>Dambovita Bridge</td><td>11–14 Dec 2026</td><td><span class="badge b-pend">Pending</span></td><td class="r"><button class="btn sm blue">Approve</button><button class="btn sm">Reject</button></td></tr>
+    </tbody></table>
+  </section>
+</main>
+</div>
+</body></html>
