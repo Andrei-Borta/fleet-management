@@ -1,0 +1,46 @@
+name: Claude UI (Impeccable)
+description: UI redesign task for people using Claude Code with the Impeccable skill
+title: "[UI] "
+labels: ["frontend", "claude-ui", "optional", "priority:should"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Only pick this up if you use Claude Code with the [Impeccable](https://impeccable.style) skill installed.**
+        Follow `docs/STYLE_GUIDE.md` (the style chosen in #137) and the *Claude UI issues* rules in CONTRIBUTING.md.
+  - type: input
+    id: story
+    attributes:
+      label: Parent
+      placeholder: "Part of #112"
+  - type: input
+    id: area
+    attributes:
+      label: Page or area
+      placeholder: "Dashboard and site costs"
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Impeccable commands to run
+      value: |
+        - `/critique` on the area, then apply the style guide
+        - `/audit` and `/polish` before opening the PR
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] Only styles change: tokens and component styles, no behaviour, route or `data-testid` changes
+        - [ ] Looks right in light and dark mode and at 375 px
+        - [ ] Playwright specs still pass
+        - [ ] Before/after screenshots in the PR
+    validations:
+      required: true
+  - type: textarea
+    id: deps
+    attributes:
+      label: Depends on
+      description: The style decision and the feature issues of this page
+      placeholder: "#137, #138"
