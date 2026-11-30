@@ -16,43 +16,68 @@ body {
 
 body {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
+// Browser surfaces carry the design too.
+::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
+}
+input,
+textarea {
+  caret-color: var(--color-brand);
+}
+* {
+  scrollbar-color: var(--color-border) transparent;
+}
+
+// Type scale (STYLE_GUIDE §4). Headings use Archivo slightly wide; numbers wider and heavier.
 h1,
 .text-h1 {
-  font-size: 24px;
-  font-weight: 650;
-  line-height: 1.3;
+  font-size: var(--text-h1);
+  font-weight: 800;
+  font-stretch: var(--font-stretch-display);
+  line-height: 1.1;
   margin: 0;
   letter-spacing: -0.01em;
 }
 h2,
 .text-h2 {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--text-h2);
+  font-weight: 700;
+  font-stretch: var(--font-stretch-heading);
+  line-height: 1.3;
   margin: 0 0 var(--space-4);
 }
 h3,
 .text-h3 {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-h3);
+  font-weight: 700;
   margin: 0 0 var(--space-3);
 }
 .text-display {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: var(--text-display);
+  font-weight: 800;
+  font-stretch: var(--font-stretch-display);
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 .text-caption {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
+  color: var(--color-text-muted);
+}
+.text-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 .text-muted {
@@ -63,23 +88,101 @@ h3,
 }
 
 a {
-  color: var(--color-primary-text);
+  color: var(--color-brand);
+  text-underline-offset: 0.2em;
+}
+[data-theme='dark'] a {
+  color: var(--color-info);
 }
 
+// Focus: a 2px ring that passes 3:1 everywhere; amber on the blue shell.
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+.sidenav :focus-visible,
+.site-board-band :focus-visible {
+  outline-color: var(--color-focus-ring-on-brand);
 }
 
 // Layout building blocks (see STYLE_GUIDE §5–6)
 .card {
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-1);
   padding: var(--space-5);
 }
 .card + .card {
   margin-top: var(--space-5);
+}
+
+// Board: the signature container for facts that matter most (fleet, sites, needs-your-action).
+// A 2px brand frame, a brand band with the title, then labelled fields over an ink rule.
+.site-board {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: var(--border-frame) solid var(--color-frame);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.site-board-band {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--band-height);
+  padding: 0 var(--space-4);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: var(--text-h3);
+    font-weight: 700;
+    font-stretch: var(--font-stretch-heading);
+    color: inherit;
+  }
+  .text-caption,
+  .text-label {
+    color: var(--color-on-brand-muted);
+  }
+}
+.site-board-body {
+  padding: var(--space-4);
+}
+.site-board-fields {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: var(--border-frame) solid var(--color-rule);
+
+  > div {
+    padding: var(--space-2) var(--space-4);
+    border-right: 1px solid var(--color-border);
+  }
+  > div:last-child {
+    border-right: 0;
+  }
+  dt {
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  dd {
+    margin: var(--space-1) 0 0;
+    font-weight: 700;
+  }
+}
+.site-board-num {
+  font-weight: 800;
+  font-stretch: var(--font-stretch-display);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
 .filters-bar {
@@ -89,7 +192,8 @@ a {
   align-items: center;
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-5);
-  background: var(--color-surface-alt);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
@@ -110,6 +214,7 @@ a {
 
 .kpi {
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
   padding: var(--space-5);
@@ -141,7 +246,7 @@ a {
 // Danger variant for destructive flat buttons
 .mat-mdc-unelevated-button.danger {
   --mat-button-filled-container-color: var(--color-danger);
-  --mat-button-filled-label-text-color: #fff;
+  --mat-button-filled-label-text-color: var(--color-on-danger);
 }
 
 // Feedback messages from NotificationService: a coloured edge tells success and error apart.
@@ -154,8 +259,11 @@ a {
   }
 }
 
+// Reduced motion removes decorative movement but keeps loading feedback (progress bars) alive.
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *:not(.mdc-linear-progress__bar-inner):not(.mdc-linear-progress__primary-bar):not(
+      .mdc-linear-progress__secondary-bar
+    ) {
     transition: none !important;
     animation: none !important;
   }
