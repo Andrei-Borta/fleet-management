@@ -14,7 +14,12 @@
   defective, in service or retired equipment and anything booked or in maintenance then. It may be empty.
 - `GET /reservations/alternatives?equipment_id=&start=&end=` returns the same list on demand. All three
   are required and the dates are inclusive (`422` when `end` is before `start`, `404` for unknown equipment).
-- Role: header `X-Role: site_manager | fleet_manager | mechanic | operator` (default `fleet_manager`).
+- Authentication: `POST /auth/login` takes `{email, password}` and returns `{access_token, token_type}`.
+  Send the token as `Authorization: Bearer <access_token>`; `GET /auth/me` returns the current user.
+  Invalid credentials, inactive users and invalid or expired tokens return `401`.
+- Role: authenticated requests use the current user's role. During the transition, requests without an
+  Authorization header may use `X-Role: site_manager | fleet_manager | mechanic | operator` (default
+  `fleet_manager`). A supplied invalid Authorization header never falls back to `X-Role`.
 - Money: `Decimal` serialized as a number with 2 decimals. Currency: RON.
 - Frontend models mirror the response schemas in `features/<x>/<x>.models.ts`. Check them against
   `/docs` (Swagger) when the backend changes.
@@ -79,7 +84,7 @@
   interval or its last-service reading is not set. Overdue rows come first. This only reports: it does not
   change the equipment status.
 - `POST /operations/checklists` records an operator daily safety checklist (`equipment_id`, `date`, `items: [{name, ok, critical}]`). If any critical item fails (`ok` is `false` and `critical` is `true`), an open critical defect is created and the equipment is auto-blocked to `defective` (unless retired or in service). `GET /operations/checklists?equipment_id=&date=` lists checklists with optional equipment and date filters.
-- `GET /notifications?unread=` lists the feed of the role in `X-Role`, newest first (at most 50);
+- `GET /notifications?unread=` lists the feed of the current role, newest first (at most 50);
   `unread=true` keeps only unread ones. Each item is `{id, role, title, body, link, created_at, read_at}`;
   `link` is an app route to open on click and `read_at` is `null` while unread. Notifications are created
   by the events themselves: an approved or rejected reservation notifies `site_manager` (link

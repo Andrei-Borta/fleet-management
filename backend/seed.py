@@ -16,10 +16,12 @@ import argparse
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+from pwdlib import PasswordHash
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionLocal
+from app.core.deps import Role
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.maintenance.models import (
     Defect,
@@ -34,6 +36,7 @@ from app.modules.notifications.models import Notification
 from app.modules.operations.models import Checklist, ChecklistItem, UsageLog
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
+from app.modules.users.models import User
 
 SERIAL_PREFIX = "DEMO-"
 
@@ -573,9 +576,27 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
     def moment(value: datetime | None) -> datetime | None:
         return None if value is None else value + offset
 
+    accounts = (
+        ("fleet@demo.ro", "Fleet Manager", Role.FLEET_MANAGER),
+        ("site@demo.ro", "Site Manager", Role.SITE_MANAGER),
+        ("mechanic@demo.ro", "Mechanic", Role.MECHANIC),
+        ("operator@demo.ro", "Operator", Role.OPERATOR),
+    )
+    existing = set(
+        session.scalars(select(User.email).where(User.email.in_([a[0] for a in accounts])))
+    )
+    missing = [account for account in accounts if account[0] not in existing]
+    if missing:
+        password_hash = PasswordHash.recommended().hash("DemoFleet123!")
+        session.add_all(
+            User(email=email, full_name=name, role=role, password_hash=password_hash)
+            for email, name, role in missing
+        )
     if reset:
         _clear(session)
     elif _already_seeded(session):
+        if missing:
+            session.commit()
         return {}
 
     sites = {

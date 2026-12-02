@@ -39,3 +39,19 @@ Angular CLI usage analytics are disabled for the project (`"analytics": false` i
 ```bash
 docker compose up -d db      # Postgres 16 on localhost:5432, user/pass/db = fleet
 ```
+
+## Demo sign-in
+
+After running `alembic upgrade head` and `python seed.py` from `backend/`, sign in
+with `fleet@demo.ro`, `site@demo.ro`, `mechanic@demo.ro`, or `operator@demo.ro`.
+Each demo account uses the password `DemoFleet123!`. These credentials are for local
+demonstrations only. Existing accounts are not overwritten when the seed is rerun.
+
+Copy `backend/.env.example` to `backend/.env` if you have not already done so, and
+set `JWT_SECRET` to a strong, unique secret outside local development. The example
+value is for development only.
+
+`POST /api/v1/auth/login` accepts JSON with `email` and `password`, and returns an
+`access_token` and `token_type`. Send `Authorization: Bearer <access_token>` to
+`GET /api/v1/auth/me` and other API endpoints. During the transition, `X-Role` is
+accepted only when no Authorization header is supplied.
