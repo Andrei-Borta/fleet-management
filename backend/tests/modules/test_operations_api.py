@@ -1,6 +1,6 @@
 """HTTP API tests for the operations usage logging and checklist endpoints."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from uuid import uuid4
 
 import pytest
@@ -8,20 +8,23 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.deps import Role
 from app.main import app
 
 
 @pytest.fixture
-def client(db: Session) -> Iterator[TestClient]:
+def client(db: Session, auth_headers: Callable[[Role], dict[str, str]]) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
 
 
-def test_usage_logging_api_flow(client: TestClient) -> None:
+def test_usage_logging_api_flow(
+    client: TestClient, auth_headers: Callable[[Role], dict[str, str]]
+) -> None:
     eq = client.post(
         "/api/v1/equipment",
         json={
@@ -43,6 +46,7 @@ def test_usage_logging_api_flow(client: TestClient) -> None:
         },
     ).json()
 
+    client.headers.update(auth_headers(Role.OPERATOR))
     post_resp = client.post(
         "/api/v1/operations/usage",
         json={
@@ -69,7 +73,9 @@ def test_usage_logging_api_flow(client: TestClient) -> None:
     assert len(summary["items"]) == 1
 
 
-def test_checklist_api_passing_flow(client: TestClient) -> None:
+def test_checklist_api_passing_flow(
+    client: TestClient, auth_headers: Callable[[Role], dict[str, str]]
+) -> None:
     eq = client.post(
         "/api/v1/equipment",
         json={
@@ -80,6 +86,7 @@ def test_checklist_api_passing_flow(client: TestClient) -> None:
         },
     ).json()
 
+    client.headers.update(auth_headers(Role.OPERATOR))
     post_resp = client.post(
         "/api/v1/operations/checklists",
         json={

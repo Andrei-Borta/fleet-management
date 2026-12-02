@@ -53,5 +53,6 @@ value is for development only.
 
 `POST /api/v1/auth/login` accepts JSON with `email` and `password`, and returns an
 `access_token` and `token_type`. Send `Authorization: Bearer <access_token>` to
-`GET /api/v1/auth/me` and other API endpoints. During the transition, `X-Role` is
-accepted only when no Authorization header is supplied.
+`GET /api/v1/auth/me` and other API endpoints. Authentication is required for API
+requests except login; the old `X-Role` header no longer grants access. Sign in through
+the frontend login page to use the application.

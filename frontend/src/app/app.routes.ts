@@ -1,5 +1,7 @@
 import { inject, isDevMode } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+
+import { AuthService } from './core/auth.service';
 
 import { RoleService, roleGuard } from './core/role.service';
 
@@ -10,6 +12,9 @@ const roleHome = () => inject(RoleService).home();
 const devRoutes: Routes = [
   {
     path: 'dev/ui-kit',
+    canActivate: [
+      () => (inject(AuthService).currentUser() ? true : inject(Router).parseUrl('/login')),
+    ],
     title: 'UI kit',
     loadComponent: () => import('./dev/ui-kit.page').then((m) => m.UiKitPage),
   },
@@ -108,6 +113,14 @@ const featureRoutes: Routes = [
 ];
 
 export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Sign in',
+    canActivate: [
+      () => (inject(AuthService).currentUser() ? inject(Router).parseUrl(roleHome()) : true),
+    ],
+    loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
+  },
   { path: '', pathMatch: 'full', redirectTo: roleHome },
   ...(isDevMode() ? devRoutes : []),
   { path: '', canActivateChild: [roleGuard], children: featureRoutes },

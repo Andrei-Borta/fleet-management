@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { authHeaders } from './support/auth';
+import { expect, test } from './support/fixtures';
 
 test('real API: shows approved booking costs against the site budget', async ({
   page,
@@ -23,7 +24,7 @@ test('real API: shows approved booking costs against the site budget', async ({
   expect(siteResponse.ok()).toBeTruthy();
   const site = await siteResponse.json();
   const bookingResponse = await request.post(`${api}/reservations`, {
-    headers: { 'X-Role': 'site_manager' },
+    headers: await authHeaders(request, 'site_manager'),
     data: {
       equipment_id: equipment.id,
       site_id: site.id,

@@ -1,4 +1,4 @@
-"""API router for the notifications module. Notifications belong to the role in X-Role."""
+"""API router for notifications belonging to the authenticated user’s role."""
 
 from fastapi import APIRouter
 

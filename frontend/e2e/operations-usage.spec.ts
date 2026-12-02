@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { loginAs } from './support/auth';
+import { expect, test } from './support/fixtures';
 
 test('operator logs equipment hours and fuel and sees per-site totals in history', async ({ page }) => {
   const unique = `usage-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -52,7 +53,7 @@ test('operator logs equipment hours and fuel and sees per-site totals in history
   });
 
   await page.goto('/operations');
-  await page.getByTestId('role-switcher').selectOption('operator');
+  await loginAs(page, 'operator');
   await page.getByRole('tab', { name: 'Hours and fuel' }).click();
   await page.getByRole('combobox', { name: 'Equipment', exact: true }).click();
   await page.getByRole('option', { name: equipment.name, exact: true }).click();

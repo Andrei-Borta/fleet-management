@@ -1,3 +1,4 @@
+@if (auth.currentUser()) {
 <aside id="app-sidenav" class="sidenav" #sidenav [class.open]="navOpen()" data-testid="sidenav">
   <div class="brand">
     <span class="logo material-symbols-rounded" aria-hidden="true">front_loader</span>
@@ -116,18 +117,13 @@
         </section>
       }
     </div>
-    <label class="role">
-      <span class="text-caption">Role</span>
-      <select
-        data-testid="role-switcher"
-        [ngModel]="roleService.role()"
-        (ngModelChange)="switchRole($event)"
-      >
-        @for (r of roles; track r.value) {
-          <option [value]="r.value">{{ r.label }}</option>
-        }
-      </select>
-    </label>
+    <button mat-button [matMenuTriggerFor]="userMenu" data-testid="user-menu">
+      <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
+      <span class="user-role text-caption">&nbsp;&middot; {{ roleLabel() }}</span>
+    </button>
+    <mat-menu #userMenu="matMenu">
+      <button mat-menu-item (click)="auth.logout()">Log out</button>
+    </mat-menu>
     <button
       mat-icon-button
       data-testid="theme-toggle"
@@ -143,3 +139,7 @@
     <router-outlet />
   </main>
 </div>
+
+} @else {
+  <main class="login-content"><router-outlet /></main>
+}

@@ -1,6 +1,6 @@
 """HTTP coverage for maintenance due dates and defect reporting."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from uuid import uuid4
 
 import pytest
@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment, EquipmentStatus
 
@@ -46,10 +47,12 @@ DEFECTS = "/api/v1/maintenance/defects"
 
 
 @pytest.fixture
-def maintenance_client(db: Session) -> Iterator[TestClient]:
+def maintenance_client(
+    db: Session, auth_headers: Callable[[Role], dict[str, str]]
+) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)

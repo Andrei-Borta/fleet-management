@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { authHeaders } from './support/auth';
+import { expect, test } from './support/fixtures';
 
 import type { FleetStats } from '../src/app/features/dashboard/dashboard.models';
 import type { EquipmentStatus } from '../src/app/features/equipment/equipment.models';
@@ -147,7 +148,7 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     await expect(page.getByText('Defective', { exact: true })).toBeVisible();
 
     const blocked = await request.post(`${API}/reservations`, {
-      headers: { 'X-Role': 'site_manager' },
+      headers: await authHeaders(request, 'site_manager'),
       data: {
         equipment_id: alternative.id,
         site_id: site.id,
@@ -159,7 +160,7 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
 
     // Scene 4, mechanic: repair with parts and labour, then close it. Done through the API because
     // the board plans repairs for today, and the cost must fall on the 2027 booking checked below.
-    const mechanic = { 'X-Role': 'mechanic' };
+    const mechanic = await authHeaders(request, 'mechanic');
     const interventionResponse = await request.post(`${API}/maintenance/interventions`, {
       headers: mechanic,
       data: {

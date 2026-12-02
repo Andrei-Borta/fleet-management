@@ -1,4 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { authHeaders, loginAs, tokenRole } from './support/auth';
+import { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 import type { Notification } from '../src/app/features/notifications/notifications.models';
 
@@ -102,7 +104,7 @@ test('the panel closes on a click outside it and on Escape', async ({ page }) =>
 test('notification feed refreshes with the newly selected role', async ({ page }) => {
   const rolesSeen: string[] = [];
   await page.route('**/api/v1/notifications', async (route) => {
-    const role = route.request().headers()['x-role'] ?? '';
+    const role = tokenRole(route.request().headers()['authorization']);
     rolesSeen.push(role);
     const operator = role === 'operator';
     await route.fulfill({
@@ -116,7 +118,7 @@ test('notification feed refreshes with the newly selected role', async ({ page }
 
   await page.goto('/');
   await expect.poll(() => rolesSeen).toContain('fleet_manager');
-  await page.getByTestId('role-switcher').selectOption('operator');
+  await loginAs(page, 'operator');
   await expect(page).toHaveURL(/\/operations$/);
   await expect.poll(() => rolesSeen).toContain('operator');
 
@@ -145,7 +147,7 @@ test('real API: an approval reaches the site manager bell', async ({ page, reque
   ).json();
   const reservation = await (
     await request.post(`${API}/reservations`, {
-      headers: { 'X-Role': 'site_manager' },
+      headers: await authHeaders(request, 'site_manager'),
       data: { equipment_id: equipment.id, site_id: site.id, start_date: '2099-03-01', end_date: '2099-03-03' },
     })
   ).json();
@@ -153,7 +155,7 @@ test('real API: an approval reaches the site manager bell', async ({ page, reque
     expect((await request.post(`${API}/reservations/${reservation.id}/approve`)).ok()).toBe(true);
 
     await page.goto('/');
-    await page.getByTestId('role-switcher').selectOption('site_manager');
+    await loginAs(page, 'site_manager');
     await page.getByTestId('notification-toggle').click();
     const item = page
       .getByTestId('notification-panel')

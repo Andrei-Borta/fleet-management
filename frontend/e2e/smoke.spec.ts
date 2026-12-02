@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { loginAs } from './support/auth';
+import { expect, test } from './support/fixtures';
 
 const pages = [
   'Dashboard',
@@ -13,7 +14,9 @@ const pages = [
 test('app shell loads and redirects to dashboard', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText('Fleet Manager', { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId('sidenav').getByText('Fleet Manager', { exact: true }),
+  ).toBeVisible();
 });
 
 for (const name of pages) {
@@ -24,11 +27,10 @@ for (const name of pages) {
   });
 }
 
-test('role switcher changes role', async ({ page }) => {
+test('signing in as another user changes the visible role', async ({ page }) => {
   await page.goto('/');
-  const switcher = page.getByTestId('role-switcher');
-  await switcher.selectOption('mechanic');
-  await expect(switcher).toHaveValue('mechanic');
+  await loginAs(page, 'mechanic');
+  await expect(page.getByTestId('user-menu')).toContainText('Mechanic');
 });
 
 test('backend health endpoint is reachable through the proxy', async ({ request }) => {

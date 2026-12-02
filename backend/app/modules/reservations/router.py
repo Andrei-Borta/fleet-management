@@ -1,10 +1,10 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import JSONResponse
 
-from app.core.deps import CurrentRole, DbSession
+from app.core.deps import CurrentRole, DbSession, Role, require_roles
 from app.modules.reservations import service
 from app.modules.reservations.models import ReservationStatus
 from app.modules.reservations.schemas import (
@@ -62,6 +62,7 @@ def alternatives(db: DbSession, equipment_id: int, start: date, end: date) -> li
     response_model=ReservationRead,
     status_code=status.HTTP_201_CREATED,
     responses=CONFLICT_RESPONSE,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.SITE_MANAGER))],
 )
 def create_reservation(
     db: DbSession, role: CurrentRole, data: ReservationCreate
@@ -70,17 +71,28 @@ def create_reservation(
 
 
 @router.post(
-    "/{reservation_id}/approve", response_model=ReservationRead, responses=CONFLICT_RESPONSE
+    "/{reservation_id}/approve",
+    response_model=ReservationRead,
+    responses=CONFLICT_RESPONSE,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER))],
 )
 def approve_reservation(db: DbSession, reservation_id: int) -> ReservationRead:
     return ReservationRead.model_validate(service.approve_reservation(db, reservation_id))
 
 
-@router.post("/{reservation_id}/reject", response_model=ReservationRead)
+@router.post(
+    "/{reservation_id}/reject",
+    response_model=ReservationRead,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER))],
+)
 def reject_reservation(db: DbSession, reservation_id: int) -> ReservationRead:
     return ReservationRead.model_validate(service.reject_reservation(db, reservation_id))
 
 
-@router.post("/{reservation_id}/cancel", response_model=ReservationRead)
+@router.post(
+    "/{reservation_id}/cancel",
+    response_model=ReservationRead,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.SITE_MANAGER))],
+)
 def cancel_reservation(db: DbSession, reservation_id: int) -> ReservationRead:
     return ReservationRead.model_validate(service.cancel_reservation(db, reservation_id))

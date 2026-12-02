@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { loginAs, tokenRole } from './support/auth';
+import { expect, test } from './support/fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/sites', (route) => route.fulfill({ json: [{
@@ -24,11 +25,11 @@ test('sends a request and returns to pending reservations', async ({ page }) => 
   await page.route('**/api/v1/reservations', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: [] });
     body = route.request().postDataJSON();
-    role = route.request().headers()['x-role'];
+    role = tokenRole(route.request().headers()['authorization']);
     return route.fulfill({ status: 201, json: { id: 100, ...(body as object), status: 'pending', requested_by_role: role } });
   });
   await page.goto('/');
-  await page.getByTestId('role-switcher').selectOption('site_manager');
+  await loginAs(page, 'site_manager');
   await page.goto('/reservations/new?site_id=42');
   await page.getByLabel('Start date').fill('2026-11-12');
   await page.getByLabel('End date').fill('2026-11-14');

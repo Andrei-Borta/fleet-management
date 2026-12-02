@@ -1,31 +1,28 @@
 """Black-box HTTP tests for the critical business rules of the demo storyline.
 
-Each test drives a whole rule through the API only (no service calls), so it checks routing, error
-handlers and response bodies together. Role checks are out of scope for the MVP: roles shape the
-frontend only and the backend does not enforce them (docs/SCOPE.md).
+Each test drives a whole rule through the authenticated API, including routing and errors.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.deps import Role
 from app.main import app
 from tests.modules.test_reservations_service import make_equipment, make_site
 
 API = "/api/v1"
 RESERVATIONS = f"{API}/reservations"
-SITE_MANAGER = {"X-Role": "site_manager"}
-FLEET_MANAGER = {"X-Role": "fleet_manager"}
 
 
 @pytest.fixture
-def api(db: Session) -> Iterator[TestClient]:
+def api(db: Session, auth_headers: Callable[[Role], dict[str, str]]) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     try:
-        with TestClient(app) as client:
+        with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)) as client:
             yield client
     finally:
         app.dependency_overrides.pop(get_db, None)
@@ -40,13 +37,12 @@ def request_booking(api: TestClient, equipment_id: int, site_id: int, start: str
             "start_date": start,
             "end_date": end,
         },
-        headers=SITE_MANAGER,
     )
     return {"status": response.status_code, "body": response.json()}
 
 
 def approve(api: TestClient, reservation_id: int) -> dict:
-    response = api.post(f"{RESERVATIONS}/{reservation_id}/approve", headers=FLEET_MANAGER)
+    response = api.post(f"{RESERVATIONS}/{reservation_id}/approve")
     return {"status": response.status_code, "body": response.json()}
 
 

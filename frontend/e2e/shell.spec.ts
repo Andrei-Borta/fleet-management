@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 // App shell behaviour from issue #18: persisted theme and the mobile navigation.
 

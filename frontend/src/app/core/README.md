@@ -6,7 +6,8 @@ To see them working, run `npm start` and open <http://localhost:4200/dev/ui-kit>
 | File                                      | What it is                                                     |
 | ----------------------------------------- | -------------------------------------------------------------- |
 | `api.ts`                                  | `API_URL` (`/api/v1`). Build every request URL from it.        |
-| `role.interceptor.ts` / `role.service.ts` | Sends the selected demo role as the `X-Role` header.           |
+| `auth.interceptor.ts` / `auth.service.ts` | Sends the signed-in user's bearer token and manages the session. |
+| `role.service.ts` | Navigation and permissions for the signed-in user's role. |
 | `error.interceptor.ts`                    | Shows an error message for failed requests (rules below).      |
 | `api-error.ts`                            | Error body types, `asConflict()` and `errorMessage()`.         |
 | `notification.service.ts`                 | `NotificationService`: the only way to show feedback messages. |
@@ -19,6 +20,7 @@ Every request goes through `errorInterceptor`:
 | Response                                | What happens                                                                                                |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | 2xx                                     | Nothing.                                                                                                    |
+| **401 Unauthorized**                     | Clear the session and return to sign-in. |
 | **409 Conflict**                        | **No message.** The error goes to the caller, which decides what to show (e.g. alternatives).               |
 | Any other error (403, 404, 422, 5xx, …) | Error message with the backend `detail`; it stays until dismissed. The error is still passed to the caller. |
 | Network failure (status 0)              | "Cannot reach the server…" message.                                                                         |

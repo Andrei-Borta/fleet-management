@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { loginAs } from './support/auth';
+import { expect, test } from './support/fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/sites', (route) =>
@@ -73,7 +74,7 @@ test('role changes hide approvals and cancellation requires confirmation', async
     return route.fulfill({ json: { id: 1, status: 'cancelled' } });
   });
   await page.goto('/');
-  await page.getByTestId('role-switcher').selectOption('site_manager');
+  await loginAs(page, 'site_manager');
   await page.goto('/reservations');
   await expect(page.getByRole('button', { name: 'Approve reservation 1' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cancel reservation 1', exact: true }).click();
@@ -85,7 +86,7 @@ test('role changes hide approvals and cancellation requires confirmation', async
     .click();
   await expect(page.getByText('No reservations match these filters.')).toBeVisible();
   expect(cancelled).toBe(true);
-  await page.getByTestId('role-switcher').selectOption('operator');
+  await loginAs(page, 'operator');
   await page.getByRole('link', { name: 'Reservations', exact: true }).click();
   await page.getByRole('tab', { name: 'All', exact: true }).click();
   await expect(

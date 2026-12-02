@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 import type { Equipment } from '../src/app/features/equipment/equipment.models';
 

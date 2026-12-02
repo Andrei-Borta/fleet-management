@@ -1,8 +1,9 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
 
-/** Demo roles. No authentication in the MVP: the selected role is sent as an X-Role header. */
+import { AuthService } from './auth.service';
+
+/** Roles returned by the authentication API. */
 export type Role = 'site_manager' | 'fleet_manager' | 'mechanic' | 'operator';
 
 export const ROLES: { value: Role; label: string }[] = [
@@ -12,9 +13,7 @@ export const ROLES: { value: Role; label: string }[] = [
   { value: 'operator', label: 'Operator' },
 ];
 
-export const ROLE_STORAGE_KEY = 'fleet.role';
-
-/** Actions that only some roles see. The backend does not enforce these in the MVP. */
+/** Actions that only some roles see. */
 export type Permission =
   | 'equipment.manage'
   | 'sites.manage'
@@ -82,33 +81,20 @@ const FORM_PERMISSIONS: [RegExp, Permission][] = [
   [/^\/reservations\/new$/, 'reservations.request'],
 ];
 
-function isRole(value: unknown): value is Role {
-  return ROLES.some((r) => r.value === value);
-}
-
-/**
- * The selected demo role and what it may see. The choice is saved in localStorage.
- * Templates call `can()` / read `nav()` directly; both track the `role` signal.
- */
+/** Navigation and permissions for the signed-in user. */
 @Injectable({ providedIn: 'root' })
 export class RoleService {
-  private readonly document = inject(DOCUMENT);
-
-  readonly role = signal<Role>(this.readStored() ?? 'fleet_manager');
+  private readonly auth = inject(AuthService);
+  readonly role = computed<Role>(() => this.auth.currentUser()?.role ?? 'fleet_manager');
   readonly home = computed(() => PROFILES[this.role()].home);
   readonly nav = computed(() => {
     const allowed = PROFILES[this.role()].nav;
     return NAV_ITEMS.filter((item) => allowed.includes(item.path));
   });
 
-  constructor() {
-    effect(() => this.store(this.role()));
-  }
-
   can(permission: Permission): boolean {
-    return PROFILES[this.role()].permissions.includes(permission);
+    return !!this.auth.currentUser() && PROFILES[this.role()].permissions.includes(permission);
   }
-
 
   /**
    * Whether `url` belongs to a section shown in this role's nav (`/sites/3` → `/sites`)
@@ -120,27 +106,11 @@ export class RoleService {
     const form = FORM_PERMISSIONS.find(([pattern]) => pattern.test(path));
     return PROFILES[this.role()].nav.includes(section) && (!form || this.can(form[1]));
   }
-
-  private store(role: Role): void {
-    try {
-      this.document.defaultView?.localStorage.setItem(ROLE_STORAGE_KEY, role);
-    } catch {
-      // Storage can be blocked (private mode, disabled site data). The role still applies.
-    }
-  }
-
-  private readStored(): Role | null {
-    try {
-      const stored = this.document.defaultView?.localStorage.getItem(ROLE_STORAGE_KEY);
-      return isRole(stored) ? stored : null;
-    } catch {
-      return null;
-    }
-  }
 }
 
 /** Sends pages the current role may not visit (typed URL, reload) to that role's home. */
 export const roleGuard: CanActivateChildFn = (_route, state) => {
+  if (!inject(AuthService).currentUser()) return inject(Router).parseUrl('/login');
   const roles = inject(RoleService);
   return roles.canVisit(state.url) || inject(Router).parseUrl(roles.home());
 };

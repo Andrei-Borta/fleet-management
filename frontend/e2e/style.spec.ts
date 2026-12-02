@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 // Guards the shared look & feel from docs/STYLE_GUIDE.md.
 const routes = [
