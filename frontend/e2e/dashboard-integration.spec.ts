@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 import type { FleetStats } from '../src/app/features/dashboard/dashboard.models';
 import type { EquipmentStatus } from '../src/app/features/equipment/equipment.models';
 import type { Reservation } from '../src/app/features/reservations/reservations.models';

@@ -1,9 +1,9 @@
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
-from app.core.deps import DbSession
+from app.core.deps import DbSession, Role, require_roles
 from app.modules.maintenance import service
 from app.modules.maintenance.models import InterventionStatus
 from app.modules.maintenance.schemas import (
@@ -39,7 +39,12 @@ def list_defects(
     return [DefectRead.model_validate(item) for item in defects]
 
 
-@router.post("/defects", response_model=DefectRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/defects",
+    response_model=DefectRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(*Role))],
+)
 def report_defect(db: DbSession, data: DefectCreate) -> DefectRead:
     return DefectRead.model_validate(service.report_defect(db, data))
 
@@ -56,12 +61,21 @@ def get_intervention(db: DbSession, intervention_id: int) -> InterventionRead:
     return service.get_intervention(db, intervention_id)
 
 
-@router.post("/interventions", response_model=InterventionRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/interventions",
+    response_model=InterventionRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.MECHANIC))],
+)
 def create_intervention(db: DbSession, data: InterventionCreate) -> InterventionRead:
     return service.create_intervention(db, data)
 
 
-@router.patch("/interventions/{intervention_id}", response_model=InterventionRead)
+@router.patch(
+    "/interventions/{intervention_id}",
+    response_model=InterventionRead,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.MECHANIC))],
+)
 def update_intervention(
     db: DbSession, intervention_id: int, data: InterventionUpdate
 ) -> InterventionRead:
@@ -72,6 +86,7 @@ def update_intervention(
     "/interventions/{intervention_id}/parts",
     response_model=InterventionRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.MECHANIC))],
 )
 def add_intervention_part(
     db: DbSession, intervention_id: int, data: PartCreate

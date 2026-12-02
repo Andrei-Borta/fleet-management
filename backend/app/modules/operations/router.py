@@ -3,9 +3,9 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
-from app.core.deps import DbSession
+from app.core.deps import DbSession, Role, require_roles
 from app.modules.operations import service
 from app.modules.operations.schemas import (
     ChecklistCreate,
@@ -18,7 +18,12 @@ from app.modules.operations.schemas import (
 router = APIRouter(prefix="/operations", tags=["operations"])
 
 
-@router.post("/usage", response_model=UsageRead, status_code=201)
+@router.post(
+    "/usage",
+    response_model=UsageRead,
+    status_code=201,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.OPERATOR))],
+)
 def create_usage_log(
     data: UsageCreate,
     db: DbSession,
@@ -35,7 +40,12 @@ def list_usage_logs(
     return service.list_usage(db, equipment_id=equipment_id, site_id=site_id)
 
 
-@router.post("/checklists", response_model=ChecklistRead, status_code=201)
+@router.post(
+    "/checklists",
+    response_model=ChecklistRead,
+    status_code=201,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.OPERATOR))],
+)
 def create_checklist(
     data: ChecklistCreate,
     db: DbSession,

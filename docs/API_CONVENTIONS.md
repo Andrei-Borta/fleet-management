@@ -16,10 +16,20 @@
   are required and the dates are inclusive (`422` when `end` is before `start`, `404` for unknown equipment).
 - Authentication: `POST /auth/login` takes `{email, password}` and returns `{access_token, token_type}`.
   Send the token as `Authorization: Bearer <access_token>`; `GET /auth/me` returns the current user.
-  Invalid credentials, inactive users and invalid or expired tokens return `401`.
-- Role: authenticated requests use the current user's role. During the transition, requests without an
-  Authorization header may use `X-Role: site_manager | fleet_manager | mechanic | operator` (default
-  `fleet_manager`). A supplied invalid Authorization header never falls back to `X-Role`.
+  All `/api/v1` endpoints except login require a valid token. Missing, invalid, expired or inactive
+  credentials return `401`; an authenticated user with insufficient permissions receives `403`.
+  `X-Role` is ignored. The health endpoint `/api/health` remains public.
+- Permission matrix (all authenticated roles may read the API and report defects):
+
+  | Action | Fleet manager | Site manager | Mechanic | Operator |
+  |---|---|---|---|---|
+  | Create, edit or delete equipment and sites | Yes | No | No | No |
+  | Request or cancel reservations | Yes | Yes | No | No |
+  | Approve or reject reservations | Yes | No | No | No |
+  | Create or update interventions and add parts | Yes | No | Yes | No |
+  | Log usage and submit checklists | Yes | No | No | Yes |
+  | Read or mark notifications for own role | Yes | Yes | Yes | Yes |
+
 - Money: `Decimal` serialized as a number with 2 decimals. Currency: RON.
 - Frontend models mirror the response schemas in `features/<x>/<x>.models.ts`. Check them against
   `/docs` (Swagger) when the backend changes.

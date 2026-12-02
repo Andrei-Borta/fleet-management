@@ -1,0 +1,59 @@
+<app-page-header title="Sign in" subtitle="Sign in to manage your fleet" />
+<section class="card" aria-label="Sign in">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <form #loginForm="ngForm" (ngSubmit)="signIn()">
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input
+        matInput
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        required
+        email
+        autocomplete="username"
+      />
+      <mat-error>Enter a valid email address.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Password</mat-label>
+      <input
+        matInput
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        required
+        autocomplete="current-password"
+      />
+      <mat-error>Enter your password.</mat-error>
+    </mat-form-field>
+    @if (error()) {
+      <p class="login-error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <button mat-flat-button type="submit" [disabled]="loginForm.invalid || loading()">
+        Sign in
+      </button>
+    </div>
+  </form>
+</section>
+@if (demoLogins) {
+  <section class="card demo-accounts" aria-label="Demo accounts">
+    <h2>Demo accounts</h2>
+    <p class="text-muted">Choose a role to sign in with a demo account.</p>
+    <div class="demo-actions">
+      @for (account of accounts; track account.email) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="loading()"
+          (click)="signIn(account.email, 'DemoFleet123!')"
+        >
+          {{ account.label }}
+        </button>
+      }
+    </div>
+  </section>
+}

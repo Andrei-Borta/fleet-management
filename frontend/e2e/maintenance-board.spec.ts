@@ -1,4 +1,6 @@
-import { expect, Page, Route, test } from '@playwright/test';
+import { loginAs } from './support/auth';
+import { Page, Route } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 // Maintenance board (mechanic view) from issue #27. The API is mocked with an in-memory store.
 
@@ -256,7 +258,7 @@ test('shows empty states and retries a failed load', async ({ page }) => {
 });
 
 test('operator sees the board read-only', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('fleet.role', 'operator'));
+  await loginAs(page, 'operator');
   await mockApi(page);
   await page.goto('/maintenance');
 

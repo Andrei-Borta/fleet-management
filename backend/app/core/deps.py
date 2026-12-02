@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from enum import StrEnum
 from typing import Annotated, Any
 
@@ -45,16 +46,21 @@ def get_current_user(user: Annotated[Any, Depends(get_optional_user)]) -> Any:
     return user
 
 
-def get_role(
-    user: Annotated[Any, Depends(get_optional_user)],
-    x_role: Annotated[str, Header()] = Role.FLEET_MANAGER,
-) -> Role:
-    if user is not None:
-        return user.role
-    try:
-        return Role(x_role)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail="Invalid X-Role header") from exc
+def get_role(user: Annotated[Any, Depends(get_current_user)]) -> Role:
+    return user.role
+
+
+def require_roles(*roles: Role) -> Callable[[Role], Role]:
+    """Require an authenticated user whose current role is among the allowed roles."""
+
+    def check_role(role: Annotated[Role, Depends(get_role)]) -> Role:
+        if role not in roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
+            )
+        return role
+
+    return check_role
 
 
 CurrentUser = Annotated[Any, Depends(get_current_user)]

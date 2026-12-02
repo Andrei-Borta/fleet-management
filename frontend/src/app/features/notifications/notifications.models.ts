@@ -1,6 +1,6 @@
 import { Role } from '../../core/role.service';
 
-/** `GET /notifications` item; the feed belongs to the role sent in `X-Role`. */
+/** `GET /notifications` item; the feed belongs to the signed-in user's role. */
 export interface Notification {
   id: number;
   role: Role;

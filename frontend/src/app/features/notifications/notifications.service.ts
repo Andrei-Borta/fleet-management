@@ -3,6 +3,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { EMPTY, Subject, catchError, finalize, merge, switchMap, tap, timer } from 'rxjs';
 
 import { API_URL } from '../../core/api';
+import { AuthService } from '../../core/auth.service';
 import { SKIP_ERROR_NOTIFICATION } from '../../core/error.interceptor';
 import { RoleService } from '../../core/role.service';
 import { Notification, ReadAllResult } from './notifications.models';
@@ -17,6 +18,7 @@ const QUIET = { context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true) };
 export class NotificationsFeedService {
   private readonly http = inject(HttpClient);
   private readonly roleService = inject(RoleService);
+  private readonly auth = inject(AuthService);
   private readonly refreshRequests = new Subject<void>();
 
   readonly items = signal<Notification[]>([]);
@@ -26,11 +28,12 @@ export class NotificationsFeedService {
 
   constructor() {
     effect((onCleanup) => {
-      // The role is sent as X-Role, so a new role means a new feed.
       this.roleService.role();
+      const user = this.auth.currentUser();
       this.items.set([]);
       this.loading.set(true);
       this.failed.set(false);
+      if (!user) { this.loading.set(false); return; }
       const subscription = merge(timer(0, POLL_INTERVAL_MS), this.refreshRequests)
         .pipe(
           switchMap(() => {

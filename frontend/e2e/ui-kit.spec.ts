@@ -1,4 +1,5 @@
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 // Shared UI (#18) and HTTP error handling (#19), driven through the dev-only /dev/ui-kit page.
 // The probe endpoint does not exist on the backend: every response below is mocked.

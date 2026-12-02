@@ -1,6 +1,6 @@
 """HTTP contract for reservation requests."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 from uuid import uuid4
 
@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import EquipmentStatus
 from app.modules.reservations.models import ReservationStatus
@@ -20,14 +21,13 @@ from tests.modules.test_reservations_service import (
 )
 
 URL = "/api/v1/reservations"
-SITE_MANAGER = {"X-Role": "site_manager"}
 
 
 @pytest.fixture
-def api(db: Session) -> Iterator[TestClient]:
+def api(db: Session, auth_headers: Callable[[Role], dict[str, str]]) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
@@ -43,10 +43,10 @@ def request_body(equipment_id: int, site_id: int) -> dict[str, object]:
     }
 
 
-def test_create_returns_a_pending_request(api, db):
+def test_create_returns_a_pending_request(api, db, site_manager):
     equipment, site = make_equipment(db), make_site(db)
 
-    response = api.post(URL, json=request_body(equipment.id, site.id), headers=SITE_MANAGER)
+    response = api.post(URL, json=request_body(equipment.id, site.id), headers=site_manager)
 
     assert response.status_code == 201
     body = response.json()
@@ -140,14 +140,14 @@ def test_list_rejects_unknown_status(api):
     assert api.get(URL, params={"status": "nonsense"}).status_code == 422
 
 
-def test_approve_and_cancel(api, db):
+def test_approve_and_cancel(api, db, site_manager):
     reservation = make_reservation(db, make_equipment(db), status=ReservationStatus.PENDING)
 
     approved = api.post(f"{URL}/{reservation.id}/approve")
     assert approved.status_code == 200
     assert approved.json()["status"] == "approved"
 
-    cancelled = api.post(f"{URL}/{reservation.id}/cancel", headers=SITE_MANAGER)
+    cancelled = api.post(f"{URL}/{reservation.id}/cancel", headers=site_manager)
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
 

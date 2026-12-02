@@ -135,9 +135,7 @@ def test_login_me_and_role_transition(auth_client: TestClient, db: Session, user
     assert "Operator" in titles
     assert "Mechanic" not in titles
     response = auth_client.get("/api/v1/notifications", headers={"X-Role": "mechanic"})
-    titles = [item["title"] for item in response.json()]
-    assert "Mechanic" in titles
-    assert "Operator" not in titles
+    assert response.status_code == 401
     for authorization in ["Bearer invalid", "Basic abc", "Bearer", ""]:
         response = auth_client.get(
             "/api/v1/notifications", headers={"Authorization": authorization, "X-Role": "mechanic"}

@@ -1,5 +1,6 @@
+import { authHeaders, loginAs } from './support/auth';
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 test('real API: requests an alternative after a booking conflict', async ({ page, request }) => {
   const api = 'http://localhost:8000/api/v1';
@@ -20,7 +21,7 @@ test('real API: requests an alternative after a booking conflict', async ({ page
   expect(siteResponse.status()).toBe(201);
   const site: { id: number } = await siteResponse.json();
   const bookingResponse = await request.post(`${api}/reservations`, {
-    headers: { 'X-Role': 'site_manager' },
+    headers: await authHeaders(request, 'site_manager'),
     data: { equipment_id: original.id, site_id: site.id, start_date: '2099-11-10', end_date: '2099-11-20' },
   });
   expect(bookingResponse.status()).toBe(201);
@@ -31,7 +32,7 @@ test('real API: requests an alternative after a booking conflict', async ({ page
   try {
     // Switching role opens the role's home, so pick the role before opening the site.
     await page.goto('/');
-    await page.getByTestId('role-switcher').selectOption('site_manager');
+    await loginAs(page, 'site_manager');
     await page.goto(`/sites/${site.id}`);
     await page.getByRole('link', { name: 'Reserve equipment' }).click();
     await page.getByLabel('Start date').fill('2099-11-12');

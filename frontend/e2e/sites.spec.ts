@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 import type { Equipment } from '../src/app/features/equipment/equipment.models';
 import type { Reservation } from '../src/app/features/reservations/reservations.models';

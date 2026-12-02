@@ -3,24 +3,17 @@ import { APIRequestContext, expect, Page } from '@playwright/test';
 
 import type { Role } from '../../src/app/core/role.service';
 
-/**
- * Backend base URL used by specs that set up or verify data through the real API.
- * Override with E2E_API_URL, e.g. http://localhost:8080/api/v1 for the production compose stack.
- */
-export const API = process.env['E2E_API_URL'] ?? 'http://localhost:8000/api/v1';
+import { API, authHeaders, loginAs } from './auth';
+export { API };
 
 /** A short unique suffix so parallel specs never share records in the seeded database. */
 export function uniqueId(prefix = 'E2E'): string {
   return `${prefix}-${randomUUID().slice(0, 8)}`;
 }
 
-/**
- * Switches the demo role in the top bar, which opens that role's home page.
- * Subsequent API calls send the role as the X-Role header.
- */
+/** Sign in as a different demo user. */
 export async function selectRole(page: Page, role: Role): Promise<void> {
-  await page.getByTestId('role-switcher').selectOption(role);
-  await expect(page.getByTestId('role-switcher')).toHaveValue(role);
+  await loginAs(page, role);
 }
 
 interface Created {
@@ -35,7 +28,7 @@ async function post<T>(
 ): Promise<T> {
   const response = await request.post(`${API}${path}`, {
     data,
-    headers: role ? { 'X-Role': role } : undefined,
+    headers: role ? await authHeaders(request, role) : undefined,
   });
   expect(response.ok(), `POST ${path} → ${response.status()} ${await response.text()}`).toBe(
     true,

@@ -1,4 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { loginAs } from './support/auth';
+import { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 
 // Role-based navigation and actions from issue #33.
 
@@ -30,7 +32,7 @@ test('fleet manager lands on the dashboard and sees every section', async ({ pag
 
 test('mechanic lands on maintenance with a reduced nav', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('role-switcher').selectOption('mechanic');
+  await loginAs(page, 'mechanic');
 
   await expect(page).toHaveURL(/\/maintenance$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Maintenance' })).toBeVisible();
@@ -39,7 +41,7 @@ test('mechanic lands on maintenance with a reduced nav', async ({ page }) => {
 
 test('operator lands on operations with a reduced nav', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('role-switcher').selectOption('operator');
+  await loginAs(page, 'operator');
 
   await expect(page).toHaveURL(/\/operations$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Operations' })).toBeVisible();
@@ -54,7 +56,7 @@ test('operator lands on operations with a reduced nav', async ({ page }) => {
 
 test('site manager stays on the dashboard and only sees request actions', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('role-switcher').selectOption('site_manager');
+  await loginAs(page, 'site_manager');
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('link', { name: 'New reservation' })).toBeVisible();
@@ -83,16 +85,16 @@ test('switching role opens the new role home, even from a page it can see', asyn
   await page.goto('/equipment');
   await expect(page.getByRole('link', { name: 'Add equipment' })).toBeVisible();
 
-  await page.getByTestId('role-switcher').selectOption('site_manager');
+  await loginAs(page, 'site_manager');
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.getByRole('link', { name: 'Equipment', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Add equipment' })).toHaveCount(0);
 
-  await page.getByTestId('role-switcher').selectOption('mechanic');
+  await loginAs(page, 'mechanic');
   await expect(page).toHaveURL(/\/maintenance$/);
 
-  await page.getByTestId('role-switcher').selectOption('fleet_manager');
+  await loginAs(page, 'fleet_manager');
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
@@ -100,23 +102,23 @@ test('switching role leaves a page the new role cannot see', async ({ page }) =>
   await page.goto('/sites');
   await expect(page.getByRole('link', { name: 'Add site' })).toBeVisible();
 
-  await page.getByTestId('role-switcher').selectOption('operator');
+  await loginAs(page, 'operator');
   await expect(page).toHaveURL(/\/operations$/);
 });
 
 test('the role survives a reload', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('role-switcher').selectOption('mechanic');
+  await loginAs(page, 'mechanic');
   await expect(page).toHaveURL(/\/maintenance$/);
 
   await page.goto('/');
   await expect(page).toHaveURL(/\/maintenance$/);
-  await expect(page.getByTestId('role-switcher')).toHaveValue('mechanic');
+  await expect(page.getByTestId('user-menu')).toContainText('Mechanic');
   await expectNav(page, ['Equipment', 'Calendar', 'Maintenance']);
 });
 
 test('a page outside the role nav redirects to the role home', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('fleet.role', 'mechanic'));
+  await loginAs(page, 'mechanic');
 
   await page.goto('/sites');
   await expect(page).toHaveURL(/\/maintenance$/);
@@ -129,7 +131,7 @@ test('a form the role may not use redirects to the role home', async ({ page }) 
   await page.goto('/sites/new');
   await expect(page.getByRole('heading', { level: 1, name: 'Add site' })).toBeVisible();
 
-  await page.getByTestId('role-switcher').selectOption('site_manager');
+  await loginAs(page, 'site_manager');
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/sites/new');

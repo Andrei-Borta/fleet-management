@@ -1,5 +1,6 @@
 """The demo seed is deterministic, idempotent and matches the demo scenario."""
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -8,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.maintenance.models import (
@@ -80,11 +82,13 @@ def test_seed_builds_the_demo_scenarios(db: Session) -> None:
     assert any(part.unit_cost == Decimal("450.00") for part in db.scalars(select(InterventionPart)))
 
 
-def test_seed_costs_show_over_budget_and_near_budget(db: Session) -> None:
+def test_seed_costs_show_over_budget_and_near_budget(
+    db: Session, auth_headers: Callable[[Role], dict[str, str]]
+) -> None:
     seed(db, reset=True)
     app.dependency_overrides[get_db] = lambda: db
     try:
-        with TestClient(app) as client:
+        with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)) as client:
             response = client.get("/api/v1/dashboard/costs")
     finally:
         app.dependency_overrides.pop(get_db, None)

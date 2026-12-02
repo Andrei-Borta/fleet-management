@@ -8,17 +8,18 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatMenuModule } from '@angular/material/menu';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
-import { ROLES, Role, RoleService } from './core/role.service';
+import { AuthService } from './core/auth.service';
+import { ROLES, RoleService } from './core/role.service';
 import { ThemeService } from './core/theme.service';
 import { NotificationsFeedService } from './features/notifications/notifications.service';
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, FormsModule, MatButtonModule],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -28,7 +29,7 @@ import { NotificationsFeedService } from './features/notifications/notifications
 })
 export class App {
   private readonly injector = inject(Injector);
-  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   protected readonly roleService = inject(RoleService);
   protected readonly theme = inject(ThemeService);
   protected readonly notificationFeed = inject(NotificationsFeedService);
@@ -40,10 +41,8 @@ export class App {
   private readonly menuButton = viewChild.required('menuButton', { read: ElementRef });
   private readonly notificationMenu = viewChild<ElementRef<HTMLElement>>('notificationMenu');
 
-  /** Switches the demo role and opens that role's landing page, like signing in as someone else. */
-  protected switchRole(role: Role): void {
-    this.roleService.role.set(role);
-    void this.router.navigateByUrl(this.roleService.home());
+  protected roleLabel(): string {
+    return this.roles.find((role) => role.value === this.auth.currentUser()?.role)?.label ?? '';
   }
 
   protected toggleNotifications(): void {

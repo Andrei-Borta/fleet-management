@@ -64,6 +64,8 @@ jobs:
   e2e:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-only-signing-key-not-for-production
     services:
       postgres:
         image: postgres:16-alpine

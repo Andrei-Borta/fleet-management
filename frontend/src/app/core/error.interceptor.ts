@@ -7,6 +7,7 @@ import {
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
+import { API_URL } from './api';
 import { errorMessage } from './api-error';
 import { NotificationService } from './notification.service';
 
@@ -29,6 +30,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (
         error instanceof HttpErrorResponse &&
         error.status !== HttpStatusCode.Conflict &&
+        !(
+          error.status === HttpStatusCode.Unauthorized &&
+          (req.url === API_URL || req.url.startsWith(`${API_URL}/`))
+        ) &&
         !req.context.get(SKIP_ERROR_NOTIFICATION)
       ) {
         notifications.error(errorMessage(error));
