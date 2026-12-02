@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.modules.auth.router import router as auth
 from app.modules.dashboard.router import router as dashboard
 from app.modules.equipment.router import router as equipment
 from app.modules.maintenance.router import router as maintenance
@@ -9,5 +10,5 @@ from app.modules.reservations.router import router as reservations
 from app.modules.sites.router import router as sites
 
 api_router = APIRouter()
-for r in (equipment, sites, reservations, maintenance, operations, dashboard, notifications):
+for r in (auth, equipment, sites, reservations, maintenance, operations, dashboard, notifications):
     api_router.include_router(r)

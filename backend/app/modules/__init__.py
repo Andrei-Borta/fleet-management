@@ -7,3 +7,4 @@ from app.modules.notifications import models as _notifications  # noqa: F401
 from app.modules.operations import models as _operations  # noqa: F401
 from app.modules.reservations import models as _reservations  # noqa: F401
 from app.modules.sites import models as _sites  # noqa: F401
+from app.modules.users import models as _users  # noqa: F401
