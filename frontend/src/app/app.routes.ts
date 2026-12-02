@@ -116,6 +116,9 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Sign in',
+    canActivate: [
+      () => (inject(AuthService).currentUser() ? inject(Router).parseUrl(roleHome()) : true),
+    ],
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
   },
   { path: '', pathMatch: 'full', redirectTo: roleHome },

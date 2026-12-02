@@ -226,22 +226,6 @@ nav {
   display: none;
 }
 
-.role {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-
-  select {
-    font: inherit;
-    color: var(--color-text);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    padding: 6px var(--space-3);
-    cursor: pointer;
-  }
-}
-
 .content {
   width: 100%;
   max-width: var(--content-max-width);
@@ -287,4 +271,26 @@ nav {
   }
 }
 
-.login-content { width: min(100%, 38rem); margin: var(--space-8) auto; padding: 0 var(--space-4); }
+.login-content {
+  width: min(100%, 38rem);
+  margin: var(--space-8) auto;
+  padding: 0 var(--space-4);
+}
+
+// Long names truncate; on phones only the name shows.
+[data-testid='user-menu'] {
+  min-width: 0;
+  max-width: 18rem;
+
+  .user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 599px) {
+    max-width: 9rem;
+
+    .user-role {
+      display: none;
+    }
+  }
+}

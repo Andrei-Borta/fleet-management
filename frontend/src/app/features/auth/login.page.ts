@@ -31,6 +31,7 @@ export class LoginPage {
   private readonly role = inject(RoleService);
   private readonly router = inject(Router);
   protected readonly demoLogins = environment.demoLogins;
+  protected readonly demoPassword = environment.demoPassword;
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected email = '';

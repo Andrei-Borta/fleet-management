@@ -43,7 +43,6 @@ def list_defects(
     "/defects",
     response_model=DefectRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_roles(*Role))],
 )
 def report_defect(db: DbSession, data: DefectCreate) -> DefectRead:
     return DefectRead.model_validate(service.report_defect(db, data))

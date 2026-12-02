@@ -33,7 +33,10 @@ export class NotificationsFeedService {
       this.items.set([]);
       this.loading.set(true);
       this.failed.set(false);
-      if (!user) { this.loading.set(false); return; }
+      if (!user) {
+        this.loading.set(false);
+        return;
+      }
       const subscription = merge(timer(0, POLL_INTERVAL_MS), this.refreshRequests)
         .pipe(
           switchMap(() => {

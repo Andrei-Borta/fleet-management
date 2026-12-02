@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { loginAs } from './support/auth';
+
 test('signed-out users can sign in, reload and log out', async ({ page }) => {
   await page.goto('/equipment');
   await expect(page).toHaveURL(/\/login$/);
@@ -57,6 +59,26 @@ for (const width of [375, 1440]) {
     );
     await page.evaluate(() => localStorage.setItem('fleet.theme', 'dark'));
     await page.reload();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}
+
+test('user menu shows name and role, and signed-in users skip the login page', async ({ page }) => {
+  await loginAs(page, 'site_manager');
+  await expect(page.getByTestId('user-menu')).toHaveText('Site Manager · Site manager');
+  await page.goto('/login');
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+for (const width of [375, 1440]) {
+  test(`top bar fits ${width}px while web fonts are still loading`, async ({ page }) => {
+    // CI can render before the icon font arrives; icon names must not widen the page.
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+    await page.setViewportSize({ width, height: 900 });
+    await loginAs(page, 'fleet_manager');
+    await expect(page.getByTestId('user-menu')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

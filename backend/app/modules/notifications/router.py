@@ -1,8 +1,8 @@
 """API router for notifications belonging to the authenticated user’s role."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
-from app.core.deps import CurrentRole, DbSession, Role, require_roles
+from app.core.deps import CurrentRole, DbSession
 from app.modules.notifications import service
 from app.modules.notifications.schemas import NotificationRead, ReadAllResult
 
@@ -18,17 +18,11 @@ def list_notifications(
 
 
 # Declared before /{notification_id}/read so "read-all" is never parsed as an id.
-@router.post(
-    "/read-all", response_model=ReadAllResult, dependencies=[Depends(require_roles(*Role))]
-)
+@router.post("/read-all", response_model=ReadAllResult)
 def mark_all_read(db: DbSession, role: CurrentRole) -> ReadAllResult:
     return ReadAllResult(marked=service.mark_all_read(db, role))
 
 
-@router.post(
-    "/{notification_id}/read",
-    response_model=NotificationRead,
-    dependencies=[Depends(require_roles(*Role))],
-)
+@router.post("/{notification_id}/read", response_model=NotificationRead)
 def mark_read(notification_id: int, db: DbSession, role: CurrentRole) -> NotificationRead:
     return NotificationRead.model_validate(service.mark_read(db, notification_id, role))

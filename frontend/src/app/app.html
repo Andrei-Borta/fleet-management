@@ -118,7 +118,8 @@
       }
     </div>
     <button mat-button [matMenuTriggerFor]="userMenu" data-testid="user-menu">
-      {{ auth.currentUser()?.full_name }} · {{ roleLabel() }}
+      <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
+      <span class="user-role text-caption">&nbsp;&middot; {{ roleLabel() }}</span>
     </button>
     <mat-menu #userMenu="matMenu">
       <button mat-menu-item (click)="auth.logout()">Log out</button>

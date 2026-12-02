@@ -241,6 +241,11 @@ a {
   font-style: normal;
   display: inline-block;
   user-select: none;
+  // Until the font loads the ligature name ("dark_mode") is plain text: keep it inside the icon's
+  // square so it can't widen the page.
+  width: 1em;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 // Danger variant for destructive flat buttons

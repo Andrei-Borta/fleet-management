@@ -1,1 +1,1 @@
-export const environment = { demoLogins: false };
+export const environment = { demoLogins: false, demoPassword: '' };

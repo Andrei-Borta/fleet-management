@@ -14,7 +14,9 @@ const pages = [
 test('app shell loads and redirects to dashboard', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText('Fleet Manager', { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId('sidenav').getByText('Fleet Manager', { exact: true }),
+  ).toBeVisible();
 });
 
 for (const name of pages) {

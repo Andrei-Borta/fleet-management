@@ -93,7 +93,7 @@ export class RoleService {
   });
 
   can(permission: Permission): boolean {
-    return PROFILES[this.role()].permissions.includes(permission);
+    return !!this.auth.currentUser() && PROFILES[this.role()].permissions.includes(permission);
   }
 
   /**
