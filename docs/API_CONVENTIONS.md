@@ -104,7 +104,8 @@
   `mechanic` and `fleet_manager` (link `/maintenance`); an automatically planned revision notifies
   `mechanic` and `fleet_manager` once per service cycle (link `/maintenance`); a machine overdue or due
   for service within 7 days or 50 engine hours notifies `fleet_manager` once per service cycle (link
-  `/equipment/{id}`), checked when the fleet manager loads the feed. `POST /notifications/{id}/read`
+  `/equipment/{id}`), checked when the fleet manager loads the feed and skipped while the machine has a
+  planned or in-progress revision. `POST /notifications/{id}/read`
   marks one as read (`404` if it is missing or belongs to another role; reading it again keeps the
   first time). `POST /notifications/read-all` marks the role's unread notifications as read and returns
   `{marked}`.
