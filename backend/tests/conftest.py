@@ -13,6 +13,9 @@ from app.main import app
 from app.modules.users.models import User
 from app.modules.users.service import create_access_token
 
+# Every TestClient starts the app; planning in its own session would bypass the test transaction.
+settings.plan_revisions_on_startup = False
+
 
 @pytest.fixture
 def auth_headers(db: Session, monkeypatch: pytest.MonkeyPatch) -> Callable[[Role], dict[str, str]]:

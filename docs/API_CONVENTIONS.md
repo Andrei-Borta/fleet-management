@@ -66,7 +66,8 @@
 - Maintenance interventions: `GET/POST /maintenance/interventions`, `GET/PATCH
   /maintenance/interventions/{id}`, and `POST /maintenance/interventions/{id}/parts`. Lists accept
   `equipment_id` and `status` filters. Create uses equipment, optional defect, kind, scheduled date,
-  optional description, labour hours and rate. Status progresses `planned` → `in_progress` → `done`;
+  optional description, labour hours and rate. Responses include `auto_planned` (`true` for revisions
+  created automatically, `false` otherwise). Status progresses `planned` → `in_progress` → `done`;
   completed interventions cannot be changed. Part creation returns the updated intervention with
   parts and total cost (parts plus labour hours × rate, rounded to two decimals). Revisions cannot
   overlap approved reservations or start before their scheduled date; starting one is rejected if its
@@ -89,18 +90,22 @@
   `over_budget`.
 - `GET /maintenance/due?within_days=&within_hours=` lists equipment whose service is overdue or will be
   within the given days (default 7) or engine hours (default 50); both are `>= 0` (`422` otherwise).
-  Retired equipment is left out. Each row is `{equipment_id, name, type, status, days_until_due,
-  hours_until_due, overdue}`; the `*_until_due` values are negative when overdue and `null` when that
-  interval or its last-service reading is not set. Overdue rows come first. This only reports: it does not
-  change the equipment status.
+  Calling it also triggers automatic revision planning for due machines (as do logging usage and app
+  startup). Retired equipment is left out. Each row is `{equipment_id, name, type, status,
+  days_until_due, hours_until_due, overdue}`; the `*_until_due` values are negative when overdue and
+  `null` when that interval or its last-service reading is not set. Overdue rows come first. This only
+  reports: it does not change the equipment status.
 - `POST /operations/checklists` records an operator daily safety checklist (`equipment_id`, `date`, `items: [{name, ok, critical}]`). If any critical item fails (`ok` is `false` and `critical` is `true`), an open critical defect is created and the equipment is auto-blocked to `defective` (unless retired or in service). `GET /operations/checklists?equipment_id=&date=` lists checklists with optional equipment and date filters.
 - `GET /notifications?unread=` lists the feed of the current role, newest first (at most 50);
   `unread=true` keeps only unread ones. Each item is `{id, role, title, body, link, created_at, read_at}`;
   `link` is an app route to open on click and `read_at` is `null` while unread. Notifications are created
   by the events themselves: an approved or rejected reservation notifies `site_manager` (link
   `/reservations`); a reported defect, including one from a failed critical checklist item, notifies
-  `mechanic` and `fleet_manager` (link `/maintenance`); a machine overdue or due for service within
-  7 days or 50 engine hours notifies `fleet_manager` once per service cycle (link `/equipment/{id}`),
-  checked when the fleet manager loads the feed. `POST /notifications/{id}/read` marks one as read
-  (`404` if it is missing or belongs to another role; reading it again keeps the first time).
-  `POST /notifications/read-all` marks the role's unread notifications as read and returns `{marked}`.
+  `mechanic` and `fleet_manager` (link `/maintenance`); an automatically planned revision notifies
+  `mechanic` and `fleet_manager` once per service cycle (link `/maintenance`); a machine overdue or due
+  for service within 7 days or 50 engine hours notifies `fleet_manager` once per service cycle (link
+  `/equipment/{id}`), checked when the fleet manager loads the feed and skipped while the machine has a
+  planned or in-progress revision. `POST /notifications/{id}/read`
+  marks one as read (`404` if it is missing or belongs to another role; reading it again keeps the
+  first time). `POST /notifications/read-all` marks the role's unread notifications as read and returns
+  `{marked}`.

@@ -1,12 +1,14 @@
 """Service coverage for auto-blocking and the service-due rule."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.deps import Role
 from app.core.errors import InvalidDataError, NotFoundError
 from app.modules.equipment import service as equipment_service
 from app.modules.equipment.models import Equipment, EquipmentStatus
@@ -20,7 +22,10 @@ from app.modules.maintenance.models import (
     InterventionStatus,
     ServiceIntervention,
 )
-from app.modules.maintenance.schemas import DefectCreate
+from app.modules.maintenance.schemas import DefectCreate, InterventionUpdate
+from app.modules.notifications.models import Notification
+from app.modules.reservations.models import Reservation, ReservationStatus
+from app.modules.sites.models import Site
 
 TYPE = "maint-test-excavator"
 TODAY = date(2026, 11, 10)
@@ -54,17 +59,56 @@ def add_defect(
     db.flush()
 
 
-def add_intervention(db: Session, equipment_id: int, status: InterventionStatus) -> None:
-    db.add(
-        ServiceIntervention(
-            equipment_id=equipment_id,
-            description="x",
-            kind=InterventionKind.REPAIR,
-            scheduled_date=TODAY,
-            status=status,
-        )
+def add_intervention(
+    db: Session,
+    equipment_id: int,
+    status: InterventionStatus,
+    kind: InterventionKind = InterventionKind.REPAIR,
+) -> ServiceIntervention:
+    item = ServiceIntervention(
+        equipment_id=equipment_id,
+        description="x",
+        kind=kind,
+        scheduled_date=TODAY,
+        status=status,
     )
+    db.add(item)
     db.flush()
+    return item
+
+
+def make_site(db: Session) -> Site:
+    site = Site(
+        name="Test site",
+        address="Main Street",
+        budget=Decimal(10000),
+        start_date=date(2026, 1, 1),
+        end_date=date(2027, 12, 31),
+    )
+    db.add(site)
+    db.flush()
+    return site
+
+
+def add_reservation(
+    db: Session,
+    equipment_id: int,
+    site_id: int,
+    start_date: date,
+    end_date: date,
+    status: ReservationStatus = ReservationStatus.APPROVED,
+) -> Reservation:
+    reservation = Reservation(
+        equipment_id=equipment_id,
+        site_id=site_id,
+        start_date=start_date,
+        end_date=end_date,
+        status=status,
+        requested_by_role="site_manager",
+    )
+    db.add(reservation)
+    db.flush()
+    return reservation
 
 
 # --- recompute_status ---------------------------------------------------------------------
@@ -241,6 +285,19 @@ def test_list_due_equipment(db: Session) -> None:
     assert rows[0].days_until_due == -10
     assert rows[1].hours_until_due == Decimal(-20)
     assert rows[2].days_until_due == 3
+    # Listing due equipment also plans revisions automatically for due machines.
+    assert (
+        len(
+            db.scalars(
+                select(ServiceIntervention).where(
+                    ServiceIntervention.equipment_id.in_([overdue.id, hours_due.id, soon.id]),
+                    ServiceIntervention.kind == InterventionKind.REVISION,
+                    ServiceIntervention.status == InterventionStatus.PLANNED,
+                )
+            ).all()
+        )
+        == 3
+    )
 
 
 def test_list_due_rejects_negative_windows(db: Session) -> None:
@@ -248,6 +305,205 @@ def test_list_due_rejects_negative_windows(db: Session) -> None:
         service.list_due_equipment(db, within_days=-1)
     with pytest.raises(InvalidDataError):
         service.list_due_equipment(db, within_hours=Decimal(-1))
+
+
+# --- plan_due_revisions -------------------------------------------------------------------
+
+
+def test_plan_due_revisions_schedules_by_days_hours_and_overdue(db: Session) -> None:
+    due_soon = make_equipment(
+        db,
+        "plan-soon",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 16, tzinfo=UTC),  # 5 days left
+    )
+    due_by_hours = make_equipment(
+        db,
+        "plan-hours",
+        service_interval_days=180,
+        last_service_at=datetime(2026, 11, 1, tzinfo=UTC),
+        service_interval_hours=Decimal(500),
+        last_service_hours=Decimal(100),
+        engine_hours=Decimal(560),  # 40 hours left
+    )
+    overdue = make_equipment(
+        db,
+        "plan-overdue",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    not_due = make_equipment(
+        db,
+        "plan-ok",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 11, 1, tzinfo=UTC),
+        service_interval_hours=Decimal(500),
+        last_service_hours=Decimal(100),
+        engine_hours=Decimal(540),  # 60 hours left
+    )
+    untracked = make_equipment(db, "plan-untracked")
+    mine = {due_soon.id, due_by_hours.id, overdue.id, not_due.id, untracked.id}
+
+    created = [i for i in service.plan_due_revisions(db, TODAY) if i.equipment_id in mine]
+    by_eq = {item.equipment_id: item for item in created}
+
+    assert set(by_eq) == {due_soon.id, due_by_hours.id, overdue.id}
+    assert by_eq[due_soon.id].scheduled_date == TODAY + timedelta(days=5)
+    assert by_eq[due_by_hours.id].scheduled_date == TODAY
+    assert by_eq[overdue.id].scheduled_date == TODAY
+    for item in created:
+        assert item.kind == InterventionKind.REVISION
+        assert item.status == InterventionStatus.PLANNED
+        assert item.auto_planned is True
+        assert item.description == service.AUTO_REVISION_DESCRIPTION
+    assert not_due.id not in by_eq
+    assert untracked.id not in by_eq
+
+
+def test_plan_due_revisions_is_idempotent_and_skips_retired_or_open_revisions(
+    db: Session,
+) -> None:
+    due = make_equipment(
+        db,
+        "plan-idem",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 15, tzinfo=UTC),
+    )
+    retired = make_equipment(
+        db,
+        "plan-ret",
+        status=EquipmentStatus.RETIRED,
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    has_planned = make_equipment(
+        db,
+        "plan-existing-planned",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    has_in_progress = make_equipment(
+        db,
+        "plan-existing-progress",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    has_repair_only = make_equipment(
+        db,
+        "plan-repair-only",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    mine = {due.id, retired.id, has_planned.id, has_in_progress.id, has_repair_only.id}
+
+    add_intervention(db, has_planned.id, InterventionStatus.PLANNED, InterventionKind.REVISION)
+    add_intervention(
+        db, has_in_progress.id, InterventionStatus.IN_PROGRESS, InterventionKind.REVISION
+    )
+    add_intervention(
+        db, has_repair_only.id, InterventionStatus.IN_PROGRESS, InterventionKind.REPAIR
+    )
+
+    first = [i for i in service.plan_due_revisions(db, TODAY) if i.equipment_id in mine]
+    assert {item.equipment_id for item in first} == {due.id, has_repair_only.id}
+
+    # Running a second time must create nothing new.
+    assert service.plan_due_revisions(db, TODAY) == []
+
+
+def test_plan_due_revisions_booking_aware_date(db: Session) -> None:
+    site = make_site(db)
+    # Due in 3 days (Nov 13). Approved bookings cover Nov 12..15 and back-to-back Nov 16..18.
+    due_soon = make_equipment(
+        db,
+        "plan-booked-soon",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 14, tzinfo=UTC),
+    )
+    add_reservation(db, due_soon.id, site.id, date(2026, 11, 12), date(2026, 11, 15))
+    add_reservation(db, due_soon.id, site.id, date(2026, 11, 16), date(2026, 11, 18))
+
+    # A pending booking on TODAY does not shift the date; an approved one does.
+    pending_only = make_equipment(
+        db,
+        "plan-pending",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    add_reservation(
+        db,
+        pending_only.id,
+        site.id,
+        TODAY,
+        TODAY + timedelta(days=4),
+        status=ReservationStatus.PENDING,
+    )
+
+    # Edge: approved reservation up to date.max stops safely without OverflowError.
+    edge_max = make_equipment(
+        db,
+        "plan-max-date",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    add_reservation(db, edge_max.id, site.id, TODAY, date.max)
+    mine = {due_soon.id, pending_only.id, edge_max.id}
+
+    created = {
+        item.equipment_id: item
+        for item in service.plan_due_revisions(db, TODAY)
+        if item.equipment_id in mine
+    }
+
+    assert created[due_soon.id].scheduled_date == date(2026, 11, 19)
+    assert created[pending_only.id].scheduled_date == TODAY
+    assert created[edge_max.id].scheduled_date == TODAY
+
+
+def auto_revision_notes(db: Session, machine_id: int, role: Role) -> list[Notification]:
+    return list(
+        db.scalars(
+            select(Notification).where(
+                Notification.role == role,
+                Notification.key.like(f"auto-revision:{machine_id}:%"),
+            )
+        ).all()
+    )
+
+
+def test_plan_due_revisions_notifies_mechanic_and_fleet_manager_per_cycle(db: Session) -> None:
+    machine = make_equipment(
+        db,
+        "plan-notify",
+        name="Cat 320",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+
+    planned = service.plan_due_revisions(db, TODAY)
+    intervention = next(item for item in planned if item.equipment_id == machine.id)
+
+    for role in (Role.MECHANIC, Role.FLEET_MANAGER):
+        notes = auto_revision_notes(db, machine.id, role)
+        assert len(notes) == 1
+        assert notes[0].title == "Revision planned: Cat 320"
+        assert notes[0].body == "Scheduled for 10 Nov 2026."
+        assert notes[0].link == "/maintenance"
+        assert notes[0].key == f"auto-revision:{machine.id}:2026-10-01:None"
+
+    for other_role in (Role.SITE_MANAGER, Role.OPERATOR):
+        assert auto_revision_notes(db, machine.id, other_role) == []
+
+    # Completing this revision advances the service cycle; next due cycle plans & notifies again.
+    service.update_intervention(db, intervention.id, InterventionUpdate(status="in_progress"))
+    service.update_intervention(db, intervention.id, InterventionUpdate(status="done"))
+    assert service.plan_due_revisions(db, TODAY) == []
+
+    later = date.today() + timedelta(days=30)
+    next_plan = [i for i in service.plan_due_revisions(db, later) if i.equipment_id == machine.id]
+    assert len(next_plan) == 1
+    for role in (Role.MECHANIC, Role.FLEET_MANAGER):
+        assert len(auto_revision_notes(db, machine.id, role)) == 2
 
 
 # --- defect reporting ---------------------------------------------------------------------
@@ -352,3 +608,51 @@ def test_list_defects_without_filters_returns_all_ordered(db: Session) -> None:
     assert ids == sorted(ids)
     assert a.id in ids
     assert b.id in ids
+
+
+def test_plan_due_revisions_skips_a_machine_another_transaction_is_planning(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    busy = make_equipment(
+        db,
+        "plan-busy",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    monkeypatch.setattr(service, "_lock_unless_busy", lambda _db, equipment_id: False)
+
+    created = service.plan_due_revisions(db, TODAY)
+
+    assert busy.id not in {item.equipment_id for item in created}
+
+
+def test_plan_due_revisions_checks_again_after_locking(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raced = make_equipment(
+        db,
+        "plan-raced",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    # Another request commits a revision between the first check and the lock.
+    answers: dict[int, list[bool]] = {raced.id: [False, True]}
+    original = service._has_open_revision
+
+    def has_open_revision(session: Session, equipment_id: int) -> bool:
+        if equipment_id in answers and answers[equipment_id]:
+            return answers[equipment_id].pop(0)
+        return original(session, equipment_id)
+
+    monkeypatch.setattr(service, "_has_open_revision", has_open_revision)
+
+    created = service.plan_due_revisions(db, TODAY)
+
+    assert raced.id not in {item.equipment_id for item in created}
+    assert answers[raced.id] == []
+
+
+def test_lock_unless_busy_locks_existing_equipment(db: Session) -> None:
+    item = make_equipment(db, "plan-lock")
+    assert service._lock_unless_busy(db, item.id) is True
+    assert service._lock_unless_busy(db, 999_999_999) is False

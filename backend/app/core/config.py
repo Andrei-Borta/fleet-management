@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://fleet:fleet@localhost:5432/fleet"
     jwt_secret: str | None = None
     cors_origins: str = "http://localhost:4200"
+    # Plan due revisions when the API starts (#115). Tests turn it off.
+    plan_revisions_on_startup: bool = True
 
 
 settings = Settings()

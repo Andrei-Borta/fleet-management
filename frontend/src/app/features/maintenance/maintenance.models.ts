@@ -37,6 +37,7 @@ export interface Intervention {
   /** ISO date. */
   scheduled_date: string;
   status: InterventionStatus;
+  auto_planned: boolean;
   /** UTC ISO datetime. */
   started_at: string;
   completed_at: string | null;

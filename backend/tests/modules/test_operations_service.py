@@ -5,11 +5,19 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import InvalidDataError, NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
-from app.modules.maintenance.models import Defect, DefectSeverity, DefectStatus
+from app.modules.maintenance.models import (
+    Defect,
+    DefectSeverity,
+    DefectStatus,
+    InterventionKind,
+    InterventionStatus,
+    ServiceIntervention,
+)
 from app.modules.operations import service
 from app.modules.operations.schemas import (
     ChecklistCreate,
@@ -72,6 +80,55 @@ def test_log_usage_increments_hours_and_creates_log(db: Session) -> None:
 
     db.refresh(equipment)
     assert equipment.engine_hours == Decimal(115)
+
+
+def test_log_usage_triggers_auto_plan_revisions(db: Session) -> None:
+    equipment = Equipment(
+        name="Due Loader",
+        type="excavator",
+        serial_no=uuid4().hex,
+        hourly_cost=Decimal(50),
+        engine_hours=Decimal(540),
+        service_interval_hours=Decimal(500),
+        last_service_hours=Decimal(100),
+    )
+    db.add(equipment)
+    db.flush()
+    site = make_site(db)
+
+    service.log_usage(
+        db,
+        UsageCreate(
+            equipment_id=equipment.id,
+            site_id=site.id,
+            date=TODAY,
+            hours=Decimal(15),
+            fuel_liters=Decimal(30),
+        ),
+    )
+    # Logging more usage stays idempotent.
+    service.log_usage(
+        db,
+        UsageCreate(
+            equipment_id=equipment.id,
+            site_id=site.id,
+            date=TODAY,
+            hours=Decimal(5),
+            fuel_liters=Decimal(10),
+        ),
+    )
+
+    revisions = list(
+        db.scalars(
+            select(ServiceIntervention).where(
+                ServiceIntervention.equipment_id == equipment.id,
+                ServiceIntervention.kind == InterventionKind.REVISION,
+                ServiceIntervention.status == InterventionStatus.PLANNED,
+            )
+        ).all()
+    )
+    assert len(revisions) == 1
+    assert revisions[0].auto_planned is True
 
 
 def test_log_usage_rejects_unknown_equipment(db: Session) -> None:
