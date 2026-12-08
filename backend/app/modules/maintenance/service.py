@@ -3,7 +3,7 @@
 Every public function here MUST have pytest tests (see AGENTS.md).
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import exists, select
@@ -42,6 +42,7 @@ from app.modules.reservations.service import find_conflicts
 
 DEFAULT_WITHIN_DAYS = 7
 DEFAULT_WITHIN_HOURS = Decimal(50)
+AUTO_REVISION_DESCRIPTION = "Scheduled revision (auto)"
 _NO_DAYS = 10**9  # sorts rows without a day-based interval last
 
 
@@ -52,6 +53,22 @@ def _has_in_progress_intervention(db: Session, equipment_id: int) -> bool:
                 exists().where(
                     ServiceIntervention.equipment_id == equipment_id,
                     ServiceIntervention.status == InterventionStatus.IN_PROGRESS,
+                )
+            )
+        )
+    )
+
+
+def _has_open_revision(db: Session, equipment_id: int) -> bool:
+    return bool(
+        db.scalar(
+            select(
+                exists().where(
+                    ServiceIntervention.equipment_id == equipment_id,
+                    ServiceIntervention.kind == InterventionKind.REVISION,
+                    ServiceIntervention.status.in_(
+                        (InterventionStatus.PLANNED, InterventionStatus.IN_PROGRESS)
+                    ),
                 )
             )
         )
@@ -135,6 +152,74 @@ def report_defect(db: Session, data: DefectCreate) -> Defect:
     return defect
 
 
+def _next_revision_date(db: Session, item: Equipment, today: date) -> date:
+    if is_service_due(item, today):
+        candidate = today
+    else:
+        days = days_until_due(item, today)
+        if days is not None and days <= DEFAULT_WITHIN_DAYS:
+            candidate = today + timedelta(days=days)
+        else:
+            candidate = today
+
+    while True:
+        blocking_ends = [
+            conflict.end_date
+            for conflict in find_conflicts(db, item.id, candidate, candidate)
+            if conflict.kind == "reservation" and conflict.end_date is not None
+        ]
+        if not blocking_ends:
+            return candidate
+        max_end = max(blocking_ends)
+        if max_end == date.max:
+            return candidate
+        candidate = max_end + timedelta(days=1)
+
+
+def _announce_auto_revision(db: Session, item: Equipment, scheduled_date: date) -> None:
+    last = item.last_service_at.date().isoformat() if item.last_service_at else "never"
+    key = f"auto-revision:{item.id}:{last}:{item.last_service_hours}"
+    title = f"Revision planned: {item.name}"
+    body = f"Scheduled for {scheduled_date:%d %b %Y}."
+    for role in (Role.MECHANIC, Role.FLEET_MANAGER):
+        notify(db, role, title, body, "/maintenance", key=key)
+
+
+def plan_due_revisions(db: Session, today: date | None = None) -> list[ServiceIntervention]:
+    """Plan one revision for each due machine without a planned or in-progress revision.
+
+    Skips retired machines, shifts the scheduled date past any approved reservations, and
+    notifies mechanics and fleet managers once per service cycle. Flushes without committing.
+    """
+    today = today or date.today()
+    items = db.scalars(
+        select(Equipment).where(Equipment.status != EquipmentStatus.RETIRED).order_by(Equipment.id)
+    ).all()
+    created: list[ServiceIntervention] = []
+    for item in items:
+        days = days_until_due(item, today)
+        hours = hours_until_due(item)
+        due_soon = (days is not None and days <= DEFAULT_WITHIN_DAYS) or (
+            hours is not None and hours <= DEFAULT_WITHIN_HOURS
+        )
+        if not due_soon or _has_open_revision(db, item.id):
+            continue
+        scheduled_date = _next_revision_date(db, item, today)
+        intervention = ServiceIntervention(
+            equipment_id=item.id,
+            description=AUTO_REVISION_DESCRIPTION,
+            kind=InterventionKind.REVISION,
+            scheduled_date=scheduled_date,
+            status=InterventionStatus.PLANNED,
+            auto_planned=True,
+        )
+        db.add(intervention)
+        db.flush()
+        _announce_auto_revision(db, item, scheduled_date)
+        created.append(intervention)
+    return created
+
+
 def list_due_equipment(
     db: Session,
     within_days: int = DEFAULT_WITHIN_DAYS,
@@ -143,11 +228,14 @@ def list_due_equipment(
 ) -> list[DueEquipmentRead]:
     """Equipment that is overdue or will be within the given days or engine hours.
 
-    Retired equipment is left out. Overdue equipment comes first, then the rest by days left.
+    Plans missing revisions for due machines first. Retired equipment is left out. Overdue
+    equipment comes first, then the rest by days left.
     """
     if within_days < 0 or within_hours < 0:
         raise InvalidDataError("within_days and within_hours must not be negative")
     today = today or date.today()
+    if plan_due_revisions(db, today=today):
+        db.commit()
 
     items = db.scalars(
         select(Equipment).where(Equipment.status != EquipmentStatus.RETIRED).order_by(Equipment.id)
@@ -201,6 +289,7 @@ def _read(db: Session, intervention: ServiceIntervention) -> InterventionRead:
         kind=intervention.kind,
         scheduled_date=intervention.scheduled_date,
         status=intervention.status,
+        auto_planned=intervention.auto_planned,
         started_at=intervention.started_at,
         completed_at=intervention.completed_at,
         labor_hours=intervention.labor_hours,
