@@ -1,26 +1,37 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.db import SessionLocal, get_db
+from app.core.db import SessionLocal
 from app.core.errors import register_error_handlers
 from app.modules.maintenance.service import plan_due_revisions
 from app.modules.reservations.router import reservation_conflict_handler
 from app.modules.reservations.service import ReservationConflictError
 
+logger = logging.getLogger(__name__)
 
-@asynccontextmanager
-async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-    # Tests override get_db with an uncommitted transaction; running a separate
-    # session on startup would bypass it and contend with row locks.
-    if get_db not in application.dependency_overrides:
+
+def plan_revisions_on_startup() -> None:
+    """Plan due revisions once at startup. A database problem is logged, not fatal: the API
+    still starts, and the next usage log or `GET /maintenance/due` plans them."""
+    try:
         with SessionLocal() as db:
             if plan_due_revisions(db):
                 db.commit()
+    except SQLAlchemyError:
+        logger.exception("Automatic revision planning at startup failed")
+
+
+@asynccontextmanager
+async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    if settings.plan_revisions_on_startup:
+        plan_revisions_on_startup()
     yield
 
 

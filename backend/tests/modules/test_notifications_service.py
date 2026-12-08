@@ -11,7 +11,13 @@ from sqlalchemy.orm import Session
 from app.core.deps import Role
 from app.core.errors import NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
-from app.modules.maintenance.models import Defect, DefectSeverity
+from app.modules.maintenance.models import (
+    Defect,
+    DefectSeverity,
+    InterventionKind,
+    InterventionStatus,
+    ServiceIntervention,
+)
 from app.modules.maintenance.schemas import DefectCreate
 from app.modules.maintenance.service import announce_defect, report_defect
 from app.modules.notifications import service
@@ -317,3 +323,22 @@ def test_a_failed_critical_checklist_item_notifies_like_a_defect(db: Session) ->
 
     [note] = feed(db, Role.MECHANIC)
     assert note.body == "Critical severity: Safety checklist failure: Brakes"
+
+
+def test_sync_service_due_skips_machines_with_an_open_revision(db: Session) -> None:
+    planned = make_serviced(db, datetime(2026, 1, 1, tzinfo=UTC))
+    db.add(
+        ServiceIntervention(
+            equipment_id=planned.id,
+            description="Scheduled revision (auto)",
+            kind=InterventionKind.REVISION,
+            scheduled_date=TODAY,
+            status=InterventionStatus.PLANNED,
+            auto_planned=True,
+        )
+    )
+    db.flush()
+
+    service.sync_service_due(db, TODAY)
+
+    assert service_due_for(db, planned) == []

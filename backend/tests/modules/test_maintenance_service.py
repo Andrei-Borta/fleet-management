@@ -608,3 +608,51 @@ def test_list_defects_without_filters_returns_all_ordered(db: Session) -> None:
     assert ids == sorted(ids)
     assert a.id in ids
     assert b.id in ids
+
+
+def test_plan_due_revisions_skips_a_machine_another_transaction_is_planning(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    busy = make_equipment(
+        db,
+        "plan-busy",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    monkeypatch.setattr(service, "_lock_unless_busy", lambda _db, equipment_id: False)
+
+    created = service.plan_due_revisions(db, TODAY)
+
+    assert busy.id not in {item.equipment_id for item in created}
+
+
+def test_plan_due_revisions_checks_again_after_locking(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raced = make_equipment(
+        db,
+        "plan-raced",
+        service_interval_days=30,
+        last_service_at=datetime(2026, 10, 1, tzinfo=UTC),
+    )
+    # Another request commits a revision between the first check and the lock.
+    answers: dict[int, list[bool]] = {raced.id: [False, True]}
+    original = service._has_open_revision
+
+    def has_open_revision(session: Session, equipment_id: int) -> bool:
+        if equipment_id in answers and answers[equipment_id]:
+            return answers[equipment_id].pop(0)
+        return original(session, equipment_id)
+
+    monkeypatch.setattr(service, "_has_open_revision", has_open_revision)
+
+    created = service.plan_due_revisions(db, TODAY)
+
+    assert raced.id not in {item.equipment_id for item in created}
+    assert answers[raced.id] == []
+
+
+def test_lock_unless_busy_locks_existing_equipment(db: Session) -> None:
+    item = make_equipment(db, "plan-lock")
+    assert service._lock_unless_busy(db, item.id) is True
+    assert service._lock_unless_busy(db, 999_999_999) is False

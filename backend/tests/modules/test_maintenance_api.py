@@ -7,9 +7,11 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 import app.main as app_main
+from app.core.config import settings
 from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
@@ -78,13 +80,10 @@ def test_app_startup_plans_due_revisions(
         yield db
 
     monkeypatch.setattr(app_main, "SessionLocal", test_session)
-    saved_override = app.dependency_overrides.pop(get_db, None)
-    try:
-        with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)):
-            pass
-    finally:
-        if saved_override is not None:
-            app.dependency_overrides[get_db] = saved_override
+    monkeypatch.setattr(settings, "plan_revisions_on_startup", True)
+    with TestClient(app, headers=auth_headers(Role.FLEET_MANAGER)):
+        pass
+    monkeypatch.setattr(settings, "plan_revisions_on_startup", False)
 
     app.dependency_overrides[get_db] = lambda: db
     try:
@@ -97,6 +96,21 @@ def test_app_startup_plans_due_revisions(
             assert items[0]["kind"] == "revision"
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+def test_app_starts_when_startup_planning_fails(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    @contextmanager
+    def broken_session() -> Iterator[Session]:
+        raise OperationalError("SELECT 1", {}, Exception("database is down"))
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(app_main, "SessionLocal", broken_session)
+    monkeypatch.setattr(settings, "plan_revisions_on_startup", True)
+    with TestClient(app) as test_client:
+        assert test_client.get("/api/health").status_code == 200
+    assert "Automatic revision planning at startup failed" in caplog.text
 
 
 def test_due_rejects_negative_window(client: TestClient) -> None:

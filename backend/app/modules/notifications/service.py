@@ -10,12 +10,13 @@ services (they import it), only their models and pure rules.
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.orm import Session
 
 from app.core.deps import Role
 from app.core.errors import NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
+from app.modules.maintenance.models import InterventionKind, InterventionStatus, ServiceIntervention
 from app.modules.maintenance.rules import days_until_due, hours_until_due, is_service_due
 from app.modules.notifications.models import Notification
 
@@ -70,8 +71,28 @@ def _service_due_body(item: Equipment, today: date) -> str:
     return f"Service is {state} ({', '.join(parts)})."
 
 
+def _has_open_revision(db: Session, equipment_id: int) -> bool:
+    """A planned or in-progress revision already covers this service cycle (#115)."""
+    return bool(
+        db.scalar(
+            select(
+                exists().where(
+                    ServiceIntervention.equipment_id == equipment_id,
+                    ServiceIntervention.kind == InterventionKind.REVISION,
+                    ServiceIntervention.status.in_(
+                        (InterventionStatus.PLANNED, InterventionStatus.IN_PROGRESS)
+                    ),
+                )
+            )
+        )
+    )
+
+
 def sync_service_due(db: Session, today: date | None = None) -> list[Notification]:
     """Notify the fleet manager once per service cycle of every machine that is due soon.
+
+    Machines with a planned or in-progress revision are left out: the automatic planning already
+    announced them ("Revision planned"), so the fleet manager isn't told twice.
 
     The key includes the last service reading, so a machine is announced again after its next
     service. Retired equipment is left out. Does not commit.
@@ -87,7 +108,7 @@ def sync_service_due(db: Session, today: date | None = None) -> list[Notificatio
         due_soon = (days is not None and days <= DUE_WITHIN_DAYS) or (
             hours is not None and hours <= DUE_WITHIN_HOURS
         )
-        if not due_soon:
+        if not due_soon or _has_open_revision(db, item.id):
             continue
         last = item.last_service_at.date().isoformat() if item.last_service_at else "never"
         notification = notify(

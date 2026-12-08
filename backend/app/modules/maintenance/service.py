@@ -75,6 +75,14 @@ def _has_open_revision(db: Session, equipment_id: int) -> bool:
     )
 
 
+def _lock_unless_busy(db: Session, equipment_id: int) -> bool:
+    """Lock the equipment row for this transaction; False if another transaction holds it."""
+    locked = db.scalar(
+        select(Equipment.id).where(Equipment.id == equipment_id).with_for_update(skip_locked=True)
+    )
+    return locked is not None
+
+
 def _has_open_critical_defect(db: Session, equipment_id: int) -> bool:
     return bool(
         db.scalar(
@@ -203,6 +211,11 @@ def plan_due_revisions(db: Session, today: date | None = None) -> list[ServiceIn
             hours is not None and hours <= DEFAULT_WITHIN_HOURS
         )
         if not due_soon or _has_open_revision(db, item.id):
+            continue
+        # Two requests may plan at once (GET /maintenance/due, a usage log, startup). Lock the
+        # machine like other scheduling does and check again; a machine another transaction holds
+        # is skipped, and the next trigger plans it if it still needs a revision.
+        if not _lock_unless_busy(db, item.id) or _has_open_revision(db, item.id):
             continue
         scheduled_date = _next_revision_date(db, item, today)
         intervention = ServiceIntervention(
