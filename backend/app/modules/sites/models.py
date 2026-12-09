@@ -4,9 +4,10 @@ from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, Numeric, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.modules.logistics.models import Location
 
 
 class Site(Base):
@@ -22,3 +23,19 @@ class Site(Base):
     budget: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     start_date: Mapped[date]
     end_date: Mapped[date]
+    # Kept in sync by the sites service; deleted with the site.
+    location: Mapped[Location | None] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    @property
+    def location_id(self) -> int | None:
+        return self.location.id if self.location else None
+
+    @property
+    def lat(self) -> Decimal | None:
+        return self.location.lat if self.location else None
+
+    @property
+    def lng(self) -> Decimal | None:
+        return self.location.lng if self.location else None

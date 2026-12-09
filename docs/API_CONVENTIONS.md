@@ -25,6 +25,7 @@
   |---|---|---|---|---|
   | List, create or update user accounts | Yes | No | No | No |
   | Create, edit or delete equipment and sites | Yes | No | No | No |
+  | Create, edit or delete depots | Yes | No | No | No |
   | Request or cancel reservations | Yes | Yes | No | No |
   | Approve or reject reservations | Yes | No | No | No |
   | Create or update interventions and add parts | Yes | No | Yes | No |
@@ -52,7 +53,19 @@
 - `GET /equipment` filters: `?type=`, `?status=` and `?available_from=&available_to=` (both required
   together, inclusive dates, `422` otherwise). With a period, only equipment that can be reserved for it
   is returned: not defective, in service or retired, with no approved reservation or open maintenance
-  overlapping it. A duplicate `serial_no` on create or update is a `409`.
+  overlapping it. A duplicate `serial_no` on create or update is a `409`. `?location_id=` returns only
+  the machines currently at that location.
+- Every machine has a current location: equipment responses include `location_id` and
+  `location: {id, name, kind}` (`null` only for machines created before any depot existed). `POST
+  /equipment` puts a machine at the main depot (the oldest depot) unless `location_id` is given; the fleet
+  manager moves it with `PATCH {"location_id": ...}` (`404` for an unknown location, `422` for `null`).
+  Reservations do not move machines; completing a transfer does.
+- Locations: `GET /locations?kind=depot|site` (depots first, then by name), `GET /locations/{id}`. Each is
+  `{id, name, kind, site_id, address, lat, lng}`; `site_id` is set only for site locations, and `lat`/`lng`
+  are decimal degrees (`null` until known). `POST`, `PATCH` and `DELETE /locations` manage depots only
+  (`name`, `address`, `lat`, `lng`; `lat` and `lng` go together). A site location returns `409` there: it is
+  created with its site and follows the site's name and address. Deleting a depot that still holds machines
+  is a `409`.
 - Equipment with reservations, defects or service history cannot be deleted (409), preserving the
   history. Retire it with `PATCH {"status": "retired"}` instead.
 - `POST` and `PATCH /equipment` only accept the status `available` or `retired` (`422` otherwise).
@@ -73,7 +86,11 @@
   machine to `defective`, unless it is retired or an intervention is in progress (that stays
   `in_service`). Resolving the last open critical defect frees it again. A missing machine is a `404`.
 - Sites with any reservations cannot be deleted (409), preserving reservation history and site
-  cost reporting. Remove a site only when no reservations reference it.
+  cost reporting. Remove a site only when no reservations reference it. A site where machines are
+  located cannot be deleted either (409); move them first. Deleting a site deletes its location.
+- Sites accept optional `lat` and `lng` on create and update (together, `422` otherwise) and return
+  `location_id`, `lat` and `lng`. Without coordinates `lat` and `lng` stay `null` until set; the fleet
+  map shows such a site at the main depot.
 - A site's dates cannot be changed to exclude an approved reservation (409). A reservation outside
   the site dates is rejected on creation (422) and on approval, if the site has changed since (409).
 - Maintenance interventions: `GET/POST /maintenance/interventions`, `GET/PATCH

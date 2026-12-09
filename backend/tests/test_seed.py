@@ -12,6 +12,7 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment, EquipmentStatus
+from app.modules.logistics.models import Location, LocationKind
 from app.modules.maintenance.models import (
     InterventionPart,
     InterventionStatus,
@@ -25,6 +26,7 @@ from seed import ANCHOR, seed
 
 EXPECTED = {
     "sites": 4,
+    "locations": 5,
     "equipment": 20,
     "reservations": 15,
     "defects": 3,
@@ -42,6 +44,7 @@ def test_seed_creates_the_demo_dataset_and_is_idempotent(db: Session) -> None:
     assert seed(db, reset=True) == EXPECTED
 
     assert count(db, Site) == EXPECTED["sites"]
+    assert count(db, Location) == EXPECTED["locations"]
     assert count(db, Equipment) == EXPECTED["equipment"]
     assert count(db, Reservation) == EXPECTED["reservations"]
     assert count(db, ServiceIntervention) == EXPECTED["interventions"]
@@ -193,3 +196,36 @@ def test_seed_usage_logs_fit_the_bookings_and_engine_hours(db: Session) -> None:
     for machine in db.scalars(select(Equipment)).all():
         logged = sum((log.hours for log in logs if log.equipment_id == machine.id), Decimal(0))
         assert logged <= machine.engine_hours - (machine.last_service_hours or 0)
+
+
+def test_seed_places_every_machine_where_it_works_today(db: Session) -> None:
+    run_date = ANCHOR + timedelta(days=20)
+    seed(db, reset=True, today=run_date)
+
+    depots = db.scalars(select(Location).where(Location.kind == LocationKind.DEPOT)).all()
+    assert [depot.name for depot in depots] == ["Main depot"]
+    depot = depots[0]
+    for site in db.scalars(select(Site)).all():
+        assert site.location is not None
+        assert site.location.name == site.name
+        assert site.lat is not None and site.lng is not None
+
+    for machine in db.scalars(select(Equipment)).all():
+        working = db.scalars(
+            select(Reservation).where(
+                Reservation.equipment_id == machine.id,
+                Reservation.status == ReservationStatus.APPROVED,
+                Reservation.start_date <= run_date,
+                Reservation.end_date >= run_date,
+            )
+        ).first()
+        assert machine.location is not None, machine.serial_no
+        if working is None:
+            assert machine.location_id == depot.id, machine.serial_no
+        else:
+            assert machine.location.site_id == working.site_id, machine.serial_no
+
+    at_sites = db.scalar(
+        select(func.count()).select_from(Equipment).where(Equipment.location_id != depot.id)
+    )
+    assert at_sites == 5

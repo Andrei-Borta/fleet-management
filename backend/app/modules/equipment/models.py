@@ -4,10 +4,11 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, Numeric, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.modules.logistics.models import Location
 
 
 class EquipmentStatus(StrEnum):
@@ -45,3 +46,9 @@ class Equipment(Base):
     service_interval_hours: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     last_service_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_service_hours: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # Where the machine is now. Changed only by the fleet manager or by completing a transfer;
+    # reservations do not move machines by themselves.
+    location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="RESTRICT"), index=True
+    )
+    location: Mapped[Location | None] = relationship()
