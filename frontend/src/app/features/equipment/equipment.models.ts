@@ -1,5 +1,7 @@
 // Mirrors the equipment response schemas in backend/app/modules/equipment/schemas.py.
 
+import { LocationSummary } from '../locations/locations.models';
+
 export type EquipmentStatus = 'available' | 'reserved' | 'in_service' | 'defective' | 'retired';
 
 export interface Equipment {
@@ -17,6 +19,9 @@ export interface Equipment {
   /** UTC ISO datetime. */
   last_service_at: string | null;
   last_service_hours: number | null;
+  /** Current location: a depot or a site. Null only for machines never placed anywhere. */
+  location_id: number | null;
+  location: LocationSummary | null;
 }
 
 /**
@@ -25,10 +30,19 @@ export interface Equipment {
  */
 export type EquipmentWritableStatus = Extract<EquipmentStatus, 'available' | 'retired'>;
 
-/** `status` defaults to `available`, `engine_hours` to 0 and the optional fields to null. */
+/**
+ * `status` defaults to `available`, `engine_hours` to 0, `location_id` to the main depot and the
+ * other optional fields to null. An unknown `location_id` returns 404.
+ */
 export type EquipmentCreate = Pick<Equipment, 'name' | 'type' | 'serial_no' | 'hourly_cost'> &
-  Partial<Omit<Equipment, 'id' | 'name' | 'type' | 'serial_no' | 'hourly_cost' | 'status'>> & {
+  Partial<
+    Omit<
+      Equipment,
+      'id' | 'name' | 'type' | 'serial_no' | 'hourly_cost' | 'status' | 'location' | 'location_id'
+    >
+  > & {
     status?: EquipmentWritableStatus;
+    location_id?: number;
   };
 
 /**
@@ -36,8 +50,12 @@ export type EquipmentCreate = Pick<Equipment, 'name' | 'type' | 'serial_no' | 'h
  * equipment that has an approved reservation ending today or later returns 409, and so does
  * setting `defective` or `in_service` equipment to `available`.
  */
-export type EquipmentUpdate = Partial<Omit<Equipment, 'id' | 'status'>> & {
+export type EquipmentUpdate = Partial<
+  Omit<Equipment, 'id' | 'status' | 'location' | 'location_id'>
+> & {
   status?: EquipmentWritableStatus;
+  /** Moves the machine; it cannot be set back to null (422). */
+  location_id?: number;
 };
 
 /** Query parameters of `GET /equipment`. `available_from` and `available_to` go together. */
@@ -48,4 +66,6 @@ export interface EquipmentFilters {
   available_from?: string;
   /** ISO date; equipment must be free until this day (inclusive). */
   available_to?: string;
+  /** Only machines currently at this location. */
+  location_id?: number;
 }

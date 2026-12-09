@@ -1,0 +1,69 @@
+"""Request and response models for locations."""
+
+from decimal import Decimal
+from typing import Annotated, Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
+
+from app.modules.logistics.models import LocationKind
+
+Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r".*\S.*")]
+Address = Annotated[str, Field(min_length=1, max_length=500, pattern=r".*\S.*")]
+Latitude = Annotated[Decimal, Field(ge=-90, le=90, max_digits=9, decimal_places=6)]
+Longitude = Annotated[Decimal, Field(ge=-180, le=180, max_digits=9, decimal_places=6)]
+
+
+class DepotCreate(BaseModel):
+    name: Name
+    address: Address
+    lat: Latitude
+    lng: Longitude
+
+
+class DepotUpdate(BaseModel):
+    name: Name | SkipJsonSchema[None] = None
+    address: Address | SkipJsonSchema[None] = None
+    lat: Latitude | SkipJsonSchema[None] = None
+    lng: Longitude | SkipJsonSchema[None] = None
+
+    @field_validator("name", "address", "lat", "lng", mode="before")
+    @classmethod
+    def reject_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("field cannot be null")
+        return value
+
+    @model_validator(mode="after")
+    def check_coordinates(self) -> Self:
+        if ("lat" in self.model_fields_set) != ("lng" in self.model_fields_set):
+            raise ValueError("lat and lng must be given together")
+        return self
+
+
+class LocationSummary(BaseModel):
+    """Where a machine is, as shown next to it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    kind: LocationKind
+
+
+class LocationRead(LocationSummary):
+    site_id: int | None
+    address: str
+    lat: Decimal | None
+    lng: Decimal | None
+
+    @field_serializer("lat", "lng", when_used="json")
+    def serialize_coordinate(self, value: Decimal | None) -> float | None:
+        return None if value is None else float(value)

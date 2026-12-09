@@ -20,6 +20,7 @@ from app.modules.maintenance.models import (
 )
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
+from tests.modules.test_locations_service import clear_locations, make_depot
 
 TYPE = "svc-test-excavator"
 
@@ -415,3 +416,66 @@ def test_list_available_period_rejects_invalid_range(db: Session) -> None:
         service.list_equipment(db, available_to=date(2026, 6, 1))
     with pytest.raises(InvalidDataError, match="available_to"):
         service.list_equipment(db, available_from=date(2026, 6, 2), available_to=date(2026, 6, 1))
+
+
+def test_create_puts_new_equipment_at_the_main_depot(db: Session) -> None:
+    clear_locations(db)
+    depot = make_depot(db, "Main depot")
+    make_depot(db, "Second depot")
+
+    equipment = service.create_equipment(db, make("svc-loc-default"))
+
+    assert equipment.location_id == depot.id
+    assert equipment.location is depot
+
+
+def test_create_without_depots_leaves_the_location_empty(db: Session) -> None:
+    clear_locations(db)
+    equipment = service.create_equipment(db, make("svc-loc-none"))
+
+    assert equipment.location_id is None
+
+
+def test_create_at_a_given_location(db: Session) -> None:
+    depot = make_depot(db)
+
+    equipment = service.create_equipment(db, make("svc-loc-given", location_id=depot.id))
+
+    assert equipment.location_id == depot.id
+
+
+def test_create_rejects_unknown_location(db: Session) -> None:
+    with pytest.raises(NotFoundError, match="Location not found"):
+        service.create_equipment(db, make("svc-loc-unknown", location_id=99999999))
+
+
+def test_update_moves_equipment_to_another_location(db: Session) -> None:
+    first, second = make_depot(db, "First"), make_depot(db, "Second")
+    equipment = service.create_equipment(db, make("svc-loc-move", location_id=first.id))
+
+    updated = service.update_equipment(db, equipment.id, EquipmentUpdate(location_id=second.id))
+
+    assert updated.location_id == second.id
+    assert updated.location is second
+
+
+def test_update_rejects_unknown_location(db: Session) -> None:
+    equipment = service.create_equipment(db, make("svc-loc-bad-move"))
+
+    with pytest.raises(NotFoundError, match="Location not found"):
+        service.update_equipment(db, equipment.id, EquipmentUpdate(location_id=99999999))
+
+
+def test_update_cannot_clear_the_location() -> None:
+    with pytest.raises(ValidationError):
+        EquipmentUpdate(location_id=None)
+
+
+def test_list_filters_by_location(db: Session) -> None:
+    here, elsewhere = make_depot(db, "Here"), make_depot(db, "Elsewhere")
+    kept = service.create_equipment(db, make("svc-loc-here", location_id=here.id))
+    service.create_equipment(db, make("svc-loc-elsewhere", location_id=elsewhere.id))
+
+    items = service.list_equipment(db, location_id=here.id)
+
+    assert [item.id for item in items] == [kept.id]

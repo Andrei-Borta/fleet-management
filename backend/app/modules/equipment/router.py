@@ -18,9 +18,10 @@ def list_equipment(
     equipment_status: Annotated[EquipmentStatus | None, Query(alias="status")] = None,
     available_from: date | None = None,
     available_to: date | None = None,
+    location_id: int | None = None,
 ) -> list[EquipmentRead]:
     items = service.list_equipment(
-        db, equipment_type, equipment_status, available_from, available_to
+        db, equipment_type, equipment_status, available_from, available_to, location_id
     )
     return [EquipmentRead.model_validate(item) for item in items]
 
