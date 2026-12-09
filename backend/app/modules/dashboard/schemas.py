@@ -45,6 +45,8 @@ class SiteCost(BaseModel):
     site_id: int
     site_name: str
     budget: Decimal
+    hours_cost: Decimal
+    fuel_cost: Decimal
     equipment_cost: Decimal
     maintenance_cost: Decimal
     spent: Decimal
@@ -52,7 +54,15 @@ class SiteCost(BaseModel):
     percent_used: float
     over_budget: bool
 
-    @field_serializer("budget", "equipment_cost", "maintenance_cost", "spent", "remaining")
+    @field_serializer(
+        "budget",
+        "hours_cost",
+        "fuel_cost",
+        "equipment_cost",
+        "maintenance_cost",
+        "spent",
+        "remaining",
+    )
     def serialize_money(self, value: Decimal) -> float:
         return float(value)
 

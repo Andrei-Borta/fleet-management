@@ -10,6 +10,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.errors import InvalidDataError, NotFoundError
 from app.modules.dashboard.schemas import (
     EquipmentUtilization,
@@ -21,11 +22,11 @@ from app.modules.dashboard.schemas import (
 )
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.maintenance.models import InterventionPart, ServiceIntervention
+from app.modules.operations.models import UsageLog
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.reservations.service import BLOCKED_STATUSES
 from app.modules.sites.models import Site
 
-HOURS_PER_RESERVATION_DAY = Decimal("8.00")
 MONEY = Decimal("0.01")
 TOP_EQUIPMENT = 5
 
@@ -202,9 +203,11 @@ def _percent_used(spent: Decimal, budget: Decimal) -> float:
 def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
     """Operating cost compared with each site's budget.
 
-    Equipment cost is ``approved reservation days × 8h × hourly_cost``. A maintenance
-    intervention is attributed to the site whose approved reservation of that equipment
-    contains the intervention's scheduled date; otherwise it stays unattributed.
+    Equipment cost is what was logged for the site: hours × hourly_cost plus fuel litres ×
+    fuel price. A booked day without a usage log costs nothing: an idle machine is not billed
+    as if it had worked. A maintenance intervention is attributed to the site whose
+    approved reservation of that equipment contains the intervention's scheduled date;
+    otherwise it stays unattributed.
     """
     if site_id is not None:
         site = db.get(Site, site_id)
@@ -215,10 +218,21 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
         sites = list(db.scalars(select(Site).order_by(Site.id)).all())
 
     included_site_ids = {site.id for site in sites}
-    equipment_costs = {site.id: Decimal(0) for site in sites}
+    hours_costs = {site.id: Decimal(0) for site in sites}
+    fuel_costs = {site.id: Decimal(0) for site in sites}
     maintenance_costs = {site.id: Decimal(0) for site in sites}
     reservation_windows: dict[tuple[int, int], list[tuple[date, date]]] = {}
     equipment_ids: set[int] = set()
+
+    if included_site_ids:
+        usage_rows = db.execute(
+            select(UsageLog, Equipment)
+            .join(Equipment, UsageLog.equipment_id == Equipment.id)
+            .where(UsageLog.site_id.in_(included_site_ids))
+        ).all()
+        for log, equipment in usage_rows:
+            hours_costs[log.site_id] += log.hours * equipment.hourly_cost
+            fuel_costs[log.site_id] += log.fuel_liters * settings.fuel_price_ron
 
     reservations = db.execute(
         select(Reservation, Equipment)
@@ -229,10 +243,6 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
     for reservation, equipment in reservations:
         if reservation.site_id not in included_site_ids:
             continue
-        days = _inclusive_days(reservation.start_date, reservation.end_date)
-        equipment_costs[reservation.site_id] += (
-            Decimal(days) * HOURS_PER_RESERVATION_DAY * equipment.hourly_cost
-        )
         reservation_windows.setdefault((reservation.site_id, equipment.id), []).append(
             (reservation.start_date, reservation.end_date)
         )
@@ -253,7 +263,9 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
 
     rows = []
     for site in sites:
-        equipment_cost = _money(equipment_costs[site.id])
+        hours_cost = _money(hours_costs[site.id])
+        fuel_cost = _money(fuel_costs[site.id])
+        equipment_cost = _money(hours_cost + fuel_cost)
         maintenance_cost = _money(maintenance_costs[site.id])
         spent = _money(equipment_cost + maintenance_cost)
         rows.append(
@@ -261,6 +273,8 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
                 site_id=site.id,
                 site_name=site.name,
                 budget=site.budget,
+                hours_cost=hours_cost,
+                fuel_cost=fuel_cost,
                 equipment_cost=equipment_cost,
                 maintenance_cost=maintenance_cost,
                 spent=spent,

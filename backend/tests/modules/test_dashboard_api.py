@@ -113,23 +113,37 @@ def test_fleet_endpoint_returns_counts_and_utilization(
 
 
 def test_costs_endpoint_returns_money_as_numbers(
-    dashboard_client: TestClient, scenario: dict[str, int]
+    dashboard_client: TestClient, db: Session, scenario: dict[str, int]
 ) -> None:
+    # The scenario books May 10-12; only May 10 is logged, so the other days cost nothing.
+    db.add(
+        UsageLog(
+            equipment_id=scenario["equipment_id"],
+            site_id=scenario["site_id"],
+            date=date(2099, 5, 10),
+            hours=Decimal("5.00"),
+            fuel_liters=Decimal("20.00"),
+        )
+    )
+    db.commit()
+
     response = dashboard_client.get(COSTS_URL)
 
     assert response.status_code == 200
-    body = response.json()
-    assert body == {
+    # 5h * 100 = 500; 20 L * 10.50 = 210.
+    assert response.json() == {
         "sites": [
             {
                 "site_id": scenario["site_id"],
                 "site_name": "East site",
                 "budget": 10000.0,
-                "equipment_cost": 2400.0,
+                "hours_cost": 500.0,
+                "fuel_cost": 210.0,
+                "equipment_cost": 710.0,
                 "maintenance_cost": 0.0,
-                "spent": 2400.0,
-                "remaining": 7600.0,
-                "percent_used": 24.0,
+                "spent": 710.0,
+                "remaining": 9290.0,
+                "percent_used": 7.1,
                 "over_budget": False,
             }
         ]

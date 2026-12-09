@@ -81,7 +81,8 @@ delivered in Demo 1.
 - **Logistics:** every machine has a current location (depot or site); simulated GPS positions on a map;
   transfers requested, approved and completed, refused when they clash with a booking elsewhere.
 - **Automatic revisions:** a planned revision is created when a machine is due within 7 days or 50 engine hours.
-- **Real costs:** logged hours × hourly cost + fuel × fuel price, falling back to 8 h for booked days without logs.
+- **Real costs:** logged hours × hourly cost + fuel × fuel price (`FUEL_PRICE_RON`, default 10.50); booked days
+  without a usage log cost nothing.
 - **Review fixes** from Demo 1.
 
 ## Should-have

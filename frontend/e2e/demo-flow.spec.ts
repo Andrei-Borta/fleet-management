@@ -89,15 +89,16 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     await page.getByRole('combobox', { name: 'Equipment', exact: true }).click();
     const picker = page.getByRole('dialog', { name: 'Choose equipment' });
     await picker.getByRole('textbox', { name: 'Search equipment' }).fill(id);
-    await picker.getByRole('button', { name: `${excavatorName} (${type}) Unavailable for these dates` }).click();
+    await picker
+      .getByRole('button', { name: `${excavatorName} (${type}) Unavailable for these dates` })
+      .click();
     await page.getByRole('button', { name: 'Submit request' }).click();
     await expect(page.getByRole('alert')).toContainText(
       'This equipment is reserved from 01 Feb 2027 to 10 Feb 2027.',
     );
     const created = page.waitForResponse(
       (response) =>
-        response.url().endsWith('/api/v1/reservations') &&
-        response.request().method() === 'POST',
+        response.url().endsWith('/api/v1/reservations') && response.request().method() === 'POST',
     );
     await page.getByRole('button', { name: `Request ${alternativeName}` }).click();
     const createdResponse = await created;
@@ -113,7 +114,9 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     await page.goto('/reservations');
     await page.getByRole('combobox', { name: 'Site', exact: true }).click();
     await page.getByRole('option', { name: `Floreasca Tower ${id}`, exact: true }).click();
-    await page.getByRole('button', { name: `Approve reservation ${reservation.id}`, exact: true }).click();
+    await page
+      .getByRole('button', { name: `Approve reservation ${reservation.id}`, exact: true })
+      .click();
     await expect(page.getByText('No reservations match these filters.')).toBeVisible();
 
     await page.getByRole('link', { name: 'Calendar', exact: true }).click();
@@ -177,8 +180,9 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     const intervention: { id: number } = await interventionResponse.json();
     const interventionUrl = `${API}/maintenance/interventions/${intervention.id}`;
     expect(
-      (await request.patch(interventionUrl, { headers: mechanic, data: { status: 'in_progress' } }))
-        .ok(),
+      (
+        await request.patch(interventionUrl, { headers: mechanic, data: { status: 'in_progress' } })
+      ).ok(),
     ).toBe(true);
     expect(
       (
@@ -219,15 +223,15 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     await page.getByRole('link', { name: 'Site costs' }).click();
     await page.getByRole('combobox', { name: 'Site', exact: true }).click();
     await page.getByRole('option', { name: `Floreasca Tower ${id}`, exact: true }).click();
-    // 3 days × 8 h × 180 RON booking + 750 RON repair = 5,070 RON committed.
+    // The booking has no usage logged yet, so it costs nothing: only the 750 RON repair counts.
     const siteRow = page.getByRole('row').filter({ hasText: `Floreasca Tower ${id}` });
-    await expect(siteRow.getByRole('cell', { name: '5.070,00 RON', exact: true })).toBeVisible();
+    await expect(siteRow.getByRole('cell', { name: '750,00 RON', exact: true })).toBeVisible();
     await page
       .getByRole('button', { name: `View costs for Floreasca Tower ${id}`, exact: true })
       .click();
     const breakdown = page.getByTestId('cost-breakdown');
-    await expect(breakdown.getByText('4.320,00 RON', { exact: true })).toBeVisible();
-    await expect(breakdown.getByText('750,00 RON', { exact: true })).toBeVisible();
+    // Maintenance and the total are both 750 RON.
+    await expect(breakdown.getByText('750,00 RON', { exact: true })).toHaveCount(2);
   } finally {
     await cancelReservations(request, reservationIds);
     // Equipment, sites and maintenance history are kept; the unique suffix identifies them.

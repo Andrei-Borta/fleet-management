@@ -3,6 +3,8 @@ export interface SiteCost {
   site_id: number;
   site_name: string;
   budget: number;
+  hours_cost: number;
+  fuel_cost: number;
   equipment_cost: number;
   maintenance_cost: number;
   spent: number;

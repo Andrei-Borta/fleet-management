@@ -100,6 +100,26 @@ def reserve(
     return reservation
 
 
+def log_usage(
+    db: Session,
+    equipment: Equipment,
+    site: Site,
+    day: date,
+    hours: Decimal,
+    fuel_liters: Decimal = Decimal("0.00"),
+) -> UsageLog:
+    entry = UsageLog(
+        equipment_id=equipment.id,
+        site_id=site.id,
+        date=day,
+        hours=hours,
+        fuel_liters=fuel_liters,
+    )
+    db.add(entry)
+    db.flush()
+    return entry
+
+
 def maintain(
     db: Session,
     equipment: Equipment,
@@ -332,24 +352,41 @@ def test_fleet_stats_rejects_an_inverted_period(db: Session) -> None:
         service.fleet_stats(db, D.replace(day=2), D)
 
 
-# --- operating cost per site vs budget (#12) --------------------------------
+# --- operating cost per site vs budget (#12 & #116) -------------------------
 
 
-def test_equipment_cost_uses_approved_reservation_days(db: Session) -> None:
+def test_equipment_cost_uses_logged_hours_and_fuel(db: Session) -> None:
     equipment = make_equipment(db, hourly_cost=Decimal("100.00"))
     site = make_site(db, budget=Decimal("10000.00"))
-    reserve(db, equipment, site, D, D.replace(day=3), ReservationStatus.APPROVED)
-    reserve(db, equipment, site, D.replace(day=5), D.replace(day=9), ReservationStatus.PENDING)
+    # Two shifts on one day and a second day: 4h + 6h + 3.5h = 13.5h, 30 L of fuel.
+    log_usage(db, equipment, site, D, hours=Decimal("4.00"), fuel_liters=Decimal("10.00"))
+    log_usage(db, equipment, site, D, hours=Decimal("6.00"), fuel_liters=Decimal("20.00"))
+    log_usage(db, equipment, site, D.replace(day=2), hours=Decimal("3.50"))
 
-    report = service.site_costs(db)
+    cost = service.site_costs(db).sites[0]
 
-    cost = report.sites[0]
-    assert cost.equipment_cost == Decimal("2400.00")
+    # 13.5h * 100 = 1350; 30 L * 10.50 (default fuel price) = 315.
+    assert cost.hours_cost == Decimal("1350.00")
+    assert cost.fuel_cost == Decimal("315.00")
+    assert cost.equipment_cost == Decimal("1665.00")
     assert cost.maintenance_cost == Decimal("0.00")
-    assert cost.spent == Decimal("2400.00")
-    assert cost.remaining == Decimal("7600.00")
-    assert cost.percent_used == 24.0
+    assert cost.spent == Decimal("1665.00")
+    assert cost.remaining == Decimal("8335.00")
+    assert cost.percent_used == 16.65
     assert cost.over_budget is False
+
+
+def test_booked_days_without_a_usage_log_cost_nothing(db: Session) -> None:
+    equipment = make_equipment(db, hourly_cost=Decimal("100.00"))
+    site = make_site(db)
+    # Booked for three days but only worked on the first: an idle machine is not billed.
+    reserve(db, equipment, site, D, D.replace(day=3))
+    log_usage(db, equipment, site, D, hours=Decimal("2.00"))
+
+    cost = service.site_costs(db).sites[0]
+
+    assert cost.hours_cost == Decimal("200.00")
+    assert cost.spent == Decimal("200.00")
 
 
 def test_costs_are_reported_per_site_and_can_be_filtered(db: Session) -> None:
@@ -357,8 +394,8 @@ def test_costs_are_reported_per_site_and_can_be_filtered(db: Session) -> None:
     south = make_site(db, name="South", budget=Decimal("5000.00"))
     cheap = make_equipment(db, hourly_cost=Decimal("10.00"))
     pricey = make_equipment(db, hourly_cost=Decimal("50.00"))
-    reserve(db, cheap, north, D, D)  # 1 day * 8h * 10 = 80
-    reserve(db, pricey, south, D, D.replace(day=2))  # 2 days * 8h * 50 = 800
+    log_usage(db, cheap, north, D, hours=Decimal("8.00"))  # 8h * 10 = 80
+    log_usage(db, pricey, south, D, hours=Decimal("16.00"))  # 16h * 50 = 800
 
     report = service.site_costs(db)
 
@@ -394,11 +431,13 @@ def test_maintenance_cost_is_attributed_by_scheduled_date(db: Session) -> None:
         labor_rate=Decimal("100.00"),
     )
 
+    log_usage(db, equipment, site, D, hours=Decimal("10.00"))  # 10h * 50 = 500
+
     cost = service.site_costs(db).sites[0]
 
-    assert cost.equipment_cost == Decimal("3600.00")
+    assert cost.equipment_cost == Decimal("500.00")
     assert cost.maintenance_cost == Decimal("550.00")
-    assert cost.spent == Decimal("4150.00")
+    assert cost.spent == Decimal("1050.00")
 
 
 def test_maintenance_without_parts_or_labour_costs_nothing(db: Session) -> None:
@@ -409,14 +448,13 @@ def test_maintenance_without_parts_or_labour_costs_nothing(db: Session) -> None:
 
     cost = service.site_costs(db).sites[0]
 
-    assert cost.equipment_cost == Decimal("800.00")
     assert cost.maintenance_cost == Decimal("0.00")
 
 
 def test_over_budget_site_is_flagged(db: Session) -> None:
     equipment = make_equipment(db, hourly_cost=Decimal("100.00"))
     site = make_site(db, budget=Decimal("1000.00"))
-    reserve(db, equipment, site, D, D.replace(day=3))
+    log_usage(db, equipment, site, D, hours=Decimal("24.00"))
 
     cost = service.site_costs(db).sites[0]
 
@@ -443,7 +481,7 @@ def test_zero_budget_does_not_divide_by_zero(
     site = make_site(db, budget=budget)
     if spent_equipment is not None:
         equipment = make_equipment(db, hourly_cost=spent_equipment)
-        reserve(db, equipment, site, D, D)
+        log_usage(db, equipment, site, D, hours=Decimal("1.00"))
 
     cost = service.site_costs(db).sites[0]
 
@@ -451,11 +489,13 @@ def test_zero_budget_does_not_divide_by_zero(
     assert cost.over_budget is over_budget
 
 
-def test_site_costs_without_reservations_are_zero(db: Session) -> None:
+def test_site_costs_without_usage_are_zero(db: Session) -> None:
     make_site(db, name="Empty", budget=Decimal("500.00"))
 
     cost = service.site_costs(db).sites[0]
 
+    assert cost.hours_cost == Decimal("0.00")
+    assert cost.fuel_cost == Decimal("0.00")
     assert cost.equipment_cost == Decimal("0.00")
     assert cost.maintenance_cost == Decimal("0.00")
     assert cost.spent == Decimal("0.00")
@@ -472,13 +512,31 @@ def test_unknown_site_raises_not_found(db: Session) -> None:
         service.site_costs(db, 99999999)
 
 
-def test_costs_ignore_reservations_of_other_sites_when_filtering(db: Session) -> None:
+def test_costs_ignore_usage_at_other_sites_when_filtering(db: Session) -> None:
     north = make_site(db, name="North")
     south = make_site(db, name="South")
     equipment = make_equipment(db)
-    reserve(db, equipment, north, D, D)
+    log_usage(db, equipment, north, D, hours=Decimal("8.00"))
+    log_usage(db, equipment, south, D, hours=Decimal("8.00"))
+    # A booking at the other site, with maintenance inside it, is not charged to North.
     reserve(db, equipment, south, D, D)
+    maintain(db, equipment, D, labor_hours=Decimal("1.00"), labor_rate=Decimal("100.00"))
 
     report = service.site_costs(db, north.id)
 
     assert [(row.site_name, row.spent) for row in report.sites] == [("North", Decimal("800.00"))]
+
+
+def test_fuel_price_setting_is_used_for_fuel_cost(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service.settings, "fuel_price_ron", Decimal("10.00"))
+    equipment = make_equipment(db, hourly_cost=Decimal("50.00"))
+    site = make_site(db)
+    log_usage(db, equipment, site, D, hours=Decimal("2.00"), fuel_liters=Decimal("12.50"))
+
+    cost = service.site_costs(db).sites[0]
+
+    assert cost.hours_cost == Decimal("100.00")
+    assert cost.fuel_cost == Decimal("125.00")
+    assert cost.equipment_cost == Decimal("225.00")
