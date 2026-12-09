@@ -14,11 +14,15 @@ from pydantic.json_schema import SkipJsonSchema
 
 from app.core.deps import Role
 
-FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+MAX_EMAIL_LENGTH = 254
+FullName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200, pattern=r"^[^\x00]+$"),
+]
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=1, max_length=254)
+    email: str = Field(min_length=1, max_length=MAX_EMAIL_LENGTH)
     password: str = Field(min_length=1, max_length=1024)
 
 
@@ -33,7 +37,9 @@ class UserCreate(BaseModel):
     email: Annotated[
         str,
         StringConstraints(
-            strip_whitespace=True, max_length=254, pattern=r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$"
+            strip_whitespace=True,
+            max_length=MAX_EMAIL_LENGTH,
+            pattern=r"^[^@\s\x00]+@[^@\s.\x00]+(\.[^@\s.\x00]+)+$",
         ),
     ]
     full_name: FullName

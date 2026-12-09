@@ -35,6 +35,7 @@ def test_create_user_request() -> None:
     [
         ("email", "person"),
         ("email", "person@example.com@example.com"),
+        ("email", "person\x00@example.com"),
         ("email", f"{'a' * 255}@example.com"),
         ("full_name", "   "),
         ("full_name", "a" * 201),
@@ -70,6 +71,7 @@ def test_update_distinguishes_omitted_fields_from_false() -> None:
     [
         ("full_name", None),
         ("full_name", "  "),
+        ("full_name", "Test\x00 Name"),
         ("role", None),
         ("role", "admin"),
         ("is_active", None),
