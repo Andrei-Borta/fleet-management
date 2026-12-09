@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://fleet:fleet@localhost:5432/fleet"
     jwt_secret: str | None = None
     cors_origins: str = "http://localhost:4200"
+    fuel_price_ron: Decimal = Decimal("7.50")
 
 
 settings = Settings()

@@ -100,6 +100,26 @@ def reserve(
     return reservation
 
 
+def log_usage(
+    db: Session,
+    equipment: Equipment,
+    site: Site,
+    day: date,
+    hours: Decimal,
+    fuel_liters: Decimal = Decimal("0.00"),
+) -> UsageLog:
+    entry = UsageLog(
+        equipment_id=equipment.id,
+        site_id=site.id,
+        date=day,
+        hours=hours,
+        fuel_liters=fuel_liters,
+    )
+    db.add(entry)
+    db.flush()
+    return entry
+
+
 def maintain(
     db: Session,
     equipment: Equipment,
@@ -332,7 +352,7 @@ def test_fleet_stats_rejects_an_inverted_period(db: Session) -> None:
         service.fleet_stats(db, D.replace(day=2), D)
 
 
-# --- operating cost per site vs budget (#12) --------------------------------
+# --- operating cost per site vs budget (#12 & #116) -------------------------
 
 
 def test_equipment_cost_uses_approved_reservation_days(db: Session) -> None:
@@ -344,6 +364,8 @@ def test_equipment_cost_uses_approved_reservation_days(db: Session) -> None:
     report = service.site_costs(db)
 
     cost = report.sites[0]
+    assert cost.hours_cost == Decimal("2400.00")
+    assert cost.fuel_cost == Decimal("0.00")
     assert cost.equipment_cost == Decimal("2400.00")
     assert cost.maintenance_cost == Decimal("0.00")
     assert cost.spent == Decimal("2400.00")
@@ -456,6 +478,8 @@ def test_site_costs_without_reservations_are_zero(db: Session) -> None:
 
     cost = service.site_costs(db).sites[0]
 
+    assert cost.hours_cost == Decimal("0.00")
+    assert cost.fuel_cost == Decimal("0.00")
     assert cost.equipment_cost == Decimal("0.00")
     assert cost.maintenance_cost == Decimal("0.00")
     assert cost.spent == Decimal("0.00")
@@ -482,3 +506,41 @@ def test_costs_ignore_reservations_of_other_sites_when_filtering(db: Session) ->
     report = service.site_costs(db, north.id)
 
     assert [(row.site_name, row.spent) for row in report.sites] == [("North", Decimal("800.00"))]
+
+
+def test_logged_hours_and_fuel_replace_fallback_for_logged_days(db: Session) -> None:
+    equipment = make_equipment(db, hourly_cost=Decimal("100.00"))
+    site = make_site(db, budget=Decimal("10000.00"))
+    # 3 booked days: May 1, 2, 3.
+    reserve(db, equipment, site, D, D.replace(day=3))
+    # Two shifts logged on May 1 (4h + 6h = 10h, 30L fuel) -> no fallback on May 1.
+    log_usage(db, equipment, site, D, hours=Decimal("4.00"), fuel_liters=Decimal("10.00"))
+    log_usage(db, equipment, site, D, hours=Decimal("6.00"), fuel_liters=Decimal("20.00"))
+    # May 2 logged with 3.5h and 0L fuel -> no fallback on May 2.
+    log_usage(db, equipment, site, D.replace(day=2), hours=Decimal("3.50"))
+    # May 3 has no usage log -> falls back to 8h.
+
+    cost = service.site_costs(db).sites[0]
+
+    # hours_cost = (10 + 3.5 + 8) * 100 = 2150.00
+    # fuel_cost = 30 * 7.50 = 225.00
+    assert cost.hours_cost == Decimal("2150.00")
+    assert cost.fuel_cost == Decimal("225.00")
+    assert cost.equipment_cost == Decimal("2375.00")
+    assert cost.spent == Decimal("2375.00")
+
+
+def test_fuel_price_setting_is_used_for_fuel_cost(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service.settings, "fuel_price_ron", Decimal("10.00"))
+    equipment = make_equipment(db, hourly_cost=Decimal("50.00"))
+    site = make_site(db)
+    reserve(db, equipment, site, D, D)
+    log_usage(db, equipment, site, D, hours=Decimal("2.00"), fuel_liters=Decimal("12.50"))
+
+    cost = service.site_costs(db).sites[0]
+
+    assert cost.hours_cost == Decimal("100.00")
+    assert cost.fuel_cost == Decimal("125.00")
+    assert cost.equipment_cost == Decimal("225.00")

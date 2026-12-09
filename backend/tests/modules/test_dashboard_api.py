@@ -125,6 +125,8 @@ def test_costs_endpoint_returns_money_as_numbers(
                 "site_id": scenario["site_id"],
                 "site_name": "East site",
                 "budget": 10000.0,
+                "hours_cost": 2400.0,
+                "fuel_cost": 0.0,
                 "equipment_cost": 2400.0,
                 "maintenance_cost": 0.0,
                 "spent": 2400.0,
@@ -134,6 +136,32 @@ def test_costs_endpoint_returns_money_as_numbers(
             }
         ]
     }
+
+
+def test_costs_endpoint_uses_logged_hours_fuel_and_fallback(
+    dashboard_client: TestClient, db: Session, scenario: dict[str, int]
+) -> None:
+    # Reservation covers May 10, 11, 12. Log May 10 (5h, 20L); May 11 & 12 fall back to 8h each.
+    db.add(
+        UsageLog(
+            equipment_id=scenario["equipment_id"],
+            site_id=scenario["site_id"],
+            date=date(2099, 5, 10),
+            hours=Decimal("5.00"),
+            fuel_liters=Decimal("20.00"),
+        )
+    )
+    db.commit()
+
+    response = dashboard_client.get(COSTS_URL, params={"site_id": scenario["site_id"]})
+
+    assert response.status_code == 200
+    row = response.json()["sites"][0]
+    # hours_cost = (5 + 8 + 8) * 100 = 2100.0; fuel_cost = 20 * 7.50 = 150.0
+    assert row["hours_cost"] == 2100.0
+    assert row["fuel_cost"] == 150.0
+    assert row["equipment_cost"] == 2250.0
+    assert row["spent"] == 2250.0
 
 
 def test_costs_endpoint_filters_by_site(
