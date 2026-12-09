@@ -27,7 +27,12 @@ test('fleet manager lands on the dashboard and sees every section', async ({ pag
     'Calendar',
     'Maintenance',
     'Operations',
+    'Users',
   ]);
+
+  await page.getByTestId('sidenav').getByRole('link', { name: 'Users', exact: true }).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible();
 });
 
 test('mechanic lands on maintenance with a reduced nav', async ({ page }) => {
@@ -126,6 +131,20 @@ test('a page outside the role nav redirects to the role home', async ({ page }) 
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/maintenance$/);
 });
+
+for (const { role, home } of [
+  { role: 'site_manager', home: '/dashboard' },
+  { role: 'mechanic', home: '/maintenance' },
+  { role: 'operator', home: '/operations' },
+] as const) {
+  test(`the Users page is restricted for the ${role} role`, async ({ page }) => {
+    await loginAs(page, role);
+    await expect(page.getByTestId('sidenav').getByRole('link', { name: 'Users' })).toHaveCount(0);
+
+    await page.goto('/users');
+    await expect(page).toHaveURL(home);
+  });
+}
 
 test('a form the role may not use redirects to the role home', async ({ page }) => {
   await page.goto('/sites/new');

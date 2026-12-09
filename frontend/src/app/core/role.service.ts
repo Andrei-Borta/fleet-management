@@ -35,6 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/calendar', label: 'Calendar', icon: 'calendar_month' },
   { path: '/maintenance', label: 'Maintenance', icon: 'build' },
   { path: '/operations', label: 'Operations', icon: 'fact_check' },
+  { path: '/users', label: 'Users', icon: 'manage_accounts' },
 ];
 
 interface RoleProfile {
