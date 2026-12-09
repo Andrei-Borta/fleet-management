@@ -31,7 +31,7 @@
   | Log usage and submit checklists | Yes | No | No | Yes |
   | Read or mark notifications for own role | Yes | Yes | Yes | Yes |
 
-- User administration contract (planned for #118). All three routes require the fleet manager role.
+- User administration requires the fleet manager role.
   - `GET /users` returns active and inactive accounts (`200`).
   - `POST /users` takes `{email, full_name, role, password}` and returns the new active account (`201`).
     Emails are trimmed and stored in lowercase. A duplicate email returns `409`.
@@ -41,7 +41,7 @@
   - User responses use the same fields as `GET /auth/me`
     (`id`, `email`, `full_name`, `role`, `is_active`, `created_at`). The initial password is write-only.
   - Editable fields reject `null`, and `is_active` takes a JSON boolean. Names are trimmed and must
-    contain 1–200 characters. Emails allow up to 254 characters. Passwords must contain 1–1024
+    contain 1–200 characters. Normalized emails allow up to 254 characters. Passwords must contain 1–1024
     characters. Invalid fields and unexpected keys return `422`.
 - Money: `Decimal` serialized as a number with 2 decimals. Currency: RON.
 - Frontend models mirror the response schemas in `features/<x>/<x>.models.ts`. Check them against
