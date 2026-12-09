@@ -80,6 +80,7 @@ Focus ring: `--color-focus-ring` (blue in light, amber in dark); on blue surface
 | `pending` | `--status-pending-fg/bg` (amber soft) | Request awaiting approval |
 | `approved` | = available | Reservation approved |
 | `rejected` / `cancelled` | = defective / retired | Reservation closed |
+| `active` / `inactive` | = available / retired | Account sign-in enabled or disabled |
 
 ### 3.5 Charts and the fleet network
 Series order: `--chart-1` (blue), `--chart-2` (dark amber), `--chart-3` (green), `--chart-4` (steel), `--chart-5` (orange);
