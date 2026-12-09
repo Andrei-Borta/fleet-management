@@ -68,14 +68,16 @@ SITES = [
     {
         "name": "Dambovita Bridge",
         "address": "Splaiul Independentei 45, Bucharest",
-        "budget": Decimal("65000.00"),
+        # Sized against the logged usage: about 90% used, so the demo shows a near-budget site.
+        "budget": Decimal("29000.00"),
         "start_date": date(2026, 10, 1),
         "end_date": date(2027, 8, 31),
     },
     {
         "name": "Pipera Business Park",
         "address": "Bulevardul Pipera 1, Voluntari",
-        "budget": Decimal("20000.00"),
+        # Below the logged usage, so the demo shows an over-budget site.
+        "budget": Decimal("4000.00"),
         "start_date": date(2026, 11, 1),
         "end_date": date(2027, 3, 31),
     },

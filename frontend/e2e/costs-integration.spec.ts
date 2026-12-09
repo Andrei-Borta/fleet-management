@@ -1,10 +1,7 @@
 import { authHeaders } from './support/auth';
 import { expect, test } from './support/fixtures';
 
-test('real API: shows approved booking costs against the site budget', async ({
-  page,
-  request,
-}) => {
+test('real API: shows logged usage costs against the site budget', async ({ page, request }) => {
   const api = 'http://localhost:8000/api/v1';
   const unique = `UI-${Date.now()}`;
   const equipmentResponse = await request.post(`${api}/equipment`, {
@@ -36,14 +33,26 @@ test('real API: shows approved booking costs against the site budget', async ({
   const booking = await bookingResponse.json();
   const approval = await request.post(`${api}/reservations/${booking.id}/approve`);
   expect(approval.ok()).toBeTruthy();
+  // Only the first booked day is worked: 10 h × 100 + 20 L × 10,50 = 1.210 RON.
+  // The second booked day has no usage log, so it costs nothing.
+  const usage = await request.post(`${api}/operations/usage`, {
+    data: {
+      equipment_id: equipment.id,
+      site_id: site.id,
+      date: '2026-11-10',
+      hours: 10,
+      fuel_liters: 20,
+    },
+  });
+  expect(usage.ok()).toBeTruthy();
   try {
     await page.goto('/dashboard/costs');
     await page.getByRole('combobox', { name: 'Site', exact: true }).click();
     await page.getByRole('option', { name: unique, exact: true }).click();
-    await expect(page.getByRole('cell', { name: '1.600,00 RON', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '1.210,00 RON', exact: true })).toBeVisible();
     await page.getByRole('button', { name: `View costs for ${unique}`, exact: true }).click();
     await expect(
-      page.getByTestId('cost-breakdown').getByText('1.600,00 RON', { exact: true }),
+      page.getByTestId('cost-breakdown').getByText('1.210,00 RON', { exact: true }),
     ).toHaveCount(2);
   } finally {
     await request.post(`${api}/reservations/${booking.id}/cancel`);

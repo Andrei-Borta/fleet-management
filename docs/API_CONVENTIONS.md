@@ -113,11 +113,14 @@
   `by_status`/`by_type` but left out of `utilization`, `top_used` and `least_used`; the rankings
   return at most five items.
 - `GET /dashboard/costs?site_id=` returns one row per site (or only the requested site, `404` if it
-  does not exist). Equipment cost is approved reservation days × 8h × `hourly_cost`. Maintenance
-  cost is labour + parts for an intervention attributed to the site whose approved reservation of
-  that equipment contains the intervention's `scheduled_date`; otherwise it is unattributed. Each row
-  has `budget`, `equipment_cost`, `maintenance_cost`, `spent`, `remaining`, `percent_used` and
-  `over_budget`.
+  does not exist). Equipment cost comes only from the usage logged at the site: `hours_cost` is
+  logged hours × `hourly_cost` and `fuel_cost` is logged fuel litres × `FUEL_PRICE_RON` (default
+  10.50); `equipment_cost` is their sum. A booked day without a usage log costs nothing: an idle
+  machine is not billed as if it had worked. Maintenance cost is labour + parts for an intervention
+  attributed to the site whose approved reservation of that equipment contains the intervention's
+  `scheduled_date`; otherwise it is unattributed. Each row has `budget`, `hours_cost`, `fuel_cost`,
+  `equipment_cost`, `maintenance_cost`, `spent` (equipment + maintenance), `remaining`,
+  `percent_used` and `over_budget`.
 - `GET /maintenance/due?within_days=&within_hours=` lists equipment whose service is overdue or will be
   within the given days (default 7) or engine hours (default 50); both are `>= 0` (`422` otherwise).
   Calling it also triggers automatic revision planning for due machines (as do logging usage and app

@@ -27,7 +27,6 @@ from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.reservations.service import BLOCKED_STATUSES
 from app.modules.sites.models import Site
 
-HOURS_PER_RESERVATION_DAY = Decimal("8.00")
 MONEY = Decimal("0.01")
 TOP_EQUIPMENT = 5
 
@@ -204,9 +203,9 @@ def _percent_used(spent: Decimal, budget: Decimal) -> float:
 def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
     """Operating cost compared with each site's budget.
 
-    Equipment cost uses logged hours × hourly_cost plus logged fuel litres × fuel price,
-    falling back to 8h × hourly_cost for each approved reservation day without a usage log
-    for that machine and site. A maintenance intervention is attributed to the site whose
+    Equipment cost is what was logged for the site: hours × hourly_cost plus fuel litres ×
+    fuel price. A booked day without a usage log costs nothing: an idle machine is not billed
+    as if it had worked. A maintenance intervention is attributed to the site whose
     approved reservation of that equipment contains the intervention's scheduled date;
     otherwise it stays unattributed.
     """
@@ -222,7 +221,6 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
     hours_costs = {site.id: Decimal(0) for site in sites}
     fuel_costs = {site.id: Decimal(0) for site in sites}
     maintenance_costs = {site.id: Decimal(0) for site in sites}
-    logged_days: set[tuple[int, int, date]] = set()
     reservation_windows: dict[tuple[int, int], list[tuple[date, date]]] = {}
     equipment_ids: set[int] = set()
 
@@ -232,11 +230,9 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
             .join(Equipment, UsageLog.equipment_id == Equipment.id)
             .where(UsageLog.site_id.in_(included_site_ids))
         ).all()
-        fuel_price = Decimal(str(settings.fuel_price_ron))
         for log, equipment in usage_rows:
             hours_costs[log.site_id] += log.hours * equipment.hourly_cost
-            fuel_costs[log.site_id] += log.fuel_liters * fuel_price
-            logged_days.add((log.site_id, equipment.id, log.date))
+            fuel_costs[log.site_id] += log.fuel_liters * settings.fuel_price_ron
 
     reservations = db.execute(
         select(Reservation, Equipment)
@@ -247,21 +243,6 @@ def site_costs(db: Session, site_id: int | None = None) -> SiteCostsReport:
     for reservation, equipment in reservations:
         if reservation.site_id not in included_site_ids:
             continue
-        days = _inclusive_days(reservation.start_date, reservation.end_date)
-        fallback_days = sum(
-            1
-            for offset in range(days)
-            if (
-                reservation.site_id,
-                equipment.id,
-                reservation.start_date + timedelta(days=offset),
-            )
-            not in logged_days
-        )
-        if fallback_days:
-            hours_costs[reservation.site_id] += (
-                Decimal(fallback_days) * HOURS_PER_RESERVATION_DAY * equipment.hourly_cost
-            )
         reservation_windows.setdefault((reservation.site_id, equipment.id), []).append(
             (reservation.start_date, reservation.end_date)
         )
