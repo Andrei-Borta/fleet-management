@@ -51,7 +51,7 @@ export class UsersPage {
   protected readonly currentUserId = computed(() => this.auth.currentUser()?.id);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
-  protected readonly deactivatingIds = signal<ReadonlySet<number>>(new Set());
+  protected readonly updatingIds = signal<ReadonlySet<number>>(new Set());
   protected readonly pageSize = 20;
   protected readonly pageIndex = signal(0);
   protected readonly visibleUsers = computed(() => {
@@ -96,7 +96,7 @@ export class UsersPage {
   }
 
   protected changeRole(user: User): void {
-    if (!this.canManage(user) || this.deactivatingIds().has(user.id)) return;
+    if (!this.canManage(user) || this.updatingIds().has(user.id)) return;
 
     this.dialog
       .open<ChangeUserRoleDialog, User, User>(ChangeUserRoleDialog, {
@@ -113,7 +113,7 @@ export class UsersPage {
   }
 
   protected deactivate(user: User): void {
-    if (!this.canManage(user) || !user.is_active || this.deactivatingIds().has(user.id)) return;
+    if (!this.canManage(user) || !user.is_active || this.updatingIds().has(user.id)) return;
 
     this.confirm
       .confirm({
@@ -125,10 +125,10 @@ export class UsersPage {
       .pipe(
         filter((confirmed) => confirmed && this.canManage(user)),
         switchMap(() => {
-          this.deactivatingIds.update((ids) => new Set(ids).add(user.id));
+          this.updatingIds.update((ids) => new Set(ids).add(user.id));
           return this.service.update(user.id, { is_active: false }).pipe(
             finalize(() => {
-              this.deactivatingIds.update((ids) => {
+              this.updatingIds.update((ids) => {
                 const pending = new Set(ids);
                 pending.delete(user.id);
                 return pending;
@@ -142,6 +142,35 @@ export class UsersPage {
         next: (updated) => {
           this.replaceUser(updated);
           this.notifications.success('User deactivated');
+        },
+        error: (error: unknown) => {
+          const conflict = asConflict(error);
+          if (conflict) this.notifications.error(conflict.detail);
+        },
+      });
+  }
+
+  /** Undoes a deactivation: the account can sign in again. Not destructive, so no confirmation. */
+  protected activate(user: User): void {
+    if (!this.canManage(user) || user.is_active || this.updatingIds().has(user.id)) return;
+
+    this.updatingIds.update((ids) => new Set(ids).add(user.id));
+    this.service
+      .update(user.id, { is_active: true })
+      .pipe(
+        finalize(() => {
+          this.updatingIds.update((ids) => {
+            const pending = new Set(ids);
+            pending.delete(user.id);
+            return pending;
+          });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (updated) => {
+          this.replaceUser(updated);
+          this.notifications.success('User activated');
         },
         error: (error: unknown) => {
           const conflict = asConflict(error);

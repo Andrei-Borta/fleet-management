@@ -117,7 +117,7 @@ test('creates a user after correcting a duplicate email', async ({ page, request
   await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 });
 
-test('changes another user’s role and deactivates them only after confirmation', async ({
+test('changes another user’s role, deactivates them after confirmation and reactivates them', async ({
   page,
   request,
 }) => {
@@ -155,6 +155,14 @@ test('changes another user’s role and deactivates them only after confirmation
   await expect(row.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
   await row.getByRole('button', { name: 'Actions for Account to manage' }).click();
   await expect(page.getByRole('menuitem', { name: 'Deactivate', exact: true })).toHaveCount(0);
+
+  // A deactivation can be undone: Activate needs no confirmation.
+  await page.getByRole('menuitem', { name: 'Activate', exact: true }).click();
+  await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  await expect(page.getByText('User activated')).toBeVisible();
+  await row.getByRole('button', { name: 'Actions for Account to manage' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Activate', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Deactivate', exact: true })).toBeVisible();
 });
 
 for (const width of [375, 1440]) {

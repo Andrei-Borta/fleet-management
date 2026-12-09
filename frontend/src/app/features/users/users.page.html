@@ -56,7 +56,7 @@
                 [matMenuTriggerFor]="userActions"
                 [matMenuTriggerData]="{ user: user }"
                 [attr.aria-label]="'Actions for ' + user.full_name"
-                [disabled]="deactivatingIds().has(user.id)"
+                [disabled]="updatingIds().has(user.id)"
               >
                 <span class="material-symbols-rounded" aria-hidden="true">more_vert</span>
               </button>
@@ -87,6 +87,8 @@
     <button mat-menu-item type="button" (click)="changeRole(user)">Change role</button>
     @if (user.is_active) {
       <button mat-menu-item type="button" (click)="deactivate(user)">Deactivate</button>
+    } @else {
+      <button mat-menu-item type="button" (click)="activate(user)">Activate</button>
     }
   </ng-template>
 </mat-menu>
