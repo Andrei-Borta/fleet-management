@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import type { Locator, Page } from '@playwright/test';
+
 import type { User } from '../src/app/features/users/users.models';
 import { expect, test } from './support/fixtures';
 
@@ -18,6 +21,16 @@ const accounts = Array.from({ length: 21 }, (_, index): User => ({
   is_active: index < 20,
 }));
 
+async function selectRole(page: Page, dialog: Locator, label: string): Promise<void> {
+  await dialog.getByRole('combobox', { name: 'Role' }).click();
+  await page.getByRole('option', { name: label, exact: true }).click();
+}
+
+async function openAction(page: Page, row: Locator, action: string): Promise<void> {
+  await row.getByRole('button', { name: /^Actions for / }).click();
+  await page.getByRole('menuitem', { name: action, exact: true }).click();
+}
+
 test('lists accounts from the API and marks the signed-in user', async ({ page, request }) => {
   const response = await request.get('/api/v1/auth/me');
   expect(response.ok()).toBeTruthy();
@@ -25,12 +38,19 @@ test('lists accounts from the API and marks the signed-in user', async ({ page, 
 
   await page.goto('/users');
   const table = page.getByRole('table', { name: 'Users' });
-  await expect(table.getByRole('columnheader')).toHaveText(['Name', 'Email', 'Role', 'Status']);
+  await expect(table.getByRole('columnheader')).toHaveText([
+    'Name',
+    'Email',
+    'Role',
+    'Status',
+    'Actions',
+  ]);
   const row = table.getByRole('row').filter({ hasText: me.email });
   await expect(row).toContainText(me.full_name);
   await expect(row.getByText('You', { exact: true })).toBeVisible();
   await expect(row.getByRole('cell', { name: 'Fleet manager', exact: true })).toBeVisible();
   await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
 });
 
 test('shows loading and retries a failed request that returns an empty list', async ({ page }) => {
@@ -66,6 +86,77 @@ test('paginates the table and keeps inactive accounts visible', async ({ page })
   await expect(inactiveRow.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
 });
 
+test('creates a user after correcting a duplicate email', async ({ page, request }) => {
+  const response = await request.get('/api/v1/auth/me');
+  expect(response.ok()).toBeTruthy();
+  const me: User = await response.json();
+  const email = `account-${randomUUID()}@example.test`;
+
+  await page.goto('/users');
+  await page.getByRole('button', { name: 'Add user', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add user' });
+  const submit = dialog.getByRole('button', { name: 'Create user' });
+  await dialog.getByRole('textbox', { name: 'Full name' }).fill('New fleet account');
+  await dialog.getByRole('textbox', { name: 'Email' }).fill(me.email);
+  await dialog.getByLabel('Initial password').fill('initial-demo-password');
+  await expect(submit).toBeDisabled();
+  await selectRole(page, dialog, 'Operator');
+  await submit.click();
+
+  await expect(dialog.getByText('Email is already in use')).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Full name' })).toHaveValue('New fleet account');
+  await expect(dialog.getByRole('combobox', { name: 'Role' })).toHaveText('Operator');
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Email' }).fill(email);
+  await submit.click();
+
+  await expect(dialog).toBeHidden();
+  const row = page.getByRole('row').filter({ hasText: email });
+  await expect(row).toContainText('New fleet account');
+  await expect(row.getByRole('cell', { name: 'Operator', exact: true })).toBeVisible();
+  await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+});
+
+test('changes another user’s role and deactivates them only after confirmation', async ({
+  page,
+  request,
+}) => {
+  const email = `account-${randomUUID()}@example.test`;
+  const response = await request.post('/api/v1/users', {
+    data: {
+      email,
+      full_name: 'Account to manage',
+      role: 'operator',
+      password: 'initial-demo-password',
+    },
+  });
+  expect(response.status()).toBe(201);
+
+  await page.goto('/users');
+  const row = page.getByRole('row').filter({ hasText: email });
+  await openAction(page, row, 'Change role');
+  const roleDialog = page.getByRole('dialog', { name: 'Change role' });
+  const save = roleDialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await selectRole(page, roleDialog, 'Mechanic');
+  await save.click();
+  await expect(roleDialog).toBeHidden();
+  await expect(row.getByRole('cell', { name: 'Mechanic', exact: true })).toBeVisible();
+
+  await openAction(page, row, 'Deactivate');
+  const confirm = page.getByRole('dialog', { name: 'Deactivate user?' });
+  await expect(confirm.getByText('Account to manage will lose access to the app.')).toBeVisible();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+
+  await openAction(page, row, 'Deactivate');
+  await confirm.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await expect(row.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Actions for Account to manage' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Deactivate', exact: true })).toHaveCount(0);
+});
+
 for (const width of [375, 1440]) {
   test(`users table fits at ${width}px in light and dark mode`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -85,6 +176,40 @@ for (const width of [375, 1440]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
+
+      await page.getByRole('button', { name: 'Add user', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add user' });
+      const fullName = dialog.getByRole('textbox', { name: 'Full name' });
+      const role = dialog.getByRole('combobox', { name: 'Role' });
+      await expect(role).toBeInViewport();
+      await fullName.focus();
+      await expect(dialog.getByText('Full name', { exact: true })).toBeInViewport({ ratio: 1 });
+      const fields = [
+        fullName,
+        dialog.getByRole('textbox', { name: 'Email' }),
+        role,
+        dialog.getByLabel('Initial password'),
+      ];
+      await expect(async () => {
+        const positions = await Promise.all(
+          fields.map((field) =>
+            field.evaluate((element) => {
+              const { top, bottom } = element.closest('mat-form-field')!.getBoundingClientRect();
+              return { top, bottom };
+            }),
+          ),
+        );
+        const titleBottom = await dialog
+          .getByRole('heading', { name: 'Add user' })
+          .evaluate((element) => element.getBoundingClientRect().bottom);
+        expect(positions[0].top - titleBottom).toBeGreaterThanOrEqual(16);
+        for (let index = 1; index < positions.length; index++) {
+          expect(positions[index].top - positions[index - 1].bottom).toBeGreaterThanOrEqual(12);
+        }
+      }).toPass({ timeout: 2000 });
+      await expect(dialog.getByRole('button', { name: 'Create user' })).toBeInViewport();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog).toBeHidden();
     }
   });
 }

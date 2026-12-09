@@ -1,4 +1,6 @@
-<app-page-header title="Users" />
+<app-page-header title="Users">
+  <button mat-flat-button type="button" [disabled]="loading()" (click)="addUser()">Add user</button>
+</app-page-header>
 
 <section class="card" [attr.aria-busy]="loading()">
   @if (loading()) {
@@ -16,7 +18,7 @@
     </div>
   } @else {
     <div class="table-scroll" role="region" aria-label="User accounts table" tabindex="0">
-      <table mat-table [dataSource]="visibleUsers()" aria-label="Users">
+      <table mat-table [dataSource]="visibleUsers()" [trackBy]="trackUser" aria-label="Users">
         <ng-container matColumnDef="full_name">
           <th mat-header-cell *matHeaderCellDef class="text-caption">Name</th>
           <td mat-cell *matCellDef="let user">
@@ -44,6 +46,24 @@
           </td>
         </ng-container>
 
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="text-caption">Actions</th>
+          <td mat-cell *matCellDef="let user">
+            @if (canManage(user)) {
+              <button
+                mat-icon-button
+                type="button"
+                [matMenuTriggerFor]="userActions"
+                [matMenuTriggerData]="{ user: user }"
+                [attr.aria-label]="'Actions for ' + user.full_name"
+                [disabled]="deactivatingIds().has(user.id)"
+              >
+                <span class="material-symbols-rounded" aria-hidden="true">more_vert</span>
+              </button>
+            }
+          </td>
+        </ng-container>
+
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
       </table>
@@ -61,3 +81,12 @@
     }
   }
 </section>
+
+<mat-menu #userActions="matMenu">
+  <ng-template matMenuContent let-user="user">
+    <button mat-menu-item type="button" (click)="changeRole(user)">Change role</button>
+    @if (user.is_active) {
+      <button mat-menu-item type="button" (click)="deactivate(user)">Deactivate</button>
+    }
+  </ng-template>
+</mat-menu>

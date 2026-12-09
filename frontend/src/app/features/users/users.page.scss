@@ -24,6 +24,11 @@ td.mat-column-email {
   overflow-wrap: anywhere;
 }
 
+.mat-column-actions {
+  text-align: end;
+  width: 1%;
+}
+
 .self-label {
   margin-inline-start: var(--space-2);
   white-space: nowrap;
