@@ -12,7 +12,9 @@ export type Status =
   | 'cancelled'
   | 'planned'
   | 'in_progress'
-  | 'done';
+  | 'done'
+  | 'active'
+  | 'inactive';
 
 const TONE: Record<Status, string> = {
   planned: 'pending',
@@ -27,6 +29,8 @@ const TONE: Record<Status, string> = {
   retired: 'retired',
   cancelled: 'retired',
   pending: 'pending',
+  active: 'available',
+  inactive: 'retired',
 };
 
 /** The ONLY way to render a status (docs/STYLE_GUIDE.md §3.3). */
