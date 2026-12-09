@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.core.db import SessionLocal
 from app.core.deps import Role
 from app.modules.equipment.models import Equipment, EquipmentStatus
+from app.modules.logistics.models import Location, LocationKind
 from app.modules.maintenance.models import (
     Defect,
     DefectSeverity,
@@ -47,6 +48,14 @@ ANCHOR = date(2026, 11, 11)
 def _dt(year: int, month: int, day: int, hour: int = 8) -> datetime:
     return datetime(year, month, day, hour, tzinfo=UTC)
 
+
+# Machines that are not working on a site are kept here.
+DEPOT = {
+    "name": "Main depot",
+    "address": "Bulevardul Theodor Pallady 50, Bucharest",
+    "lat": Decimal("44.409500"),
+    "lng": Decimal("26.201800"),
+}
 
 SITES = [
     {
@@ -78,6 +87,14 @@ SITES = [
         "end_date": date(2027, 12, 31),
     },
 ]
+
+# lat, lng of each site's location, for the fleet map.
+SITE_COORDINATES = {
+    "North Ring Road": (Decimal("44.507200"), Decimal("26.075400")),
+    "Dambovita Bridge": (Decimal("44.431600"), Decimal("26.086900")),
+    "Pipera Business Park": (Decimal("44.484200"), Decimal("26.118600")),
+    "A1 Highway Section 4": (Decimal("43.903700"), Decimal("25.969900")),
+}
 
 # name, type, serial suffix, engine_hours, hourly_cost, interval_days, interval_hours,
 # last_service_at, last_service_hours, status
@@ -543,6 +560,7 @@ def _clear(session: Session) -> None:
         Defect,
         Reservation,
         Equipment,
+        Location,
         Site,
     ):
         session.execute(delete(model))
@@ -552,6 +570,17 @@ def _clear(session: Session) -> None:
 def _usage_days(first: date, last: date) -> list[date]:
     days = (first + timedelta(days=n) for n in range((last - first).days + 1))
     return [day for day in days if day.weekday() != 6]
+
+
+def _location_of(suffix: str) -> str | None:
+    """The site a machine works on as of ANCHOR, or None if it is at the depot.
+
+    Seeded only to start consistent: later, machines move only through transfers.
+    """
+    for booked, site_name, start, end, status in RESERVATIONS:
+        if booked == suffix and status == ReservationStatus.APPROVED and start <= ANCHOR <= end:
+            return site_name
+    return None
 
 
 def _already_seeded(session: Session) -> bool:
@@ -608,6 +637,19 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
     session.add_all(sites.values())
     session.flush()
 
+    depot = Location(kind=LocationKind.DEPOT, **DEPOT)
+    for site_name, site in sites.items():
+        lat, lng = SITE_COORDINATES[site_name]
+        site.location = Location(
+            name=site.name,
+            kind=LocationKind.SITE,
+            address=site.address,
+            lat=lat,
+            lng=lng,
+        )
+    session.add(depot)
+    session.flush()
+
     equipment: dict[str, Equipment] = {}
     for (
         name,
@@ -633,6 +675,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
             service_interval_hours=Decimal(interval_hours),
             last_service_at=moment(last_service_at),
             last_service_hours=Decimal(last_service_hours),
+            location=(sites[site_name].location if (site_name := _location_of(suffix)) else depot),
         )
     session.add_all(equipment.values())
     session.flush()
@@ -721,6 +764,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
 
     return {
         "sites": len(sites),
+        "locations": len(sites) + 1,
         "equipment": len(equipment),
         "reservations": len(reservations),
         "defects": len(defects),

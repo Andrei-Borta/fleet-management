@@ -5,7 +5,16 @@ export interface Site {
   budget: number;
   start_date: string;
   end_date: string;
+  /** The site's location (kept in sync with its name and address). */
+  location_id: number | null;
+  /** Coordinates of the site's location; the main depot's until set. */
+  lat: number | null;
+  lng: number | null;
 }
 
-export type SiteCreate = Omit<Site, 'id'>;
+/** `lat` and `lng` are optional but go together (422 otherwise). */
+export type SiteCreate = Omit<Site, 'id' | 'location_id' | 'lat' | 'lng'> & {
+  lat?: number;
+  lng?: number;
+};
 export type SiteUpdate = Partial<SiteCreate>;

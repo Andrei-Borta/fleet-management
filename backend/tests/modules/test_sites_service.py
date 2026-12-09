@@ -4,15 +4,23 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.equipment.models import Equipment
+from app.modules.logistics.models import Location, LocationKind
+from app.modules.logistics.service import site_location
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites import service
 from app.modules.sites.models import Site
 from app.modules.sites.schemas import SiteCreate, SiteUpdate
+from tests.modules.test_locations_service import (
+    clear_locations,
+    make_depot,
+    make_equipment,
+)
 
 
 @pytest.fixture
@@ -152,3 +160,106 @@ def test_delete_site_with_reservations_preserves_history(
         service.delete_site(db, site_id)
     assert db.get(Site, site_id) is not None
     assert db.scalar(select(Reservation).where(Reservation.site_id == site_id)) is not None
+
+
+def test_create_site_creates_its_location(db: Session, site_data: SiteCreate) -> None:
+    data = site_data.model_copy(update={"lat": Decimal("44.43"), "lng": Decimal("26.09")})
+
+    site = service.create_site(db, data)
+
+    location = site_location(db, site.id)
+    assert location is not None
+    assert location.kind == LocationKind.SITE
+    assert (location.name, location.address) == ("North site", "Main Street")
+    assert (site.location_id, site.lat, site.lng) == (
+        location.id,
+        Decimal("44.430000"),
+        Decimal("26.090000"),
+    )
+
+
+def test_create_site_without_coordinates_uses_the_depot(db: Session, site_data: SiteCreate) -> None:
+    clear_locations(db)
+    make_depot(db, lat="44.409500", lng="26.201800")
+
+    site = service.create_site(db, site_data)
+
+    assert (site.lat, site.lng) == (Decimal("44.409500"), Decimal("26.201800"))
+
+
+def test_update_site_keeps_its_location_in_sync(db: Session, site_data: SiteCreate) -> None:
+    site = service.create_site(db, site_data)
+
+    service.update_site(db, site.id, SiteUpdate(name="Renamed", address="New Street 9"))
+    location = site_location(db, site.id)
+    assert location is not None
+    assert (location.name, location.address) == ("Renamed", "New Street 9")
+
+    updated = service.update_site(db, site.id, SiteUpdate(lat=Decimal("45.5"), lng=Decimal("25.5")))
+    assert (updated.lat, updated.lng) == (Decimal("45.500000"), Decimal("25.500000"))
+    assert updated.location_id == location.id
+
+
+def test_update_site_creates_a_missing_location(db: Session) -> None:
+    site = Site(
+        name="Legacy site",
+        address="Old Street",
+        budget=1,
+        start_date=date(2026, 1, 1),
+        end_date=date(2026, 2, 1),
+    )
+    db.add(site)
+    db.flush()
+
+    service.update_site(db, site.id, SiteUpdate(budget=Decimal("2")))
+
+    location = site_location(db, site.id)
+    assert location is not None
+    assert location.name == "Legacy site"
+
+
+def test_site_without_location_has_no_coordinates(db: Session) -> None:
+    site = Site(
+        name="Bare site",
+        address="Street",
+        budget=1,
+        start_date=date(2026, 1, 1),
+        end_date=date(2026, 2, 1),
+    )
+
+    assert (site.location_id, site.lat, site.lng) == (None, None, None)
+
+
+def test_delete_site_removes_its_location(db: Session, site_data: SiteCreate) -> None:
+    site = service.create_site(db, site_data)
+    location_id = site.location_id
+
+    service.delete_site(db, site.id)
+
+    assert db.get(Location, location_id) is None
+
+
+def test_delete_site_refuses_while_machines_are_there(db: Session, site_data: SiteCreate) -> None:
+    site = service.create_site(db, site_data)
+    location = site_location(db, site.id)
+    make_equipment(db, location)
+
+    with pytest.raises(ConflictError, match="machines are located"):
+        service.delete_site(db, site.id)
+    assert db.get(Site, site.id) is not None
+
+
+@pytest.mark.parametrize("coordinates", [{"lat": Decimal("44")}, {"lng": Decimal("26")}])
+def test_site_coordinates_go_together(
+    site_data: SiteCreate, coordinates: dict[str, Decimal]
+) -> None:
+    with pytest.raises(ValidationError, match="lat and lng must be given together"):
+        SiteCreate(**{**site_data.model_dump(), **coordinates})
+    with pytest.raises(ValidationError, match="lat and lng must be given together"):
+        SiteUpdate(**coordinates)
+
+
+@pytest.mark.parametrize("field", ["lat", "lng"])
+def test_site_update_rejects_null_coordinates(field: str) -> None:
+    with pytest.raises(ValidationError):
+        SiteUpdate(**{"lat": Decimal("44"), "lng": Decimal("26"), field: None})

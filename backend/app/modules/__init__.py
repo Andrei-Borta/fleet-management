@@ -2,6 +2,7 @@
 
 from app.modules.dashboard import models as _dashboard  # noqa: F401
 from app.modules.equipment import models as _equipment  # noqa: F401
+from app.modules.logistics import models as _logistics  # noqa: F401
 from app.modules.maintenance import models as _maintenance  # noqa: F401
 from app.modules.notifications import models as _notifications  # noqa: F401
 from app.modules.operations import models as _operations  # noqa: F401
