@@ -21,6 +21,7 @@ from app.modules.maintenance.models import (
 from app.modules.notifications.models import Notification
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
+from app.modules.users.models import User
 
 FLEET = Role.FLEET_MANAGER
 SITE = Role.SITE_MANAGER
@@ -31,6 +32,9 @@ ALL = set(Role)
 # Paths use a shared sentinel ID; request_for_route substitutes IDs for existing test data.
 ROUTES = [
     ("GET", "/auth/me", ALL, {}),
+    ("GET", "/users", {FLEET}, {}),
+    ("POST", "/users", {FLEET}, {}),
+    ("PATCH", "/users/99999999", {FLEET}, {}),
     ("GET", "/equipment", ALL, {}),
     ("GET", "/equipment/99999999", ALL, {}),
     ("POST", "/equipment", {FLEET}, {}),
@@ -153,7 +157,13 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         body="Notification for permission tests",
         key=f"permission-test:{role.value}:{uuid4().hex}",
     )
-    db.add_all([reservation, intervention, notification])
+    user = User(
+        email=f"permission-target-{uuid4().hex}@example.test",
+        full_name="Permission test user",
+        role=OPERATOR,
+        password_hash="unused",
+    )
+    db.add_all([reservation, intervention, notification, user])
     db.flush()
 
     return {
@@ -167,6 +177,7 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         "reservation_id": reservation.id,
         "intervention_id": intervention.id,
         "notification_id": notification.id,
+        "user_id": user.id,
     }
 
 
@@ -197,6 +208,8 @@ def request_for_route(
         path = path.replace("99999999", str(resources["intervention_id"]))
     elif path == "/notifications/99999999/read":
         path = path.replace("99999999", str(resources["notification_id"]))
+    elif path == "/users/99999999":
+        path = f"/users/{resources['user_id']}"
 
     if path == "/reservations/alternatives":
         params = {
@@ -271,6 +284,15 @@ def request_for_route(
             "date": "2099-05-01",
             "items": [{"name": "Brakes", "ok": True, "critical": True}],
         }
+    elif method == "POST" and path == "/users":
+        payload = {
+            "email": f"permission-created-{uuid4().hex}@example.test",
+            "full_name": "Created permission test user",
+            "role": OPERATOR.value,
+            "password": "temporary-password",
+        }
+    elif method == "PATCH" and path.startswith("/users/"):
+        payload = {"full_name": "Updated permission test user"}
 
     return "/api/v1" + path, params, payload
 
@@ -391,7 +413,8 @@ def test_permission_matrix_covers_every_protected_route() -> None:
             .replace("{location_id}", "99999999")
             .replace("{reservation_id}", "99999999")
             .replace("{intervention_id}", "99999999")
-            .replace("{notification_id}", "99999999"),
+            .replace("{notification_id}", "99999999")
+            .replace("{user_id}", "99999999"),
         )
         for route in app.routes
         if isinstance(route, APIRoute)

@@ -10,9 +10,11 @@ from app.modules.notifications.router import router as notifications
 from app.modules.operations.router import router as operations
 from app.modules.reservations.router import router as reservations
 from app.modules.sites.router import router as sites
+from app.modules.users.router import router as users
 
 api_router = APIRouter()
 api_router.include_router(auth)
+api_router.include_router(users)
 for r in (
     equipment,
     sites,
