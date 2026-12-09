@@ -49,6 +49,18 @@ def upgrade() -> None:
         ondelete="RESTRICT",
     )
     op.create_index("ix_equipment_location_id", "equipment", ["location_id"])
+    # An existing fleet needs somewhere to be: create the main depot (address and coordinates
+    # are edited later through PATCH /locations/{id}) and place every machine there. An empty
+    # database gets nothing, so seed.py adds its own depot.
+    op.execute(
+        "INSERT INTO locations (name, kind, address) "
+        "SELECT 'Main depot', 'depot', 'Main depot' WHERE EXISTS (SELECT 1 FROM equipment)"
+    )
+    op.execute(
+        "UPDATE equipment SET location_id = "
+        "(SELECT id FROM locations WHERE kind = 'depot' ORDER BY id LIMIT 1) "
+        "WHERE location_id IS NULL"
+    )
 
 
 def downgrade() -> None:

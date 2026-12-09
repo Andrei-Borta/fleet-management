@@ -33,7 +33,7 @@ def get_location(db: Session, location_id: int) -> Location:
 
 
 def default_depot(db: Session) -> Location | None:
-    """The oldest depot: where new machines go and where sites without coordinates point."""
+    """The oldest depot: where new machines go and where the map shows unlocated sites."""
     return db.scalars(
         select(Location).where(Location.kind == LocationKind.DEPOT).order_by(Location.id).limit(1)
     ).first()
@@ -87,18 +87,14 @@ def sync_site_location(
 ) -> Location:
     """Create or update the location of a site from its name and address.
 
-    Coordinates are only changed when given. A new site location without coordinates copies
-    the default depot's, so it shows on the map until the real ones are set.
+    Coordinates are only changed when given. A new site location without coordinates keeps
+    `lat`/`lng` null, so clients can tell "not set yet" from real coordinates; the fleet map
+    places such a site at the main depot until they are set.
     Flushes but does not commit: the caller commits together with the site.
     """
     location = site.location
     if location is None:
-        depot = default_depot(db)
-        location = Location(
-            kind=LocationKind.SITE,
-            lat=depot.lat if depot else None,
-            lng=depot.lng if depot else None,
-        )
+        location = Location(kind=LocationKind.SITE)
         site.location = location
     location.name = site.name
     location.address = site.address

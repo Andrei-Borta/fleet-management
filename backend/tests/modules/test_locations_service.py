@@ -254,17 +254,12 @@ def test_sync_site_location_creates_it_from_the_site(db: Session) -> None:
     assert site.location is location
 
 
-def test_sync_site_location_defaults_to_the_depot_coordinates(db: Session) -> None:
+@pytest.mark.parametrize("with_depot", [True, False])
+def test_sync_site_location_leaves_coordinates_unset(db: Session, with_depot: bool) -> None:
     clear_locations(db)
-    make_depot(db, lat="44.409500", lng="26.201800")
+    if with_depot:
+        make_depot(db, lat="44.409500", lng="26.201800")
 
-    location = service.sync_site_location(db, make_site(db))
-
-    assert (location.lat, location.lng) == (Decimal("44.409500"), Decimal("26.201800"))
-
-
-def test_sync_site_location_has_no_coordinates_without_a_depot(db: Session) -> None:
-    clear_locations(db)
     location = service.sync_site_location(db, make_site(db))
 
     assert (location.lat, location.lng) == (None, None)

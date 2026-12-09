@@ -178,13 +178,15 @@ def test_create_site_creates_its_location(db: Session, site_data: SiteCreate) ->
     )
 
 
-def test_create_site_without_coordinates_uses_the_depot(db: Session, site_data: SiteCreate) -> None:
+def test_create_site_without_coordinates_leaves_them_unset(
+    db: Session, site_data: SiteCreate
+) -> None:
     clear_locations(db)
     make_depot(db, lat="44.409500", lng="26.201800")
 
     site = service.create_site(db, site_data)
 
-    assert (site.lat, site.lng) == (Decimal("44.409500"), Decimal("26.201800"))
+    assert (site.lat, site.lng) == (None, None)
 
 
 def test_update_site_keeps_its_location_in_sync(db: Session, site_data: SiteCreate) -> None:

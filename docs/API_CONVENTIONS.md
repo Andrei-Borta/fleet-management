@@ -76,7 +76,8 @@
   cost reporting. Remove a site only when no reservations reference it. A site where machines are
   located cannot be deleted either (409); move them first. Deleting a site deletes its location.
 - Sites accept optional `lat` and `lng` on create and update (together, `422` otherwise) and return
-  `location_id`, `lat` and `lng`. Without coordinates a new site's location copies the main depot's.
+  `location_id`, `lat` and `lng`. Without coordinates `lat` and `lng` stay `null` until set; the fleet
+  map shows such a site at the main depot.
 - A site's dates cannot be changed to exclude an approved reservation (409). A reservation outside
   the site dates is rejected on creation (422) and on approval, if the site has changed since (409).
 - Maintenance interventions: `GET/POST /maintenance/interventions`, `GET/PATCH
