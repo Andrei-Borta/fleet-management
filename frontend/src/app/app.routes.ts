@@ -96,6 +96,11 @@ const featureRoutes: Routes = [
       import('./features/operations/operations.page').then((m) => m.OperationsPage),
   },
   {
+    path: 'users',
+    title: 'Users',
+    loadComponent: () => import('./features/users/users.page').then((m) => m.UsersPage),
+  },
+  {
     path: 'sites/new',
     title: 'Add site',
     loadComponent: () => import('./features/sites/site-form.page').then((m) => m.SiteFormPage),

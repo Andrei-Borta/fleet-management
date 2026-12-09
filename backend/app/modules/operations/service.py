@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import InvalidDataError, NotFoundError
 from app.modules.equipment.models import Equipment
 from app.modules.maintenance.models import Defect, DefectSeverity, DefectStatus
-from app.modules.maintenance.service import announce_defect, recompute_status
+from app.modules.maintenance.service import announce_defect, plan_due_revisions, recompute_status
 from app.modules.operations.models import Checklist, ChecklistItem, UsageLog
 from app.modules.operations.schemas import (
     ChecklistCreate,
@@ -45,6 +45,7 @@ def log_usage(db: Session, data: UsageCreate) -> UsageLog:
     db.flush()
 
     recompute_status(db, equipment.id)
+    plan_due_revisions(db)
 
     db.commit()
     db.refresh(entry)

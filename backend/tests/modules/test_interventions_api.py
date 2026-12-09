@@ -54,6 +54,7 @@ def test_intervention_api_workflow(
     assert response.status_code == 201
     item = response.json()
     assert item["status"] == "planned"
+    assert item["auto_planned"] is False
     assert item["total_cost"] == 50.0
     assert isinstance(item["total_cost"], int | float)
     item_id = item["id"]

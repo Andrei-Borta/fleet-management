@@ -19,17 +19,31 @@
   All `/api/v1` endpoints except login require a valid token. Missing, invalid, expired or inactive
   credentials return `401`; an authenticated user with insufficient permissions receives `403`.
   `X-Role` is ignored. The health endpoint `/api/health` remains public.
-- Permission matrix (all authenticated roles may read the API and report defects):
+- Permission matrix (all authenticated roles may read fleet data and report defects):
 
   | Action | Fleet manager | Site manager | Mechanic | Operator |
   |---|---|---|---|---|
+  | List, create or update user accounts | Yes | No | No | No |
   | Create, edit or delete equipment and sites | Yes | No | No | No |
+  | Create, edit or delete depots | Yes | No | No | No |
   | Request or cancel reservations | Yes | Yes | No | No |
   | Approve or reject reservations | Yes | No | No | No |
   | Create or update interventions and add parts | Yes | No | Yes | No |
   | Log usage and submit checklists | Yes | No | No | Yes |
   | Read or mark notifications for own role | Yes | Yes | Yes | Yes |
 
+- User administration requires the fleet manager role.
+  - `GET /users` returns active and inactive accounts (`200`).
+  - `POST /users` takes `{email, full_name, role, password}` and returns the new active account (`201`).
+    Emails are trimmed and stored in lowercase. A duplicate email returns `409`.
+  - `PATCH /users/{id}` takes any subset of `{full_name, role, is_active}` and returns the updated
+    account (`200`). Omitted fields keep their values. A missing account returns `404`. Attempting
+    to deactivate your account or change your own role away from `fleet_manager` returns `409`.
+  - User responses use the same fields as `GET /auth/me`
+    (`id`, `email`, `full_name`, `role`, `is_active`, `created_at`). The initial password is write-only.
+  - Editable fields reject `null`, and `is_active` takes a JSON boolean. Names are trimmed and must
+    contain 1–200 characters. Normalized emails allow up to 254 characters. Passwords must contain 1–1024
+    characters. Invalid fields and unexpected keys return `422`.
 - Money: `Decimal` serialized as a number with 2 decimals. Currency: RON.
 - Frontend models mirror the response schemas in `features/<x>/<x>.models.ts`. Check them against
   `/docs` (Swagger) when the backend changes.
@@ -39,7 +53,19 @@
 - `GET /equipment` filters: `?type=`, `?status=` and `?available_from=&available_to=` (both required
   together, inclusive dates, `422` otherwise). With a period, only equipment that can be reserved for it
   is returned: not defective, in service or retired, with no approved reservation or open maintenance
-  overlapping it. A duplicate `serial_no` on create or update is a `409`.
+  overlapping it. A duplicate `serial_no` on create or update is a `409`. `?location_id=` returns only
+  the machines currently at that location.
+- Every machine has a current location: equipment responses include `location_id` and
+  `location: {id, name, kind}` (`null` only for machines created before any depot existed). `POST
+  /equipment` puts a machine at the main depot (the oldest depot) unless `location_id` is given; the fleet
+  manager moves it with `PATCH {"location_id": ...}` (`404` for an unknown location, `422` for `null`).
+  Reservations do not move machines; completing a transfer does.
+- Locations: `GET /locations?kind=depot|site` (depots first, then by name), `GET /locations/{id}`. Each is
+  `{id, name, kind, site_id, address, lat, lng}`; `site_id` is set only for site locations, and `lat`/`lng`
+  are decimal degrees (`null` until known). `POST`, `PATCH` and `DELETE /locations` manage depots only
+  (`name`, `address`, `lat`, `lng`; `lat` and `lng` go together). A site location returns `409` there: it is
+  created with its site and follows the site's name and address. Deleting a depot that still holds machines
+  is a `409`.
 - Equipment with reservations, defects or service history cannot be deleted (409), preserving the
   history. Retire it with `PATCH {"status": "retired"}` instead.
 - `POST` and `PATCH /equipment` only accept the status `available` or `retired` (`422` otherwise).
@@ -60,13 +86,18 @@
   machine to `defective`, unless it is retired or an intervention is in progress (that stays
   `in_service`). Resolving the last open critical defect frees it again. A missing machine is a `404`.
 - Sites with any reservations cannot be deleted (409), preserving reservation history and site
-  cost reporting. Remove a site only when no reservations reference it.
+  cost reporting. Remove a site only when no reservations reference it. A site where machines are
+  located cannot be deleted either (409); move them first. Deleting a site deletes its location.
+- Sites accept optional `lat` and `lng` on create and update (together, `422` otherwise) and return
+  `location_id`, `lat` and `lng`. Without coordinates `lat` and `lng` stay `null` until set; the fleet
+  map shows such a site at the main depot.
 - A site's dates cannot be changed to exclude an approved reservation (409). A reservation outside
   the site dates is rejected on creation (422) and on approval, if the site has changed since (409).
 - Maintenance interventions: `GET/POST /maintenance/interventions`, `GET/PATCH
   /maintenance/interventions/{id}`, and `POST /maintenance/interventions/{id}/parts`. Lists accept
   `equipment_id` and `status` filters. Create uses equipment, optional defect, kind, scheduled date,
-  optional description, labour hours and rate. Status progresses `planned` → `in_progress` → `done`;
+  optional description, labour hours and rate. Responses include `auto_planned` (`true` for revisions
+  created automatically, `false` otherwise). Status progresses `planned` → `in_progress` → `done`;
   completed interventions cannot be changed. Part creation returns the updated intervention with
   parts and total cost (parts plus labour hours × rate, rounded to two decimals). Revisions cannot
   overlap approved reservations or start before their scheduled date; starting one is rejected if its
@@ -89,18 +120,22 @@
   `over_budget`.
 - `GET /maintenance/due?within_days=&within_hours=` lists equipment whose service is overdue or will be
   within the given days (default 7) or engine hours (default 50); both are `>= 0` (`422` otherwise).
-  Retired equipment is left out. Each row is `{equipment_id, name, type, status, days_until_due,
-  hours_until_due, overdue}`; the `*_until_due` values are negative when overdue and `null` when that
-  interval or its last-service reading is not set. Overdue rows come first. This only reports: it does not
-  change the equipment status.
+  Calling it also triggers automatic revision planning for due machines (as do logging usage and app
+  startup). Retired equipment is left out. Each row is `{equipment_id, name, type, status,
+  days_until_due, hours_until_due, overdue}`; the `*_until_due` values are negative when overdue and
+  `null` when that interval or its last-service reading is not set. Overdue rows come first. This only
+  reports: it does not change the equipment status.
 - `POST /operations/checklists` records an operator daily safety checklist (`equipment_id`, `date`, `items: [{name, ok, critical}]`). If any critical item fails (`ok` is `false` and `critical` is `true`), an open critical defect is created and the equipment is auto-blocked to `defective` (unless retired or in service). `GET /operations/checklists?equipment_id=&date=` lists checklists with optional equipment and date filters.
 - `GET /notifications?unread=` lists the feed of the current role, newest first (at most 50);
   `unread=true` keeps only unread ones. Each item is `{id, role, title, body, link, created_at, read_at}`;
   `link` is an app route to open on click and `read_at` is `null` while unread. Notifications are created
   by the events themselves: an approved or rejected reservation notifies `site_manager` (link
   `/reservations`); a reported defect, including one from a failed critical checklist item, notifies
-  `mechanic` and `fleet_manager` (link `/maintenance`); a machine overdue or due for service within
-  7 days or 50 engine hours notifies `fleet_manager` once per service cycle (link `/equipment/{id}`),
-  checked when the fleet manager loads the feed. `POST /notifications/{id}/read` marks one as read
-  (`404` if it is missing or belongs to another role; reading it again keeps the first time).
-  `POST /notifications/read-all` marks the role's unread notifications as read and returns `{marked}`.
+  `mechanic` and `fleet_manager` (link `/maintenance`); an automatically planned revision notifies
+  `mechanic` and `fleet_manager` once per service cycle (link `/maintenance`); a machine overdue or due
+  for service within 7 days or 50 engine hours notifies `fleet_manager` once per service cycle (link
+  `/equipment/{id}`), checked when the fleet manager loads the feed and skipped while the machine has a
+  planned or in-progress revision. `POST /notifications/{id}/read`
+  marks one as read (`404` if it is missing or belongs to another role; reading it again keeps the
+  first time). `POST /notifications/read-all` marks the role's unread notifications as read and returns
+  `{marked}`.

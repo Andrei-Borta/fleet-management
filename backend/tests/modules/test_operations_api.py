@@ -73,6 +73,54 @@ def test_usage_logging_api_flow(
     assert len(summary["items"]) == 1
 
 
+def test_usage_api_triggers_auto_planned_revision(
+    client: TestClient, auth_headers: Callable[[Role], dict[str, str]]
+) -> None:
+    eq = client.post(
+        "/api/v1/equipment",
+        json={
+            "name": "Near Service Loader",
+            "type": "loader",
+            "serial_no": f"ops-due-{uuid4().hex}",
+            "hourly_cost": 75,
+            "engine_hours": 45,
+            "service_interval_hours": 100,
+            "last_service_hours": 0,
+        },
+    ).json()
+    site = client.post(
+        "/api/v1/sites",
+        json={
+            "name": "Revision Site",
+            "address": "Km 10",
+            "budget": 50000,
+            "start_date": "2026-01-01",
+            "end_date": "2026-12-31",
+        },
+    ).json()
+
+    client.headers.update(auth_headers(Role.OPERATOR))
+    resp = client.post(
+        "/api/v1/operations/usage",
+        json={
+            "equipment_id": eq["id"],
+            "site_id": site["id"],
+            "date": "2026-11-10",
+            "hours": 10,
+            "fuel_liters": 20,
+        },
+    )
+    assert resp.status_code == 201
+
+    interventions = client.get(
+        "/api/v1/maintenance/interventions", params={"equipment_id": eq["id"]}
+    ).json()
+    assert len(interventions) == 1
+    assert interventions[0]["kind"] == "revision"
+    assert interventions[0]["status"] == "planned"
+    assert interventions[0]["auto_planned"] is True
+
+
 def test_checklist_api_passing_flow(
     client: TestClient, auth_headers: Callable[[Role], dict[str, str]]
 ) -> None:

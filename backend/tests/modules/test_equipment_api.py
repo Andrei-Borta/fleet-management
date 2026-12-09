@@ -11,6 +11,7 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment, EquipmentStatus
+from tests.modules.test_locations_service import make_depot
 
 URL = "/api/v1/equipment"
 
@@ -275,3 +276,41 @@ def test_delete_with_reservation_returns_409(
         "detail": "Cannot delete equipment with reservations, defects or service history"
     }
     assert equipment_client.get(f"{URL}/{equipment_id}").status_code == 200
+
+
+def test_equipment_shows_and_changes_its_location_http(
+    equipment_client: TestClient, db: Session, payload: dict[str, object]
+) -> None:
+    first, second = make_depot(db, "First depot"), make_depot(db, "Second depot")
+
+    response = equipment_client.post(URL, json={**payload, "location_id": first.id})
+    assert response.status_code == 201
+    equipment = response.json()
+    assert equipment["location_id"] == first.id
+    assert equipment["location"] == {"id": first.id, "name": "First depot", "kind": "depot"}
+
+    response = equipment_client.patch(f"{URL}/{equipment['id']}", json={"location_id": second.id})
+    assert response.status_code == 200
+    assert response.json()["location"]["name"] == "Second depot"
+
+    listed = equipment_client.get(URL, params={"location_id": second.id}).json()
+    assert [item["id"] for item in listed] == [equipment["id"]]
+
+
+def test_unknown_location_returns_404_http(
+    equipment_client: TestClient, payload: dict[str, object]
+) -> None:
+    response = equipment_client.post(URL, json={**payload, "location_id": 99999999})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Location not found"}
+
+
+def test_clearing_the_location_returns_422_http(
+    equipment_client: TestClient, payload: dict[str, object]
+) -> None:
+    equipment = equipment_client.post(URL, json=payload).json()
+
+    response = equipment_client.patch(f"{URL}/{equipment['id']}", json={"location_id": None})
+
+    assert response.status_code == 422

@@ -26,6 +26,7 @@ frontend/e2e/<feature>.spec.ts   Playwright specs (required)
 |---|---|---|
 | equipment | equipment | Equipment, types, status |
 | sites | sites | Construction sites, budgets |
+| logistics | locations | Depots, site locations, where each machine is |
 | reservations | reservations, calendar | Requests, approvals, conflicts, alternatives |
 | maintenance | maintenance | Defects, interventions, parts, auto-block |
 | operations | operations | Checklists, usage and fuel logs |
@@ -36,6 +37,8 @@ frontend/e2e/<feature>.spec.ts   Playwright specs (required)
 
 - An equipment record has a unique serial number, status, operating hours, costs and optional
   service intervals and last-service readings. A site has a budget and date range.
+- A location is the company depot or a construction site's location (one per site, kept in sync with
+  it). Each equipment record points to its current location.
 - Each reservation links one equipment record to one site. Its date range is inclusive and its
   status starts as `pending`. Conflict detection and status transitions belong to the services.
 - Each defect belongs to equipment and has a low, medium or critical severity. Each service
