@@ -7,7 +7,7 @@ export interface Site {
   end_date: string;
   /** The site's location (kept in sync with its name and address). */
   location_id: number | null;
-  /** Coordinates of the site's location; the main depot's until set. */
+  /** Coordinates of the site's location; null until set (the map then shows it at the depot). */
   lat: number | null;
   lng: number | null;
 }
