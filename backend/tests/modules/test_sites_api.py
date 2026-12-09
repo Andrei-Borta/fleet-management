@@ -11,7 +11,9 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment
+from app.modules.logistics.models import Location
 from app.modules.reservations.models import Reservation, ReservationStatus
+from tests.modules.test_locations_service import make_equipment
 
 
 @pytest.fixture
@@ -129,3 +131,38 @@ def test_patch_dates_conflicting_with_reservation_returns_409(
     assert response.status_code == 409
     assert response.json() == {"detail": "Site dates must include all approved reservations"}
     assert sites_client.get(f"/api/v1/sites/{site_id}").json()["end_date"] == "2026-12-31"
+
+
+def test_site_coordinates_http(sites_client: TestClient, payload: dict[str, object]) -> None:
+    response = sites_client.post("/api/v1/sites", json={**payload, "lat": 44.43, "lng": 26.09})
+    assert response.status_code == 201
+    site = response.json()
+    assert (site["lat"], site["lng"]) == (44.43, 26.09)
+    assert site["location_id"] is not None
+
+    response = sites_client.patch(f"/api/v1/sites/{site['id']}", json={"lat": 45.5, "lng": 25.25})
+    assert response.status_code == 200
+    assert (response.json()["lat"], response.json()["lng"]) == (45.5, 25.25)
+
+    location = sites_client.get(f"/api/v1/locations/{site['location_id']}").json()
+    assert location["site_id"] == site["id"]
+    assert (location["lat"], location["lng"]) == (45.5, 25.25)
+
+
+@pytest.mark.parametrize("coordinates", [{"lat": 44.4}, {"lng": 26.1}, {"lat": 95, "lng": 26}])
+def test_invalid_site_coordinates_return_422(
+    sites_client: TestClient, payload: dict[str, object], coordinates: dict[str, object]
+) -> None:
+    assert sites_client.post("/api/v1/sites", json={**payload, **coordinates}).status_code == 422
+
+
+def test_delete_site_with_machines_returns_409(
+    sites_client: TestClient, db: Session, payload: dict[str, object]
+) -> None:
+    site = sites_client.post("/api/v1/sites", json=payload).json()
+    make_equipment(db, db.get(Location, site["location_id"]))
+
+    response = sites_client.delete(f"/api/v1/sites/{site['id']}")
+
+    assert response.status_code == 409
+    assert "machines are located" in response.json()["detail"]

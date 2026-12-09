@@ -14,6 +14,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 
 from app.modules.equipment.models import EquipmentStatus
+from app.modules.logistics.schemas import LocationSummary
 
 Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r".*\S.*")]
 EquipmentType = Annotated[str, Field(min_length=1, max_length=100, pattern=r".*\S.*")]
@@ -40,6 +41,8 @@ class EquipmentCreate(BaseModel):
     service_interval_hours: Positive | None = None
     last_service_at: datetime | None = None
     last_service_hours: NonNegative | None = None
+    # Defaults to the main depot.
+    location_id: int | None = None
 
 
 class EquipmentUpdate(BaseModel):
@@ -53,8 +56,9 @@ class EquipmentUpdate(BaseModel):
     service_interval_hours: Positive | None = None
     last_service_at: datetime | None = None
     last_service_hours: NonNegative | None = None
+    location_id: int | SkipJsonSchema[None] = None
 
-    @field_validator(*REQUIRED_FIELDS, mode="before")
+    @field_validator(*REQUIRED_FIELDS, "location_id", mode="before")
     @classmethod
     def reject_null(cls, value: object) -> object:
         if value is None:
@@ -76,6 +80,8 @@ class EquipmentRead(BaseModel):
     service_interval_hours: Decimal | None
     last_service_at: datetime | None
     last_service_hours: Decimal | None
+    location_id: int | None
+    location: LocationSummary | None
 
     @field_serializer(
         "engine_hours",

@@ -12,6 +12,7 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment
+from app.modules.logistics.models import Location, LocationKind
 from app.modules.maintenance.models import (
     InterventionKind,
     InterventionStatus,
@@ -40,6 +41,11 @@ ROUTES = [
     ("POST", "/sites", {FLEET}, {}),
     ("PATCH", "/sites/99999999", {FLEET}, {}),
     ("DELETE", "/sites/99999999", {FLEET}, {}),
+    ("GET", "/locations", ALL, {}),
+    ("GET", "/locations/99999999", ALL, {}),
+    ("POST", "/locations", {FLEET}, {}),
+    ("PATCH", "/locations/99999999", {FLEET}, {}),
+    ("DELETE", "/locations/99999999", {FLEET}, {}),
     ("GET", "/reservations", ALL, {}),
     ("GET", "/reservations/calendar", ALL, {"from": "2099-05-01", "to": "2099-05-02"}),
     ("GET", "/reservations/alternatives", ALL, {}),
@@ -109,7 +115,21 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         start_date=date(2099, 1, 1),
         end_date=date(2099, 12, 31),
     )
-    db.add_all([equipment, deletable_equipment, reservation_equipment, site, deletable_site])
+    depot = Location(name="Permission test depot", kind=LocationKind.DEPOT, address="Test address")
+    deletable_depot = Location(
+        name="Depot to delete", kind=LocationKind.DEPOT, address="Test address"
+    )
+    db.add_all(
+        [
+            equipment,
+            deletable_equipment,
+            reservation_equipment,
+            site,
+            deletable_site,
+            depot,
+            deletable_depot,
+        ]
+    )
     db.flush()
 
     reservation = Reservation(
@@ -142,6 +162,8 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         "reservation_equipment_id": reservation_equipment.id,
         "site_id": site.id,
         "deletable_site_id": deletable_site.id,
+        "depot_id": depot.id,
+        "deletable_depot_id": deletable_depot.id,
         "reservation_id": reservation.id,
         "intervention_id": intervention.id,
         "notification_id": notification.id,
@@ -163,6 +185,12 @@ def request_for_route(
         else:
             resource_id = resources["site_id"]
         path = f"/sites/{resource_id}"
+    elif path == "/locations/99999999":
+        if method == "DELETE":
+            resource_id = resources["deletable_depot_id"]
+        else:
+            resource_id = resources["depot_id"]
+        path = f"/locations/{resource_id}"
     elif path.startswith("/reservations/99999999/"):
         path = path.replace("99999999", str(resources["reservation_id"]))
     elif path.startswith("/maintenance/interventions/99999999"):
@@ -197,6 +225,15 @@ def request_for_route(
         }
     elif method == "PATCH" and path.startswith("/sites/"):
         payload = {"name": "Updated permission test site"}
+    elif method == "POST" and path == "/locations":
+        payload = {
+            "name": "Created permission test depot",
+            "address": "Test address",
+            "lat": 44.4,
+            "lng": 26.1,
+        }
+    elif method == "PATCH" and path.startswith("/locations/"):
+        payload = {"name": "Updated permission test depot"}
     elif method == "POST" and path == "/reservations":
         payload = {
             "equipment_id": resources["reservation_equipment_id"],
@@ -351,6 +388,7 @@ def test_permission_matrix_covers_every_protected_route() -> None:
             route.path.removeprefix("/api/v1")
             .replace("{equipment_id}", "99999999")
             .replace("{site_id}", "99999999")
+            .replace("{location_id}", "99999999")
             .replace("{reservation_id}", "99999999")
             .replace("{intervention_id}", "99999999")
             .replace("{notification_id}", "99999999"),

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, InvalidDataError, NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.equipment.schemas import EquipmentCreate, EquipmentUpdate
+from app.modules.logistics.service import default_depot, get_location
 from app.modules.reservations.service import (
     BLOCKED_STATUSES,
     find_conflicts,
@@ -42,8 +43,9 @@ def list_equipment(
     status: EquipmentStatus | None = None,
     available_from: date | None = None,
     available_to: date | None = None,
+    location_id: int | None = None,
 ) -> list[Equipment]:
-    """List equipment, optionally filtered by type, status and a period it must be free for."""
+    """List equipment, optionally filtered by type, status, location and a free period."""
     if (available_from is None) != (available_to is None):
         raise InvalidDataError("available_from and available_to must be given together")
     if available_from is not None and available_to is not None and available_to < available_from:
@@ -54,6 +56,8 @@ def list_equipment(
         query = query.where(Equipment.type == equipment_type)
     if status is not None:
         query = query.where(Equipment.status == status)
+    if location_id is not None:
+        query = query.where(Equipment.location_id == location_id)
     items = list(db.scalars(query).all())
     if available_from is not None and available_to is not None:
         items = [item for item in items if _is_free(db, item, available_from, available_to)]
@@ -69,6 +73,11 @@ def get_equipment(db: Session, equipment_id: int, *, for_update: bool = False) -
 
 def create_equipment(db: Session, data: EquipmentCreate) -> Equipment:
     equipment = Equipment(**data.model_dump())
+    if equipment.location_id is None:
+        depot = default_depot(db)
+        equipment.location_id = depot.id if depot else None
+    else:
+        get_location(db, equipment.location_id)
     db.add(equipment)
     try:
         db.commit()
@@ -98,6 +107,8 @@ def update_equipment(db: Session, equipment_id: int, data: EquipmentUpdate) -> E
         and has_upcoming_approved_reservation(db, equipment_id, date.today())
     ):
         raise ConflictError("Cannot retire equipment with approved reservations until they end")
+    if "location_id" in changes:
+        get_location(db, changes["location_id"])
     for field, value in changes.items():
         setattr(equipment, field, value)
     try:
