@@ -1,6 +1,6 @@
 """Request and response models for locations."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Self
 
@@ -14,8 +14,9 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
+from app.core.deps import Role
 from app.modules.equipment.models import EquipmentStatus
-from app.modules.logistics.models import LocationKind
+from app.modules.logistics.models import LocationKind, TransferStatus
 
 Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r".*\S.*")]
 Address = Annotated[str, Field(min_length=1, max_length=500, pattern=r".*\S.*")]
@@ -102,3 +103,44 @@ class LatestPositionRead(BaseModel):
     @field_serializer("lat", "lng", when_used="json")
     def serialize_coordinate(self, value: Decimal) -> float:
         return float(value)
+
+
+class TransferCreate(BaseModel):
+    """A request to move a machine from where it is now to another location."""
+
+    equipment_id: int
+    to_location_id: int
+    transfer_date: date
+    note: Annotated[str, Field(max_length=1000)] | None = None
+
+
+class TransferEquipmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    type: str
+
+
+class TransferUserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    role: Role
+
+
+class TransferRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    equipment: TransferEquipmentRead
+    from_location: LocationSummary
+    to_location: LocationSummary
+    transfer_date: date
+    status: TransferStatus
+    requested_by: TransferUserRead | None  # None if the account was removed
+    requested_by_role: Role
+    note: str | None
+    created_at: datetime
+    completed_at: datetime | None

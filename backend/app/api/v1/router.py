@@ -6,6 +6,7 @@ from app.modules.dashboard.router import router as dashboard
 from app.modules.equipment.router import router as equipment
 from app.modules.logistics.router import positions_router
 from app.modules.logistics.router import router as locations
+from app.modules.logistics.router import transfers_router as transfers
 from app.modules.maintenance.router import router as maintenance
 from app.modules.notifications.router import router as notifications
 from app.modules.operations.router import router as operations
@@ -20,6 +21,7 @@ for r in (
     equipment,
     sites,
     locations,
+    transfers,
     positions_router,
     reservations,
     maintenance,
