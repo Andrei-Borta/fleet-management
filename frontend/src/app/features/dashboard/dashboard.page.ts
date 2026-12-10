@@ -44,7 +44,7 @@ const STATUS_TONE: Record<EquipmentStatus, string> = {
 const STATUS_NAME: Record<EquipmentStatus, string> = {
   available: 'Available',
   reserved: 'Reserved',
-  in_service: 'In service',
+  in_service: 'In workshop',
   defective: 'Defective',
   retired: 'Retired',
 };
@@ -86,7 +86,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
             @for (kpi of kpis(); track kpi.label; let index = $index) {
               <div class="kpi stat-tile" [attr.data-testid]="kpi.testId">
                 <span class="stat-label">
-                  <span class="icon-chip material-symbols-rounded" [class]="'tone-' + kpi.tone" aria-hidden="true">{{ kpi.icon }}</span>
+                  <span class="icon-chip material-symbols-rounded" [class]="kpi.tone ? 'tone-' + kpi.tone : ''" aria-hidden="true">{{ kpi.icon }}</span>
                   <span class="kpi-label">{{ kpi.label }}</span>
                 </span>
                 <span class="stat-value">
@@ -121,7 +121,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
                 <span class="fact-value">{{ spotText(spot) }}</span>
               </span>
               @if (roles.canVisit('/maintenance')) {
-                <a mat-flat-button class="compact" routerLink="/maintenance">
+                <a mat-stroked-button class="compact" routerLink="/maintenance">
                   <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">build</span>Plan repair
                 </a>
               } @else {
@@ -422,16 +422,17 @@ export class DashboardPage {
       data?.by_status.find((item) => item.status === status)?.count ?? 0;
     const total = data?.total_equipment ?? 0;
     return [
-      { label: 'Total equipment', value: total, unit: total === 1 ? 'machine' : 'machines', testId: 'kpi-total', icon: 'construction', tone: 'pending' },
+      { label: 'Total equipment', value: total, unit: total === 1 ? 'machine' : 'machines', testId: 'kpi-total', icon: 'construction', tone: '' },
       { label: 'Available', value: count('available'), unit: `of ${total}`, testId: 'kpi-available', icon: 'check_circle', tone: 'available' },
       { label: 'Reserved', value: count('reserved'), unit: 'on sites', testId: 'kpi-reserved', icon: 'event_available', tone: 'reserved' },
       {
-        label: 'In service / defective',
+        // "In workshop", never "In service" (STYLE_GUIDE §3.4); red only when a machine is broken.
+        label: 'In workshop',
         value: count('in_service') + count('defective'),
-        unit: `· ${count('defective')} defective`,
+        unit: `${count('defective')} defective`,
         testId: 'kpi-service-defective',
         icon: 'build',
-        tone: 'defective',
+        tone: count('defective') ? 'defective' : 'service',
       },
     ];
   });

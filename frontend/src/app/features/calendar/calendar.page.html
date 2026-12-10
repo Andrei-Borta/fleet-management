@@ -114,6 +114,7 @@
                   <button
                     data-testid="calendar-event"
                     [class]="eventClass(event, day)"
+                    [matTooltip]="label(event)"
                     (click)="open(event)"
                     [attr.aria-label]="event.type + ' ' + event.id + ' for ' + e.name + ' on ' + day"
                   >

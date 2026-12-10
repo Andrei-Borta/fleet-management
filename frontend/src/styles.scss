@@ -354,13 +354,19 @@ a {
 
   .stat-label {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    // Top-aligned so a label that wraps (the hero's stats column is narrow on laptops) shares its first
+    // line with the single-line labels next to it; it wraps rather than clips.
+    align-items: flex-start;
+    gap: var(--space-2);
     font-size: 13px;
     font-weight: 500;
     color: var(--color-text-2);
     min-width: 0;
-    white-space: nowrap;
+    line-height: 1.25;
+    text-wrap: balance;
+    .kpi-label {
+      padding-top: 6px; // centres one line of text on the 30px icon chip
+    }
   }
   .stat-value {
     display: flex;

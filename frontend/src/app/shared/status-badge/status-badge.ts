@@ -69,6 +69,8 @@ export class StatusBadge {
   readonly status = input.required<Status>();
   protected readonly tone = computed(() => TONE[this.status()]);
   protected readonly label = computed(() => {
+    // On site "in service" means "working", so a machine at the mechanic reads "In workshop" (STYLE_GUIDE §3.4).
+    if (this.status() === 'in_service') return 'In workshop';
     const s = this.status().replace('_', ' ');
     return s.charAt(0).toUpperCase() + s.slice(1);
   });

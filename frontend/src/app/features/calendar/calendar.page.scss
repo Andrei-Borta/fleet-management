@@ -198,7 +198,7 @@ tr.mat-mdc-row {
   border-radius: 0;
   background: var(--tone-bg);
   color: var(--tone-fg);
-  font: 500 12px var(--font-body, inherit);
+  font: 500 12px var(--font-sans);
   text-align: left;
   cursor: pointer;
 
@@ -249,10 +249,12 @@ tr.mat-mdc-row {
     --tone-line: color-mix(in srgb, var(--status-service-dot) 35%, transparent);
   }
 
+  // A machine on the move: white with a solid amber edge, so it reads apart from a pending request
+  // (amber tint, dashed) and from finished maintenance (grey).
   &.transfer {
-    --tone-bg: var(--color-surface-alt);
-    --tone-fg: var(--color-text);
-    --tone-line: var(--color-border);
+    --tone-bg: var(--color-surface);
+    --tone-fg: var(--color-primary-text);
+    --tone-line: var(--network-transfer);
   }
 
   &.done {
@@ -323,8 +325,8 @@ tr.mat-mdc-row {
   }
 
   &.transfer {
-    background: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    border: 1px solid var(--network-transfer);
   }
 }
 

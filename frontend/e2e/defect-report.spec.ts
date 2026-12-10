@@ -111,7 +111,7 @@ for (const status of ['in_service', 'retired'] as const) {
     await page.getByRole('option', { name: 'Critical' }).click();
     await page.getByRole('button', { name: 'Report defect' }).click();
     await expect(page).toHaveURL(/\/equipment\/12$/);
-    await expect(page.getByText(status === 'in_service' ? 'In service' : 'Retired', { exact: true })).toBeVisible();
+    await expect(page.getByText(status === 'in_service' ? 'In workshop' : 'Retired', { exact: true })).toBeVisible();
   });
 }
 

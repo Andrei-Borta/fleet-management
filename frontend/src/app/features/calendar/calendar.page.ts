@@ -9,6 +9,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
@@ -44,6 +45,7 @@ const OPEN_END = '9999-12-31';
     MatFormFieldModule,
     MatSelectModule,
     MatProgressBarModule,
+    MatTooltipModule,
     PageHeader,
     EquipmentImage,
   ],
