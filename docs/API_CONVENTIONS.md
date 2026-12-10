@@ -83,7 +83,8 @@
     retired, or it has an approved booking at another site on the transfer date (a booking at the
     destination site is fine). A request is also a `409` when the machine is already at the destination,
     has no location yet, or already has a requested or approved transfer; an approval when the machine
-    moved since the request. A `transfer_date` before today is a `422`.
+    moved since the request or its date has passed. A new request with a `transfer_date` before today is
+    a `422`.
   - Completing ("Arrived") moves the machine to `to_location` and sets `completed_at`; nothing moves
     automatically. The fleet manager is notified of a new request, and the requester's role of the decision.
 - Equipment with reservations, transfers, defects or service history cannot be deleted (409), preserving the

@@ -319,6 +319,8 @@ def approve_transfer(db: Session, transfer_id: int) -> Transfer:
     """Approve a request, re-checking the machine as the fleet may have changed since."""
     transfer = get_transfer(db, transfer_id, for_update=True)
     _require_status(transfer, (TransferStatus.REQUESTED,), "approved")
+    if transfer.transfer_date < date.today():
+        raise ConflictError("The transfer date has passed; request a new transfer")
     equipment = db.get(Equipment, transfer.equipment_id, with_for_update=True)
     if equipment.location_id != transfer.from_location_id:
         raise ConflictError("Equipment has moved since the transfer was requested")

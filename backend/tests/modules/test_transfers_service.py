@@ -392,6 +392,15 @@ def test_approve_transfer_refuses_a_machine_that_moved_since(
         service.approve_transfer(db, requested.id)
 
 
+def test_approve_transfer_refuses_a_date_that_has_passed(db: Session, requested: Transfer) -> None:
+    requested.transfer_date = date.today() - timedelta(days=1)
+    db.flush()
+
+    with pytest.raises(ConflictError, match="transfer date has passed"):
+        service.approve_transfer(db, requested.id)
+    assert service.get_transfer(db, requested.id).status == TransferStatus.REQUESTED
+
+
 def test_reject_transfer_notifies_the_requester_role(db: Session, requested: Transfer) -> None:
     rejected = service.reject_transfer(db, requested.id)
 

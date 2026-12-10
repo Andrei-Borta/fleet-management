@@ -52,7 +52,7 @@ export interface TransferCreate {
 /**
  * Actions are `POST /transfers/{id}/approve|reject|complete|cancel` (fleet manager only), each
  * returning the updated transfer. Approving re-checks the machine (409 if it broke, was booked
- * elsewhere or moved since); completing moves the machine to `to_location`.
+ * elsewhere, moved since or its date has passed); completing moves the machine to `to_location`.
  */
 export type TransferAction = 'approve' | 'reject' | 'complete' | 'cancel';
 
