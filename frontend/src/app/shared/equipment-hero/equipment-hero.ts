@@ -6,7 +6,7 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
  * The big machine panel (docs/STYLE_GUIDE.md §6.6): photo on the left, identity and key facts in the
  * middle, a 2×2 grid of stat tiles on the right. Project content into the slots:
  * `[heroTags]` (badges above the name), `[heroNote]` (one problem or action line), `[heroFacts]`
- * (`.hero-fact` items) and `[heroStats]` (`.stat-tile` items).
+ * (`.hero-fact` items) and `[heroStats]` (one `.stat-grid` of `.stat-tile` items).
  */
 @Component({
   selector: 'app-equipment-hero',
@@ -82,10 +82,11 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
       margin: auto 0 0;
     }
     .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      display: flex;
       padding: var(--space-2);
+    }
+    .stats > * {
+      flex: 1;
     }
     @media (max-width: 1320px) {
       :host {
@@ -93,7 +94,6 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
       }
       .stats {
         grid-column: 1 / -1;
-        grid-template-columns: repeat(4, 1fr);
         padding-top: 0;
       }
     }
@@ -107,9 +107,6 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
       .facts {
         padding: 0 var(--space-4) var(--space-3);
         gap: var(--space-4);
-      }
-      .stats {
-        grid-template-columns: 1fr 1fr;
       }
     }
   `,

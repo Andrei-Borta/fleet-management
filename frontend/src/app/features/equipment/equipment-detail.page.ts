@@ -16,6 +16,7 @@ import { Intervention } from '../maintenance/maintenance.models';
 import { Reservation } from '../reservations/reservations.models';
 import { Equipment } from './equipment.models';
 import { EquipmentService } from './equipment.service';
+import { serviceDueInDays } from './service-due-days';
 
 @Component({
   selector: 'app-equipment-detail-page',
@@ -110,14 +111,8 @@ export class EquipmentDetailPage {
     return parts.length ? parts.join(' / ') : '—';
   }
 
-  /** Days until the time-based service is due (negative when late); null without an interval. */
-  protected serviceDueInDays(item: Equipment, today = new Date()): number | null {
-    if (item.service_interval_days === null || !item.last_service_at) return null;
-    const due = new Date(item.last_service_at);
-    due.setDate(due.getDate() + item.service_interval_days);
-    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const end = new Date(due.getFullYear(), due.getMonth(), due.getDate());
-    return Math.round((end.getTime() - start.getTime()) / 86_400_000);
+  protected serviceDueInDays(item: Equipment): number | null {
+    return serviceDueInDays(item);
   }
 
   protected hoursSinceService(item: Equipment): number | null {

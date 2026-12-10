@@ -244,7 +244,9 @@ test('shows chart data and updates utilization for the selected period', async (
   await page.getByRole('radio', { name: 'Last 3 months' }).click();
   await expect(utilization.getByRole('listitem')).toHaveCount(1);
   await expect(utilization.getByRole('listitem').first()).toContainText('75%');
-  await expect(page.locator('canvas')).toHaveCount(2);
+  // Fleet status is drawn in HTML (split bar, one cell per machine); utilization stays a chart.
+  await expect(page.getByTestId('fleet-status-bar')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(1);
   for (const canvas of await page.locator('canvas').all()) {
     await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
       const context = element.getContext('2d');
@@ -402,7 +404,7 @@ test('keeps the dashboard visible while the period updates', async ({ page }) =>
   await page.getByRole('radio', { name: 'Last 3 months' }).click();
   await expect(page.getByRole('progressbar', { name: 'Updating utilization' })).toBeVisible();
   await expect(page.getByTestId('fleet-kpis')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Status distribution' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Fleet status' })).toBeVisible();
   expect(await page.locator('.utilization-chart canvas').evaluate((element, previous) => element === previous, chart)).toBe(true);
   release();
   await expect(page.getByRole('progressbar', { name: 'Updating utilization' })).toHaveCount(0);
@@ -453,7 +455,7 @@ for (const width of [375, 1440]) {
     expect(title).not.toBeNull();
     expect(toggle).not.toBeNull();
     if (width === 1440) {
-      const statusCard = await page.getByRole('region', { name: 'Status distribution' }).boundingBox();
+      const statusCard = await page.getByRole('region', { name: 'Fleet status' }).boundingBox();
       const utilizationCard = await page.getByRole('region', { name: 'Utilization per equipment' }).boundingBox();
       expect(statusCard).not.toBeNull();
       expect(utilizationCard).not.toBeNull();

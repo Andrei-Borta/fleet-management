@@ -1,33 +1,54 @@
-import { DOCUMENT } from '@angular/common';
+import { DecimalPipe, DOCUMENT, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import {
-  ArcElement,
   BarController,
   BarElement,
   CategoryScale,
   ChartData,
   ChartOptions,
-  DoughnutController,
   LinearScale,
   Plugin,
   Tooltip,
 } from 'chart.js';
 import { BaseChartDirective, provideCharts } from 'ng2-charts';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 
 import { RoleService } from '../../core/role.service';
 import { ThemeService } from '../../core/theme.service';
+import { EquipmentHero } from '../../shared/equipment-hero/equipment-hero';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
-import { EquipmentStatus } from '../equipment/equipment.models';
+import { Equipment, EquipmentStatus } from '../equipment/equipment.models';
+import { EquipmentService } from '../equipment/equipment.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
 import { ServiceDueWidget } from './service-due.widget';
+import { pickSpotlight, Spotlight } from './spotlight';
+
+/** Status → token family (`--status-<tone>-*`). */
+const STATUS_TONE: Record<EquipmentStatus, string> = {
+  available: 'available',
+  reserved: 'reserved',
+  in_service: 'service',
+  defective: 'defective',
+  retired: 'retired',
+};
+const STATUS_NAME: Record<EquipmentStatus, string> = {
+  available: 'Available',
+  reserved: 'Reserved',
+  in_service: 'In service',
+  defective: 'Defective',
+  retired: 'Retired',
+};
+/** Equipment types shown as rows in the fleet status card; smaller types fold into "Other". */
+const MAX_TYPE_ROWS = 6;
 
 const LOAD_ANIMATION_MS = 600;
 
@@ -36,9 +57,10 @@ const LOAD_ANIMATION_MS = 600;
   imports: [
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
     MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget,
+    EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
   providers: [provideCharts({
-    registerables: [ArcElement, BarController, BarElement, CategoryScale, DoughnutController, LinearScale, Tooltip],
+    registerables: [BarController, BarElement, CategoryScale, LinearScale, Tooltip],
   })],
   template: `
     <app-page-header title="Dashboard" subtitle="Fleet overview">
@@ -56,41 +78,122 @@ const LOAD_ANIMATION_MS = 600;
           <button mat-stroked-button (click)="load()">Retry</button>
         </div>
       } @else if (fleet(); as data) {
-        <div class="grid" data-testid="fleet-kpis">
-          @for (kpi of kpis(); track kpi.label; let index = $index) {
-            <div class="kpi" [attr.data-testid]="kpi.testId">
-              <span class="material-symbols-rounded kpi-icon" aria-hidden="true">{{ kpi.icon }}</span>
-              <div class="kpi-details">
-                <span class="text-caption">{{ kpi.label }}</span>
-                <span class="text-display num" aria-hidden="true">{{ displayedCounts()[index] }}</span>
-                <span class="visually-hidden">{{ kpi.value }}</span>
+        <ng-template #kpiTiles>
+          <div class="stat-grid" data-testid="fleet-kpis">
+            @for (kpi of kpis(); track kpi.label; let index = $index) {
+              <div class="kpi stat-tile" [attr.data-testid]="kpi.testId">
+                <span class="stat-label">
+                  <span class="icon-chip material-symbols-rounded" [class]="'tone-' + kpi.tone" aria-hidden="true">{{ kpi.icon }}</span>
+                  <span class="kpi-label">{{ kpi.label }}</span>
+                </span>
+                <span class="stat-value">
+                  <span class="text-display num" aria-hidden="true">{{ displayedCounts()[index] }}</span>
+                  <span class="visually-hidden">{{ kpi.value }}</span>
+                </span>
               </div>
+            }
+          </div>
+        </ng-template>
+        @if (spotlight(); as spot) {
+          <app-equipment-hero
+            class="hero"
+            data-testid="dashboard-spotlight"
+            [type]="spot.equipment.type"
+            [name]="spot.equipment.name"
+            [subtitle]="(spot.equipment.type | titlecase) + ' · ' + spot.equipment.serial_no"
+            [photoAlt]="spot.equipment.type"
+          >
+            <span heroTags class="priority"><span class="pulse" aria-hidden="true"></span>Top priority</span>
+            <app-status-badge heroTags [status]="spot.equipment.status" />
+            <div heroNote class="spot-note">
+              <span class="note-icon material-symbols-rounded" aria-hidden="true">{{ spotIcon(spot) }}</span>
+              <span class="note-text">
+                <span class="fact-label">{{ spotLabel(spot) }}</span>
+                <span class="fact-value">{{ spotText(spot) }}</span>
+              </span>
+              @if (roles.canVisit('/maintenance')) {
+                <a mat-flat-button routerLink="/maintenance">
+                  <span class="material-symbols-rounded" aria-hidden="true">build</span>Plan repair
+                </a>
+              } @else {
+                <a mat-stroked-button [routerLink]="['/equipment', spot.equipment.id]">View machine</a>
+              }
             </div>
-          }
-        </div>
+            <div heroFacts class="hero-fact">
+              <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
+              <span><span class="fact-label">Location</span><span class="fact-value">{{ spot.equipment.location?.name ?? '—' }}</span></span>
+            </div>
+            <div heroFacts class="hero-fact">
+              <span class="material-symbols-rounded" aria-hidden="true">speed</span>
+              <span><span class="fact-label">Engine hours</span><span class="fact-value num">{{ spot.equipment.engine_hours | number: '1.0-1' }} h</span></span>
+            </div>
+            @if (spot.serviceDays !== null) {
+              <div heroFacts class="hero-fact">
+                <span class="material-symbols-rounded" aria-hidden="true">{{ spot.serviceDays < 0 ? 'warning' : 'schedule' }}</span>
+                <span><span class="fact-label">Service</span><span class="fact-value">{{ daysText(spot.serviceDays) }}</span></span>
+              </div>
+            }
+            <div heroStats><ng-container [ngTemplateOutlet]="kpiTiles" /></div>
+          </app-equipment-hero>
+        } @else {
+          <div class="hero-fallback"><ng-container [ngTemplateOutlet]="kpiTiles" /></div>
+        }
         @if (data.total_equipment === 0) {
           <p class="text-muted">No equipment in the fleet yet.</p>
         }
-        <div class="grid charts">
-          <section class="card" aria-labelledby="status-heading">
-            <h2 id="status-heading">Status distribution</h2>
+        <div class="dash-grid">
+          <section class="card fleet-status span-5" aria-labelledby="status-heading">
+            <div class="card-header">
+              <span class="card-icon material-symbols-rounded" aria-hidden="true">donut_small</span>
+              <h2 id="status-heading">Fleet status</h2>
+              <span class="spacer"></span>
+              <a class="header-link" routerLink="/equipment">All machines</a>
+            </div>
             @if (data.total_equipment === 0) {
               <div class="empty-state"><p>No equipment to display.</p></div>
             } @else {
-              <div class="status-chart"><canvas baseChart [type]="'doughnut'" [data]="statusChart()" [options]="statusOptions()" aria-hidden="true"></canvas></div>
+              <div class="ready">
+                <span class="ready-figure">{{ readyPercent() }}<small>%</small></span>
+                <span class="ready-caption">ready to work<b>{{ statusCount('available') }} of {{ data.total_equipment }} machines</b></span>
+              </div>
+              <div class="split" data-testid="fleet-status-bar" role="img" [attr.aria-label]="splitLabel()">
+                @for (status of statuses; track status) {
+                  @if (statusCount(status) > 0) {
+                    <i [style.flex]="statusCount(status)" [style.background]="'var(--status-' + tone(status) + '-dot)'"></i>
+                  }
+                }
+              </div>
+              @if (typeRows().length) {
+                <div class="type-rows" data-testid="fleet-status-types">
+                  @for (row of typeRows(); track row.type) {
+                    <div class="type-row">
+                      <span class="type-name">{{ row.type | titlecase }}</span>
+                      <span class="cells">
+                        @for (machine of row.machines; track machine.id) {
+                          <a class="cell" [routerLink]="['/equipment', machine.id]" [class]="'tone-' + tone(machine.status)"
+                            [attr.aria-label]="machine.name + ', ' + statusName(machine.status)" [title]="machine.name + ' · ' + statusName(machine.status)"></a>
+                        }
+                      </span>
+                      <span class="type-count num">{{ row.available }}/{{ row.machines.length }}</span>
+                    </div>
+                  }
+                </div>
+              }
               <ul class="status-list" aria-label="Status distribution">
                 @for (status of statuses; track status) {
-                  <li><app-status-badge [status]="status" /><span class="num">{{ statusCount(status) }}</span></li>
+                  <li [class.zero]="statusCount(status) === 0"><app-status-badge [status]="status" /><span class="num">{{ statusCount(status) }}</span></li>
                 }
               </ul>
             }
           </section>
-          <section class="card utilization-card" aria-labelledby="utilization-heading">
+          <section class="card utilization-card span-7" aria-labelledby="utilization-heading">
             @if (loading()) {
               <mat-progress-bar class="chart-progress" mode="indeterminate" aria-label="Updating utilization" />
             }
-            <div class="chart-header">
+            <div class="card-header">
+              <span class="card-icon material-symbols-rounded" aria-hidden="true">monitoring</span>
               <h2 id="utilization-heading">Utilization per equipment</h2>
+              <span class="spacer"></span>
               <mat-button-toggle-group class="period-toggle" aria-label="Utilization period"
                 [value]="preset()" [disabled]="loading()" (change)="selectPeriod($event.value)"
                 hideSingleSelectionIndicator>
@@ -127,33 +230,70 @@ const LOAD_ANIMATION_MS = 600;
         </div>
       }
     </section>
-    <div class="grid widgets">
-      <app-service-due-widget />
-      <app-pending-requests-widget />
+    <div class="dash-grid widgets">
+      <app-service-due-widget class="span-7" />
+      <app-pending-requests-widget class="span-5" />
     </div>
   `,
   styles: `
-    .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
-    .chart-header h2 { margin: 0; }
-    .period-toggle { --mat-button-toggle-height: var(--space-6); }
-    .kpi { flex-direction: row; align-items: center; gap: var(--space-4); }
-    .kpi-icon { font-size: var(--space-7); color: var(--color-text-muted); }
-    .kpi-details { display: flex; flex-direction: column; gap: var(--space-1); }
-    .charts { margin-top: var(--space-5); }
-    .widgets { margin-top: var(--space-5); }
-    .charts > .card + .card { margin-top: 0; }
+    .hero { margin-bottom: var(--space-3); }
+    .hero-fallback { display: block; margin-bottom: var(--space-3); }
+    .hero-fallback .stat-grid { grid-template-columns: repeat(4, 1fr); }
+    .priority { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-caption); font-weight: 500; color: var(--status-defective-fg); }
+    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--status-defective-dot); box-shadow: 0 0 0 3px var(--status-defective-bg); }
+    .spot-note { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+    @media (max-width: 700px) { .spot-note { grid-template-columns: auto minmax(0, 1fr); } .spot-note > a { grid-column: 1 / -1; justify-self: start; } }
+    .note-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface-alt); color: var(--color-text-muted); font-size: 18px; }
+    .note-text { display: grid; min-width: 0; }
+    .note-text .fact-label { font-size: var(--text-caption); color: var(--color-text-muted); }
+    .note-text .fact-value { font-weight: 500; }
+    .note-text .fact-value { white-space: normal; }
+    .spot-note a .material-symbols-rounded { font-size: 16px; margin-right: 6px; }
+    .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .dash-grid > .card + .card { margin-top: 0; }
+    .widgets { margin-top: var(--space-3); }
+    .header-link { font-size: var(--text-caption); color: var(--color-text-muted); text-decoration: none; }
+    .header-link:hover { color: var(--color-text); }
+    .ready { display: flex; align-items: flex-end; gap: var(--space-3); }
+    .ready-figure { font-family: var(--font-heading); font-size: 44px; font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }
+    .ready-figure small { font-size: 22px; font-weight: 500; color: var(--color-text-muted); margin-left: 1px; }
+    .ready-caption { display: grid; font-size: var(--text-caption); color: var(--color-text-muted); line-height: 1.3; }
+    .ready-caption b { color: var(--color-text); font-weight: 500; font-size: 13.5px; }
+    .split { display: flex; gap: 2px; height: 6px; margin: var(--space-3) 0 var(--space-4); }
+    .split i { min-width: 6px; border-radius: 999px; opacity: 0.75; }
+    .type-rows { display: grid; gap: var(--space-2); }
+    .type-row { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: var(--space-3); }
+    .type-name { font-size: 13px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .type-count { text-align: right; font-size: var(--text-caption); color: var(--color-text-muted); }
+    .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 4px; }
+    .cell { height: 22px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); transition: box-shadow var(--transition); }
+    .cell:hover, .cell:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--cell); }
+    .cell.tone-available { --cell: var(--status-available-dot); background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); }
+    .cell.tone-reserved { --cell: var(--status-reserved-dot); }
+    .cell.tone-service { --cell: var(--status-service-dot); }
+    .cell.tone-defective { --cell: var(--status-defective-dot); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cell) 65%, var(--color-surface)) 0 5px, color-mix(in srgb, var(--cell) 30%, var(--color-surface)) 5px 8px); }
+    .cell.tone-retired { --cell: var(--status-retired-dot); opacity: 0.55; }
+    .cell.tone-pending { --cell: var(--status-pending-dot); }
+    .status-list { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0; }
+    .status-list li { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .status-list li.zero { opacity: 0.5; }
+    .period-toggle { --mat-button-toggle-height: 30px; }
     .utilization-card { position: relative; }
     .chart-progress { position: absolute; top: 0; left: 0; right: 0; }
-    .status-chart { height: calc(var(--space-8) * 5); }
     .utilization-chart { height: calc(var(--space-8) * 7); }
-    .status-list { list-style: none; margin: var(--space-4) 0 0; padding: 0; }
-    .status-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .chart-pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
-    .chart-pagination button { --mat-button-outlined-container-height: var(--space-6); --mat-button-outlined-horizontal-padding: var(--space-3); }
     .pagination-label { display: inline-flex; align-items: center; gap: var(--space-1); }
     .pagination-label .material-symbols-rounded { font-size: var(--space-4); }
-  `,
+    @media (max-width: 1100px) {
+      .span-7, .span-5 { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .hero-fallback .stat-grid { grid-template-columns: 1fr 1fr; }
+    }
+`,
 })
 export class DashboardPage {
   private readonly api = inject(DashboardService);
@@ -188,28 +328,15 @@ export class DashboardPage {
   protected readonly pageCount = computed(() =>
     Math.ceil((this.fleet()?.utilization.length ?? 0) / this.pageSize),
   );
-  protected readonly statusChart = computed<ChartData<'doughnut'>>(() => ({
-    labels: ['Available', 'Reserved', 'In service', 'Defective', 'Retired'],
-    datasets: [{
-      data: this.statuses.map((status) => this.statusCount(status)),
-      backgroundColor: this.colors([
-        '--status-available-fg', '--status-reserved-fg', '--status-service-fg',
-        '--status-defective-fg', '--status-retired-fg',
-      ]),
-      borderWidth: 0,
-    }],
-  }));
   protected readonly utilizationChart = computed<ChartData<'bar'>>(() => ({
     labels: this.visibleUtilization().map((item) => item.name),
     datasets: [{
       data: this.visibleUtilization().map((item) => item.utilization_percent),
       backgroundColor: this.colors(['--chart-1'])[0],
+      borderRadius: 4,
+      barThickness: 14,
       label: 'Utilization',
     }],
-  }));
-  protected readonly statusOptions = computed<ChartOptions<'doughnut'>>(() => ({
-    responsive: true, maintainAspectRatio: false,
-    animation: this.chartAnimation(this.animateCharts()),
   }));
   protected readonly utilizationLabels: Plugin<'bar'>[] = [{
     id: 'utilizationLabels',
@@ -231,7 +358,7 @@ export class DashboardPage {
     },
   }];
   protected readonly utilizationOptions = computed<ChartOptions<'bar'>>(() => {
-    const [text, grid] = this.colors(['--color-text', '--color-border']);
+    const [text, grid] = this.colors(['--color-text-muted', '--color-border-soft']);
     const styles = this.document.defaultView?.getComputedStyle(this.document.body);
     const context = this.document.createElement('canvas').getContext('2d');
     if (context && styles) context.font = styles.font;
@@ -257,19 +384,54 @@ export class DashboardPage {
     const count = (status: EquipmentStatus) =>
       data?.by_status.find((item) => item.status === status)?.count ?? 0;
     return [
-      { label: 'Total equipment', value: data?.total_equipment ?? 0, testId: 'kpi-total', icon: 'construction' },
-      { label: 'Available', value: count('available'), testId: 'kpi-available', icon: 'check_circle' },
-      { label: 'Reserved', value: count('reserved'), testId: 'kpi-reserved', icon: 'event_available' },
+      { label: 'Total equipment', value: data?.total_equipment ?? 0, testId: 'kpi-total', icon: 'construction', tone: 'pending' },
+      { label: 'Available', value: count('available'), testId: 'kpi-available', icon: 'check_circle', tone: 'available' },
+      { label: 'Reserved', value: count('reserved'), testId: 'kpi-reserved', icon: 'event_available', tone: 'reserved' },
       {
         label: 'In service / defective',
         value: count('in_service') + count('defective'),
         testId: 'kpi-service-defective',
         icon: 'build',
+        tone: 'defective',
       },
     ];
   });
 
+  private readonly equipmentApi = inject(EquipmentService);
+  private readonly maintenanceApi = inject(MaintenanceService);
+  /** All machines, for the hero and the per-type rows. Empty if the list can't be loaded. */
+  protected readonly machines = signal<Equipment[]>([]);
+  protected readonly spotlight = signal<Spotlight | null>(null);
+  protected readonly readyPercent = computed(() => {
+    const total = this.fleet()?.total_equipment ?? 0;
+    return total ? Math.round((this.statusCount('available') / total) * 100) : 0;
+  });
+  protected readonly splitLabel = computed(() =>
+    this.statuses.map((status) => `${STATUS_NAME[status]} ${this.statusCount(status)}`).join(', '),
+  );
+  /** One row per equipment type (largest first), one cell per machine; the rest fold into "Other". */
+  protected readonly typeRows = computed(() => {
+    const groups = new Map<string, Equipment[]>();
+    for (const machine of this.machines()) {
+      const type = (machine.type ?? '').trim().toLowerCase() || 'other';
+      groups.set(type, [...(groups.get(type) ?? []), machine]);
+    }
+    const order = (status: EquipmentStatus) => this.statuses.indexOf(status);
+    const sorted = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+    const rows = sorted.slice(0, MAX_TYPE_ROWS);
+    const rest = sorted.slice(MAX_TYPE_ROWS).flatMap(([, machines]) => machines);
+    if (rest.length) rows.push(['other', rest]);
+    return rows.map(([type, machines]) => ({
+      type,
+      machines: [...machines].sort(
+        (a, b) => order(a.status) - order(b.status) || (a.name ?? '').localeCompare(b.name ?? ''),
+      ),
+      available: machines.filter((machine) => machine.status === 'available').length,
+    }));
+  });
+
   constructor() {
+    this.loadSpotlight();
     const media = this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion.set(media?.matches ?? true);
     const onMotionChange = (event: MediaQueryListEvent) => {
@@ -324,6 +486,49 @@ export class DashboardPage {
   protected changePage(direction: number): void {
     this.stopAnimation();
     this.page.update((page) => page + direction);
+  }
+
+  protected tone(status: EquipmentStatus): string {
+    return STATUS_TONE[status];
+  }
+
+  protected statusName(status: EquipmentStatus): string {
+    return STATUS_NAME[status];
+  }
+
+  protected spotIcon(spot: Spotlight): string {
+    if (spot.defect) return 'report';
+    return spot.reason === 'in_service' ? 'build' : 'schedule';
+  }
+
+  protected spotLabel(spot: Spotlight): string {
+    if (spot.defect) return spot.defect.severity === 'critical' ? 'Critical defect' : 'Open defect';
+    return spot.reason === 'in_service' ? 'In the workshop' : 'Service overdue';
+  }
+
+  protected spotText(spot: Spotlight): string {
+    if (spot.defect) return spot.defect.description;
+    if (spot.reason === 'in_service') return 'Not bookable until the repair is done';
+    return spot.serviceDays !== null ? this.daysText(spot.serviceDays) : 'Service is due';
+  }
+
+  protected daysText(days: number): string {
+    const count = Math.abs(days);
+    const unit = count === 1 ? 'day' : 'days';
+    return days < 0 ? `${count} ${unit} late` : `due in ${count} ${unit}`;
+  }
+
+  /** The hero and the per-type rows are extras: if a request fails the dashboard still works. */
+  private loadSpotlight(): void {
+    forkJoin({
+      equipment: this.equipmentApi.list().pipe(catchError(() => of([] as Equipment[]))),
+      defects: this.maintenanceApi.openDefects().pipe(catchError(() => of([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ equipment, defects }) => {
+        this.machines.set(equipment);
+        this.spotlight.set(pickSpotlight(equipment, defects));
+      });
   }
 
   protected statusCount(status: EquipmentStatus): number {

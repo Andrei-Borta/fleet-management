@@ -15,7 +15,7 @@ import { DashboardService } from './dashboard.service';
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" aria-label="Loading pending requests" />
       }
-      <h2 id="pending-heading">Pending requests</h2>
+      <h2 id="pending-heading"><span class="card-icon material-symbols-rounded" aria-hidden="true">pending_actions</span>Pending requests</h2>
       @if (failed()) {
         <div class="empty-state">
           <p>Pending requests could not be loaded.</p>
