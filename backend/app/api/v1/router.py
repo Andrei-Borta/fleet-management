@@ -4,6 +4,7 @@ from app.core.deps import get_current_user
 from app.modules.auth.router import router as auth
 from app.modules.dashboard.router import router as dashboard
 from app.modules.equipment.router import router as equipment
+from app.modules.logistics.router import positions_router
 from app.modules.logistics.router import router as locations
 from app.modules.maintenance.router import router as maintenance
 from app.modules.notifications.router import router as notifications
@@ -19,6 +20,7 @@ for r in (
     equipment,
     sites,
     locations,
+    positions_router,
     reservations,
     maintenance,
     operations,

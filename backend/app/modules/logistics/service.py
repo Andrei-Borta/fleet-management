@@ -10,8 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.equipment.models import Equipment
-from app.modules.logistics.models import Location, LocationKind
-from app.modules.logistics.schemas import DepotCreate, DepotUpdate
+from app.modules.logistics.models import EquipmentPosition, Location, LocationKind
+from app.modules.logistics.schemas import (
+    DepotCreate,
+    DepotUpdate,
+    LatestPositionRead,
+    PositionCreate,
+)
 from app.modules.sites.models import Site
 
 SITE_MANAGED = "Site locations are managed through their site"
@@ -102,3 +107,43 @@ def sync_site_location(
         location.lat, location.lng = lat, lng
     db.flush()
     return location
+
+
+def record_position(db: Session, equipment_id: int, data: PositionCreate) -> EquipmentPosition:
+    """Record a GPS fix for a machine (simulated telematics)."""
+    if db.get(Equipment, equipment_id) is None:
+        raise NotFoundError("Equipment not found")
+    position = EquipmentPosition(equipment_id=equipment_id, **data.model_dump())
+    db.add(position)
+    db.commit()
+    db.refresh(position)
+    return position
+
+
+def list_latest_positions(db: Session) -> list[LatestPositionRead]:
+    """One row per machine with its latest recorded position."""
+    latest_id = (
+        select(EquipmentPosition.id)
+        .where(EquipmentPosition.equipment_id == Equipment.id)
+        .order_by(EquipmentPosition.recorded_at.desc(), EquipmentPosition.id.desc())
+        .limit(1)
+        .correlate(Equipment)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(Equipment, EquipmentPosition)
+        .join(EquipmentPosition, EquipmentPosition.id == latest_id)
+        .order_by(Equipment.id)
+    ).all()
+    return [
+        LatestPositionRead(
+            equipment_id=equipment.id,
+            equipment_name=equipment.name,
+            equipment_status=equipment.status,
+            location=equipment.location,
+            lat=position.lat,
+            lng=position.lng,
+            recorded_at=position.recorded_at,
+        )
+        for equipment, position in rows
+    ]

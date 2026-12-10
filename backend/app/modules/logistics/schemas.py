@@ -1,5 +1,6 @@
 """Request and response models for locations."""
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Self
 
@@ -13,6 +14,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
+from app.modules.equipment.models import EquipmentStatus
 from app.modules.logistics.models import LocationKind
 
 Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r".*\S.*")]
@@ -67,3 +69,36 @@ class LocationRead(LocationSummary):
     @field_serializer("lat", "lng", when_used="json")
     def serialize_coordinate(self, value: Decimal | None) -> float | None:
         return None if value is None else float(value)
+
+
+class PositionCreate(BaseModel):
+    lat: Latitude
+    lng: Longitude
+
+
+class PositionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    equipment_id: int
+    lat: Decimal
+    lng: Decimal
+    recorded_at: datetime
+
+    @field_serializer("lat", "lng", when_used="json")
+    def serialize_coordinate(self, value: Decimal) -> float:
+        return float(value)
+
+
+class LatestPositionRead(BaseModel):
+    equipment_id: int
+    equipment_name: str
+    equipment_status: EquipmentStatus
+    location: LocationSummary | None
+    lat: Decimal
+    lng: Decimal
+    recorded_at: datetime
+
+    @field_serializer("lat", "lng", when_used="json")
+    def serialize_coordinate(self, value: Decimal) -> float:
+        return float(value)

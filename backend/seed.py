@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from app.core.db import SessionLocal
 from app.core.deps import Role
 from app.modules.equipment.models import Equipment, EquipmentStatus
-from app.modules.logistics.models import Location, LocationKind
+from app.modules.logistics.models import EquipmentPosition, Location, LocationKind
 from app.modules.maintenance.models import (
     Defect,
     DefectSeverity,
@@ -557,6 +557,7 @@ def _clear(session: Session) -> None:
         ChecklistItem,
         Checklist,
         UsageLog,
+        EquipmentPosition,
         InterventionPart,
         ServiceIntervention,
         Defect,
@@ -730,7 +731,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
             kind=kind,
             scheduled_date=day(scheduled_date),
             status=status,
-            started_at=moment(started_at),
+            started_at=None if status == InterventionStatus.PLANNED else moment(started_at),
             completed_at=moment(completed_at),
             labor_hours=Decimal(labor_hours),
             labor_rate=Decimal(labor_rate),
@@ -762,6 +763,29 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
         for worked in _usage_days(first, last)
     ]
     session.add_all(usage)
+
+    positions: list[EquipmentPosition] = []
+    offsets = [
+        (0, 0),
+        (Decimal("0.001200"), Decimal("0.000800")),
+        (Decimal("-0.000700"), Decimal("0.001100")),
+    ]
+    for _index, (suffix, item) in enumerate(equipment.items()):
+        site_name = _location_of(suffix)
+        if site_name is None:
+            base_lat, base_lng = DEPOT["lat"], DEPOT["lng"]
+        else:
+            base_lat, base_lng = SITE_COORDINATES[site_name]
+        for step, (dlat, dlng) in enumerate(offsets):
+            positions.append(
+                EquipmentPosition(
+                    equipment_id=item.id,
+                    lat=base_lat + dlat,
+                    lng=base_lng + dlng,
+                    recorded_at=moment(_dt(2026, 11, 10, 8 + step)),
+                )
+            )
+    session.add_all(positions)
     session.commit()
 
     return {
@@ -773,6 +797,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
         "interventions": len(interventions),
         "parts": len(parts),
         "usage_logs": len(usage),
+        "equipment_positions": len(positions),
     }
 
 
