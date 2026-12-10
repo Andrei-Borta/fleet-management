@@ -270,7 +270,13 @@ def test_approving_or_rejecting_notifies_the_site_manager(db: Session) -> None:
 
 
 def test_cancelling_does_not_notify(db: Session) -> None:
-    reservation = make_reservation(db, make_equipment(db), status=ReservationStatus.APPROVED)
+    reservation = make_reservation(
+        db,
+        make_equipment(db),
+        start=date(2099, 11, 10),
+        end=date(2099, 11, 20),
+        status=ReservationStatus.APPROVED,
+    )
 
     cancel_reservation(db, reservation.id)
 

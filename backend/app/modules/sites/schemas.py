@@ -51,9 +51,18 @@ class SiteUpdate(BaseModel):
     end_date: date | SkipJsonSchema[None] = None
     lat: Latitude | SkipJsonSchema[None] = None
     lng: Longitude | SkipJsonSchema[None] = None
+    archived: bool | SkipJsonSchema[None] = None
 
     @field_validator(
-        "name", "address", "budget", "start_date", "end_date", "lat", "lng", mode="before"
+        "name",
+        "address",
+        "budget",
+        "start_date",
+        "end_date",
+        "lat",
+        "lng",
+        "archived",
+        mode="before",
     )
     @classmethod
     def reject_null(cls, value: object) -> object:
@@ -72,6 +81,7 @@ class SiteRead(SiteFields):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    archived: bool
     location_id: int | None
     lat: Decimal | None
     lng: Decimal | None

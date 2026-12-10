@@ -7,6 +7,8 @@ from app.core.deps import DbSession, Role, require_roles
 from app.modules.equipment import service
 from app.modules.equipment.models import EquipmentStatus
 from app.modules.equipment.schemas import EquipmentCreate, EquipmentRead, EquipmentUpdate
+from app.modules.logistics.schemas import PositionCreate, PositionRead
+from app.modules.logistics.service import record_position
 
 router = APIRouter(prefix="/equipment", tags=["equipment"])
 
@@ -58,3 +60,14 @@ def update_equipment(db: DbSession, equipment_id: int, data: EquipmentUpdate) ->
 def delete_equipment(db: DbSession, equipment_id: int) -> Response:
     service.delete_equipment(db, equipment_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{equipment_id}/positions",
+    response_model=PositionRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_equipment_position(
+    db: DbSession, equipment_id: int, data: PositionCreate
+) -> PositionRead:
+    return PositionRead.model_validate(record_position(db, equipment_id, data))

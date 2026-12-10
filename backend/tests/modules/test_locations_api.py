@@ -1,13 +1,15 @@
 """HTTP contract for locations: depots CRUD and the read-only site locations."""
 
 from collections.abc import Callable
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.deps import Role
-from app.modules.logistics.service import sync_site_location
+from app.modules.logistics.schemas import PositionCreate
+from app.modules.logistics.service import record_position, sync_site_location
 from tests.modules.test_locations_service import make_depot, make_equipment, make_site
 
 URL = "/api/v1/locations"
@@ -136,3 +138,52 @@ def test_only_the_fleet_manager_changes_depots(
 
     assert client.get(URL, headers=site_manager).status_code == 200
     assert client.post(URL, json=depot_payload, headers=site_manager).status_code == 403
+
+
+def test_record_position_and_latest_http(client: TestClient, db: Session) -> None:
+    depot = make_depot(db, "Depot GPS")
+    equipment = make_equipment(db, depot)
+    other = make_equipment(db, depot)
+
+    response = client.post(
+        f"/api/v1/equipment/{equipment.id}/positions",
+        json={"lat": 44.42, "lng": 26.12},
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["equipment_id"] == equipment.id
+    assert body["lat"] == 44.42
+    assert body["lng"] == 26.12
+    assert "recorded_at" in body
+
+    record_position(db, equipment.id, PositionCreate(lat=Decimal("44.43"), lng=Decimal("26.13")))
+    record_position(db, other.id, PositionCreate(lat=Decimal("45.0"), lng=Decimal("25.0")))
+
+    response = client.get("/api/v1/logistics/positions/latest")
+    assert response.status_code == 200
+    rows = response.json()
+    ids = [row["equipment_id"] for row in rows]
+    assert equipment.id in ids and other.id in ids
+    row = next(item for item in rows if item["equipment_id"] == equipment.id)
+    assert row["equipment_name"] == "Loader"
+    assert row["equipment_status"] == "available"
+    assert row["location"]["id"] == depot.id
+    assert row["lat"] == 44.43
+    assert row["lng"] == 26.13
+
+
+def test_record_position_rejects_unknown_equipment_http(client: TestClient) -> None:
+    response = client.post("/api/v1/equipment/99999999/positions", json={"lat": 44.4, "lng": 26.1})
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Equipment not found"}
+
+
+def test_record_position_validates_coordinates_http(client: TestClient, db: Session) -> None:
+    depot = make_depot(db)
+    equipment = make_equipment(db, depot)
+    assert (
+        client.post(
+            f"/api/v1/equipment/{equipment.id}/positions", json={"lat": 91, "lng": 26.1}
+        ).status_code
+        == 422
+    )

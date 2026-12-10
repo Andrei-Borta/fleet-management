@@ -40,6 +40,7 @@ ROUTES = [
     ("POST", "/equipment", {FLEET}, {}),
     ("PATCH", "/equipment/99999999", {FLEET}, {}),
     ("DELETE", "/equipment/99999999", {FLEET}, {}),
+    ("POST", "/equipment/99999999/positions", ALL, {}),
     ("GET", "/sites", ALL, {}),
     ("GET", "/sites/99999999", ALL, {}),
     ("POST", "/sites", {FLEET}, {}),
@@ -50,6 +51,7 @@ ROUTES = [
     ("POST", "/locations", {FLEET}, {}),
     ("PATCH", "/locations/99999999", {FLEET}, {}),
     ("DELETE", "/locations/99999999", {FLEET}, {}),
+    ("GET", "/logistics/positions/latest", ALL, {}),
     ("GET", "/reservations", ALL, {}),
     ("GET", "/reservations/calendar", ALL, {"from": "2099-05-01", "to": "2099-05-02"}),
     ("GET", "/reservations/alternatives", ALL, {}),
@@ -60,6 +62,7 @@ ROUTES = [
     ("GET", "/maintenance/due", ALL, {}),
     ("GET", "/maintenance/defects", ALL, {}),
     ("POST", "/maintenance/defects", ALL, {}),
+    ("POST", "/maintenance/defects/99999999/resolve", {FLEET, MECHANIC}, {}),
     ("GET", "/maintenance/interventions", ALL, {}),
     ("GET", "/maintenance/interventions/99999999", ALL, {}),
     ("POST", "/maintenance/interventions", {FLEET, MECHANIC}, {}),
@@ -163,7 +166,15 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         role=OPERATOR,
         password_hash="unused",
     )
-    db.add_all([reservation, intervention, notification, user])
+    from app.modules.maintenance.models import Defect, DefectSeverity, DefectStatus
+
+    defect = Defect(
+        equipment_id=equipment.id,
+        description="perm defect",
+        severity=DefectSeverity.LOW,
+        status=DefectStatus.OPEN,
+    )
+    db.add_all([reservation, intervention, notification, user, defect])
     db.flush()
 
     return {
@@ -177,6 +188,7 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         "reservation_id": reservation.id,
         "intervention_id": intervention.id,
         "notification_id": notification.id,
+        "defect_id": defect.id,
         "user_id": user.id,
     }
 
@@ -184,7 +196,9 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
 def request_for_route(
     method: str, path: str, resources: dict[str, int], params: dict[str, str]
 ) -> tuple[str, dict[str, str], dict[str, object] | None]:
-    if path == "/equipment/99999999":
+    if path == "/equipment/99999999/positions":
+        path = f"/equipment/{resources['equipment_id']}/positions"
+    elif path == "/equipment/99999999":
         if method == "DELETE":
             resource_id = resources["deletable_equipment_id"]
         else:
@@ -208,6 +222,8 @@ def request_for_route(
         path = path.replace("99999999", str(resources["intervention_id"]))
     elif path == "/notifications/99999999/read":
         path = path.replace("99999999", str(resources["notification_id"]))
+    elif path.startswith("/maintenance/defects/99999999"):
+        path = path.replace("99999999", str(resources["defect_id"]))
     elif path == "/users/99999999":
         path = f"/users/{resources['user_id']}"
 
@@ -219,7 +235,9 @@ def request_for_route(
         }
 
     payload: dict[str, object] | None = None
-    if method == "POST" and path == "/equipment":
+    if method == "POST" and path.endswith("/positions") and "/equipment/" in path:
+        payload = {"lat": 44.4, "lng": 26.1}
+    elif method == "POST" and path == "/equipment":
         payload = {
             "name": "Created permission test equipment",
             "type": "loader",
@@ -414,6 +432,7 @@ def test_permission_matrix_covers_every_protected_route() -> None:
             .replace("{reservation_id}", "99999999")
             .replace("{intervention_id}", "99999999")
             .replace("{notification_id}", "99999999")
+            .replace("{defect_id}", "99999999")
             .replace("{user_id}", "99999999"),
         )
         for route in app.routes

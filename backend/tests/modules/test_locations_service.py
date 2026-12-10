@@ -13,7 +13,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.modules.equipment.models import Equipment
 from app.modules.logistics import service
 from app.modules.logistics.models import Location, LocationKind
-from app.modules.logistics.schemas import DepotCreate, DepotUpdate
+from app.modules.logistics.schemas import DepotCreate, DepotUpdate, PositionCreate
 from app.modules.sites.models import Site
 
 
@@ -275,3 +275,42 @@ def test_sync_site_location_follows_the_site_and_keeps_its_coordinates(db: Sessi
     assert synced is location
     assert (synced.name, synced.address) == ("Renamed site", "New Street 9")
     assert (synced.lat, synced.lng) == (Decimal("44.5"), Decimal("26.5"))
+
+
+def test_record_position_and_list_latest(db: Session) -> None:
+    clear_locations(db)
+    depot = make_depot(db, "Depot")
+    other = make_depot(db, "Other depot")
+    first = make_equipment(db, depot)
+    second = make_equipment(db, other)
+
+    p1 = service.record_position(
+        db, first.id, PositionCreate(lat=Decimal("44.1"), lng=Decimal("26.1"))
+    )
+    service.record_position(db, first.id, PositionCreate(lat=Decimal("44.2"), lng=Decimal("26.2")))
+    latest_first = service.record_position(
+        db, first.id, PositionCreate(lat=Decimal("44.3"), lng=Decimal("26.3"))
+    )
+    latest_second = service.record_position(
+        db, second.id, PositionCreate(lat=Decimal("45.0"), lng=Decimal("25.0"))
+    )
+
+    assert p1.id is not None
+    latest = service.list_latest_positions(db)
+    assert [row.equipment_id for row in latest] == [first.id, second.id]
+    by_id = {row.equipment_id: row for row in latest}
+    assert by_id[first.id].lat == Decimal("44.300000")
+    assert by_id[first.id].lng == Decimal("26.300000")
+    assert by_id[first.id].recorded_at == latest_first.recorded_at
+    assert by_id[first.id].equipment_name == "Loader"
+    assert by_id[first.id].location is not None
+    assert by_id[first.id].location.id == depot.id
+    assert by_id[second.id].lat == Decimal("45.000000")
+    assert by_id[second.id].recorded_at == latest_second.recorded_at
+
+
+def test_record_position_rejects_unknown_equipment(db: Session) -> None:
+    with pytest.raises(NotFoundError, match="Equipment not found"):
+        service.record_position(
+            db, 99999999, PositionCreate(lat=Decimal("44.1"), lng=Decimal("26.1"))
+        )
