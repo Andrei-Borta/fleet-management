@@ -28,6 +28,7 @@ import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
 import { ServiceDueWidget } from './service-due.widget';
+import { OperatingCostsWidget } from './operating-costs.widget';
 
 const LOAD_ANIMATION_MS = 600;
 
@@ -35,7 +36,7 @@ const LOAD_ANIMATION_MS = 600;
   selector: 'app-dashboard-page',
   imports: [
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
-    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget,
+    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget, OperatingCostsWidget,
   ],
   providers: [provideCharts({
     registerables: [ArcElement, BarController, BarElement, CategoryScale, DoughnutController, LinearScale, Tooltip],
@@ -131,6 +132,7 @@ const LOAD_ANIMATION_MS = 600;
       <app-service-due-widget />
       <app-pending-requests-widget />
     </div>
+    <app-operating-costs-widget class="costs-summary" />
   `,
   styles: `
     .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
@@ -141,6 +143,7 @@ const LOAD_ANIMATION_MS = 600;
     .kpi-details { display: flex; flex-direction: column; gap: var(--space-1); }
     .charts { margin-top: var(--space-5); }
     .widgets { margin-top: var(--space-5); }
+    .costs-summary { margin-top: var(--space-5); }
     .charts > .card + .card { margin-top: 0; }
     .utilization-card { position: relative; }
     .chart-progress { position: absolute; top: 0; left: 0; right: 0; }

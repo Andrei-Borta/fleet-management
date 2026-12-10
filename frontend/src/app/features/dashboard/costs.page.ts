@@ -1,7 +1,8 @@
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -12,6 +13,7 @@ import { finalize } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { SiteCost } from './costs.models';
 import { CostsService } from './costs.service';
+import { formatRon } from './costs.format';
 
 @Component({
   selector: 'app-costs-page',
@@ -32,6 +34,7 @@ import { CostsService } from './costs.service';
 })
 export class CostsPage {
   private readonly api = inject(CostsService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly items = signal<SiteCost[]>([]);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -52,14 +55,18 @@ export class CostsPage {
     ),
   );
   protected readonly columns = ['site', 'budget', 'spent', 'remaining', 'used', 'actions'];
-  private readonly moneyFormat = new Intl.NumberFormat('de-DE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  protected money(value: number): string {
-    return `${this.moneyFormat.format(value)} RON`;
-  }
+  protected readonly money = formatRon;
   constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const value = params.get('site_id') ?? '';
+        const id =
+          /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
+        this.site.set(id);
+        this.selectedId.set(id);
+        this.pageIndex.set(0);
+      });
     this.load();
   }
   protected load(): void {
@@ -67,7 +74,10 @@ export class CostsPage {
     this.failed.set(false);
     this.api
       .list()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: (report) => {
           this.items.set(report.sites);
