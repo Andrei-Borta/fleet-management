@@ -6,7 +6,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, InvalidDataError, NotFoundError
-from app.modules.logistics.service import has_equipment, site_location, sync_site_location
+from app.modules.logistics.service import (
+    has_equipment,
+    has_open_transfers,
+    site_location,
+    sync_site_location,
+)
 from app.modules.reservations.service import (
     has_approved_outside_site_dates,
     has_open_reservations,
@@ -71,6 +76,8 @@ def _check_can_archive(db: Session, site_id: int) -> None:
         raise ConflictError("Cannot archive a site where machines are located; move them first")
     if has_open_reservations(db, site_id, date.today()):
         raise ConflictError("Cannot archive a site with pending or upcoming reservations")
+    if location is not None and has_open_transfers(db, location.id):
+        raise ConflictError("Cannot archive a site with requested or approved transfers")
 
 
 def archive_site(db: Session, site_id: int) -> Site:

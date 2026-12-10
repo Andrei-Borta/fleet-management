@@ -249,6 +249,12 @@ tr.mat-mdc-row {
     --tone-line: color-mix(in srgb, var(--status-service-dot) 35%, transparent);
   }
 
+  &.transfer {
+    --tone-bg: var(--color-surface-alt);
+    --tone-fg: var(--color-text);
+    --tone-line: var(--color-border);
+  }
+
   &.done {
     --tone-bg: var(--color-surface-alt);
     --tone-fg: var(--color-text-muted);
@@ -314,6 +320,11 @@ tr.mat-mdc-row {
   &.service {
     background: var(--status-service-bg);
     border: 1px solid color-mix(in srgb, var(--status-service-dot) 35%, transparent);
+  }
+
+  &.transfer {
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
   }
 }
 

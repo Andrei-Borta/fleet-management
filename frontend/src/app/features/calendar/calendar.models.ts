@@ -1,6 +1,6 @@
 // Mirrors the calendar response schema in backend/app/modules/reservations/schemas.py.
 
-export type CalendarEventType = 'reservation' | 'maintenance';
+export type CalendarEventType = 'reservation' | 'maintenance' | 'transfer';
 
 export interface CalendarEquipment {
   id: number;
@@ -15,16 +15,22 @@ export interface CalendarSite {
 
 export interface CalendarEvent {
   type: CalendarEventType;
-  /** Reservation id or service intervention id, depending on `type`. */
+  /** Reservation, service intervention or transfer id, depending on `type`. */
   id: number;
   equipment: CalendarEquipment;
-  /** `null` for maintenance, which belongs to equipment and not to a site. */
+  /**
+   * `null` for maintenance, which belongs to equipment and not to a site. For a transfer: the
+   * destination site, or the site it leaves when going to a depot (`null` between depots).
+   */
   site: CalendarSite | null;
   /** ISO date. */
   start: string;
-  /** ISO date; `null` for maintenance in progress. */
+  /** ISO date; `null` for maintenance in progress. A transfer starts and ends on its day. */
   end: string | null;
-  /** Reservation: `pending` or `approved`. Maintenance: `planned`, `in_progress` or `done`. */
+  /**
+   * Reservation: `pending` or `approved`. Maintenance: `planned`, `in_progress` or `done`.
+   * Transfer: `approved` (only approved transfers are on the calendar).
+   */
   status: 'pending' | 'approved' | 'planned' | 'in_progress' | 'done';
 }
 

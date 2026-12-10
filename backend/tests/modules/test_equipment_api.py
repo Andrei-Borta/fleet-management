@@ -273,7 +273,7 @@ def test_delete_with_reservation_returns_409(
     response = equipment_client.delete(f"{URL}/{equipment_id}")
     assert response.status_code == 409
     assert response.json() == {
-        "detail": "Cannot delete equipment with reservations, defects or service history"
+        "detail": "Cannot delete equipment with reservations, transfers, defects or service history"
     }
     assert equipment_client.get(f"{URL}/{equipment_id}").status_code == 200
 

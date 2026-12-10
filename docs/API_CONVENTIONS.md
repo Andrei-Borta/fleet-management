@@ -10,10 +10,18 @@
   `{kind, id, start_date, end_date, status}`. `kind` is `reservation` or `maintenance`; `end_date`
   is `null` for maintenance in progress. It is empty when the equipment itself is blocked.
 - `"alternatives"` in `409` lists other equipment of the same type that can be reserved for
-  the period, as `{id, name, type, status, hourly_cost}`, cheapest first (ties by `id`). It skips
+  the period, as `{id, name, type, status, hourly_cost, score, reason}`, best first. `score` (0–100) adds
+  low use over the last 30 days (40), low hourly cost (30) and short distance to the booking's site (30, half
+  when unknown); `reason` explains it in words. Ties go to the cheaper, then the lower `id`. It skips
   defective, in service or retired equipment and anything booked or in maintenance then. It may be empty.
-- `GET /reservations/alternatives?equipment_id=&start=&end=` returns the same list on demand. All three
-  are required and the dates are inclusive (`422` when `end` is before `start`, `404` for unknown equipment).
+- `GET /reservations/alternatives?equipment_id=&start=&end=[&site_id=]` returns the same list on demand. The
+  first three are required and the dates are inclusive (`422` when `end` is before `start`, `404` for unknown
+  equipment). Without a known site with coordinates, distance does not change the order.
+- `GET /recommendations/maintenance` predicts each non-retired machine's next service, soonest first:
+  `{equipment_id, equipment_name, avg_daily_hours, predicted_by_days, predicted_by_hours,
+  predicted_service_date, basis}`. Hours are averaged over the last 30 days; `basis` is `days` or `hours`. A machine
+  already overdue is predicted for today, never a past date. The dates and `basis` are `null` when they cannot
+  be predicted.
 - Authentication: `POST /auth/login` takes `{email, password}` and returns `{access_token, token_type}`.
   Send the token as `Authorization: Bearer <access_token>`; `GET /auth/me` returns the current user.
   All `/api/v1` endpoints except login require a valid token. Missing, invalid, expired or inactive
@@ -27,6 +35,8 @@
   | Create, edit or delete equipment and sites | Yes | No | No | No |
   | Create, edit or delete depots | Yes | No | No | No |
   | Request or cancel reservations | Yes | Yes | No | No |
+  | Request transfers | Yes | Yes | No | No |
+  | Approve, reject, complete or cancel transfers | Yes | No | No | No |
   | Approve or reject reservations | Yes | No | No | No |
   | Create or update interventions and add parts | Yes | No | Yes | No |
   | Log usage and submit checklists | Yes | No | No | Yes |
@@ -64,12 +74,28 @@
   `{id, name, kind, site_id, address, lat, lng}`; `site_id` is set only for site locations, and `lat`/`lng`
   are decimal degrees (`null` until known). `POST`, `PATCH` and `DELETE /locations` manage depots only
   (`name`, `address`, `lat`, `lng`; `lat` and `lng` go together). A site location returns `409` there: it is
-  created with its site and follows the site's name and address. Deleting a depot that still holds machines
-  is a `409`.
+  created with its site and follows the site's name and address. Deleting a depot that still holds machines,
+  or one with transfer history, is a `409`.
 - GPS positions (simulated telematics): `POST /equipment/{id}/positions` records `{lat, lng}` for a machine
   (any authenticated role). `GET /logistics/positions/latest` returns one row per machine with its latest
   recorded position, plus equipment status and current location.
-- Equipment with reservations, defects or service history cannot be deleted (409), preserving the
+- Transfers move a machine between locations: `GET /transfers?status=&equipment_id=` (newest transfer date
+  first), `GET /transfers/{id}`, `POST /transfers` (`equipment_id`, `to_location_id`, `transfer_date`,
+  optional `note`) and `POST /transfers/{id}/approve|reject|complete|cancel`. Each is `{id, equipment: {id,
+  name, type}, from_location, to_location, transfer_date, status, requested_by: {id, full_name, role} | null,
+  requested_by_role, note, created_at, completed_at}` with locations as `{id, name, kind}`.
+  - `from_location` is where the machine is when the transfer is requested. The status goes `requested` →
+    `approved` → `completed`; `rejected` and `cancelled` end it. Only requested transfers can be approved or
+    rejected, only approved ones completed, and requested or approved ones cancelled (`409` otherwise).
+  - A request or an approval is a `409` when the destination site is archived, the machine is defective or
+    retired, or it has an approved booking at another site on the transfer date (a booking at the
+    destination site is fine). A request is also a `409` when the machine is already at the destination,
+    has no location yet, or already has a requested or approved transfer; an approval when the machine
+    moved since the request or its date has passed. A new request with a `transfer_date` before today is
+    a `422`.
+  - Completing ("Arrived") moves the machine to `to_location` and sets `completed_at`; nothing moves
+    automatically. The fleet manager is notified of a new request, and the requester's role of the decision.
+- Equipment with reservations, transfers, defects or service history cannot be deleted (409), preserving the
   history. Retire it with `PATCH {"status": "retired"}` instead.
 - `POST` and `PATCH /equipment` only accept the status `available` or `retired` (`422` otherwise).
   `defective` and `in_service` are set by the maintenance logic, and `reserved` is derived from approved
@@ -79,9 +105,12 @@
 - `GET /reservations/calendar?from=&to=&site_id=&equipment_id=` feeds the central calendar. `from` and
   `to` are required, inclusive ISO dates, at most 93 days apart (`422` otherwise, also when `to` is
   before `from`). It returns events `{type, id, equipment: {id, name, type}, site: {id, name} | null,
-  start, end, status}`, ordered by `start`. `type` is `reservation` (pending and approved only) or
-  `maintenance` (planned, in progress or done); `id` is the reservation or intervention id. Maintenance
-  has no site and `end` is `null` while in progress. Filtering by `site_id` returns reservations only.
+  start, end, status}`, ordered by `start`. `type` is `reservation` (pending and approved only),
+  `maintenance` (planned, in progress or done) or `transfer` (approved only, on its day: `start` = `end`);
+  `id` is the reservation, intervention or transfer id. Maintenance has no site and `end` is `null` while in
+  progress. A transfer's `site` is its destination site, or the site it leaves when going to a depot
+  (`null` between depots). Filtering by `site_id` returns that site's reservations and the transfers
+  arriving at or leaving it, without maintenance.
 - Defects live under `/maintenance/defects`: `POST` reports one (`equipment_id`, `description`,
   `severity` of `low`, `medium` or `critical`) and `GET` lists them, with `?equipment_id=` and
   `?open=true|false` (open or resolved only). `POST /maintenance/defects/{id}/resolve` marks a defect
@@ -95,8 +124,9 @@
   /sites/{id}` accepts `archived` (`false` restores it). `GET /sites` hides archived sites by default;
   pass `?include_archived=true` to include them. Archiving keeps the site's location, reservation
   history and cost reporting. A site is archived only once its work is over: a `409` while machines are
-  located there (move them first) or while it has pending or approved reservations ending today or
-  later. An archived site accepts no new reservations (`409`).
+  located there (move them first), while it has pending or approved reservations ending today or
+  later, or while a requested or approved transfer goes to or from it. An archived site accepts no new
+  reservations or transfers (`409`).
 - Approved reservations can be cancelled only before their start date (`409` from the start date on),
   so past bookings stay in the history and costs. Pending ones can always be cancelled.
 - Sites accept optional `lat` and `lng` on create and update (together, `422` otherwise) and return

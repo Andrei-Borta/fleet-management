@@ -195,9 +195,11 @@ export class CalendarPage {
 
   protected eventClass(event: CalendarEvent, day: string): string {
     const tone =
-      event.type === 'maintenance'
-        ? event.status === 'done' ? 'done' : 'service'
-        : event.status === 'pending' ? 'pending' : 'reserved';
+      event.type === 'transfer'
+        ? 'transfer'
+        : event.type === 'maintenance'
+          ? event.status === 'done' ? 'done' : 'service'
+          : event.status === 'pending' ? 'pending' : 'reserved';
     return ['event', tone, this.isFirst(event, day) ? 'first' : '', this.isLast(event, day) ? 'last' : '']
       .filter(Boolean)
       .join(' ');
@@ -205,6 +207,7 @@ export class CalendarPage {
 
   protected icon(event: CalendarEvent): string {
     if (event.type === 'maintenance') return 'build';
+    if (event.type === 'transfer') return 'local_shipping';
     return event.status === 'pending' ? 'schedule' : 'event';
   }
 
@@ -213,6 +216,7 @@ export class CalendarPage {
       if (event.status === 'in_progress') return 'Service · in progress';
       return event.status === 'done' ? 'Service done' : 'Service';
     }
+    if (event.type === 'transfer') return event.site ? `Transfer · ${event.site.name}` : 'Transfer';
     const site = event.site?.name ?? 'Reservation';
     return event.status === 'pending' ? `${site} · pending` : site;
   }

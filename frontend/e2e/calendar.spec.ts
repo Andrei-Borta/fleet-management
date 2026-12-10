@@ -130,3 +130,33 @@ test('event details support keyboard access and return focus', async ({ page }) 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(event).toBeFocused();
 });
+
+test('approved transfers are labelled as transfers', async ({ page }) => {
+  const transfer = {
+    type: 'transfer',
+    equipment: { id: 1, name: 'Excavator', type: 'Excavator' },
+    start: '2026-11-12',
+    end: '2026-11-12',
+    status: 'approved',
+  };
+  await page.route('**/reservations/calendar?**', (route) =>
+    route.fulfill({
+      json: [
+        { ...transfer, id: 7, site: { id: 1, name: 'Bridge' } },
+        { ...transfer, id: 8, equipment: { id: 2, name: 'Crane', type: 'Crane' }, site: null },
+      ],
+    }),
+  );
+  await page.goto('/calendar');
+
+  const toSite = page.getByRole('button', { name: 'transfer 7 for Excavator on 2026-11-12' });
+  await expect(toSite).toContainText('Transfer');
+  await toSite.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Transfer #7' })).toBeVisible();
+  await expect(dialog.getByText('Bridge', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.getByRole('button', { name: 'transfer 8 for Crane on 2026-11-12' }).click();
+  await expect(dialog.getByText('Between depots')).toBeVisible();
+});
