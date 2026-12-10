@@ -12,8 +12,8 @@ import { DueEquipment } from '../maintenance/maintenance.models';
 import { MaintenanceService } from '../maintenance/maintenance.service';
 import { serviceDueRemaining } from '../maintenance/service-due';
 
-/** Rows shown on the dashboard; the maintenance page lists the rest. */
-const MAX_ROWS = 5;
+/** Rows shown on the dashboard: as many as fit beside the fleet status card. The maintenance page lists the rest. */
+const MAX_ROWS = 7;
 
 /** Machines overdue or due for service soon (`GET /maintenance/due`, 7 days / 50 h). */
 @Component({

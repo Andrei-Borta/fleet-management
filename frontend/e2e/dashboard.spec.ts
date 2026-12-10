@@ -87,14 +87,14 @@ test('service due shows at most five machines and retries after an error', async
     calls += 1;
     if (calls === 1) return route.fulfill({ status: 500, json: { detail: 'Boom' } });
     return route.fulfill({
-      json: Array.from({ length: 7 }, (_, i) => due(i + 1, `Machine ${i + 1}`, false, i, null)),
+      json: Array.from({ length: 9 }, (_, i) => due(i + 1, `Machine ${i + 1}`, false, i, null)),
     });
   });
   await page.goto('/dashboard');
   const widget = page.getByRole('region', { name: 'Service due' });
   await expect(widget).toContainText('Service due could not be loaded.');
   await widget.getByRole('button', { name: 'Retry' }).click();
-  await expect(widget.getByTestId('dashboard-service-due-item')).toHaveCount(5);
+  await expect(widget.getByTestId('dashboard-service-due-item')).toHaveCount(7);
   await expect(widget).toContainText('and 2 more');
 });
 
