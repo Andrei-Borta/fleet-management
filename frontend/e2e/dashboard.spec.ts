@@ -354,17 +354,17 @@ test('pages through utilization without dropping equipment', async ({ page }) =>
   const list = page.getByRole('list', { name: 'Equipment utilization' });
   await expect(list.getByRole('listitem')).toHaveCount(6);
   await expect(list.getByRole('listitem').first()).toContainText('99.99%');
-  const next = page.getByRole('button', { name: 'Next' });
+  const next = page.getByRole('button', { name: 'Next', exact: true });
   const nextText = await next.locator('.pagination-label').boundingBox();
   const nextIcon = await next.locator('.material-symbols-rounded').boundingBox();
   expect(nextText).not.toBeNull();
   expect(nextIcon).not.toBeNull();
   expect(Math.abs(nextText!.y + nextText!.height / 2 - (nextIcon!.y + nextIcon!.height / 2))).toBeLessThan(2);
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(list.getByRole('listitem').first()).toContainText('Machine 7');
   await expect(list.getByRole('listitem').first()).toContainText('99.99%');
-  await page.getByRole('button', { name: 'Previous' }).click();
+  await page.getByRole('button', { name: 'Previous', exact: true }).click();
   await expect(list.getByText('Machine 1', { exact: true })).toHaveCount(1);
 });
 

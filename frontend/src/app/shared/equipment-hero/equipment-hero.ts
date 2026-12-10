@@ -88,6 +88,29 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
     .stats > * {
       flex: 1;
     }
+    /* Carousel use: the machine slides in while the stats beside it stay put. */
+    :host(.slide) .photo,
+    :host(.slide) .facts {
+      animation: hero-slide-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    :host(.slide.back) .photo,
+    :host(.slide.back) .facts {
+      animation-name: hero-slide-in-back;
+    }
+    @keyframes hero-slide-in {
+      from { opacity: 0; transform: translateX(32px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes hero-slide-in-back {
+      from { opacity: 0; transform: translateX(-32px); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host(.slide) .photo,
+      :host(.slide) .facts {
+        animation: none;
+      }
+    }
     @media (max-width: 1320px) {
       :host {
         grid-template-columns: minmax(200px, 1fr) 1.3fr;

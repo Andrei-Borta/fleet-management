@@ -30,7 +30,7 @@ import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
 import { ServiceDueWidget } from './service-due.widget';
-import { pickSpotlight, Spotlight } from './spotlight';
+import { pickSpotlights, Spotlight } from './spotlight';
 
 /** Status → token family (`--status-<tone>-*`). */
 const STATUS_TONE: Record<EquipmentStatus, string> = {
@@ -51,6 +51,8 @@ const STATUS_NAME: Record<EquipmentStatus, string> = {
 const MAX_TYPE_ROWS = 6;
 
 const LOAD_ANIMATION_MS = 600;
+/** How long each top priority stays in the hero before the next one slides in. */
+const CAROUSEL_INTERVAL_MS = 7000;
 
 @Component({
   selector: 'app-dashboard-page',
@@ -96,8 +98,24 @@ const LOAD_ANIMATION_MS = 600;
           </div>
         </ng-template>
         @if (spotlight(); as spot) {
+          <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Top priorities"
+            (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
+            (focusin)="paused.set(true)" (focusout)="paused.set(false)">
+          @if (spotlights().length > 1) {
+            <div class="carousel-controls">
+              <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (click)="step(-1)">
+                <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+              </button>
+              <span class="carousel-count num" aria-live="polite">{{ spotIndex() + 1 }} / {{ spotlights().length }}</span>
+              <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (click)="step(1)">
+                <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          }
+          @for (current of [spot]; track current.equipment.id) {
           <app-equipment-hero
-            class="hero"
+            class="hero slide"
+            [class.back]="slideBack()"
             data-testid="dashboard-spotlight"
             [type]="spot.equipment.type"
             [name]="spot.equipment.name"
@@ -136,6 +154,8 @@ const LOAD_ANIMATION_MS = 600;
             }
             <div heroStats><ng-container [ngTemplateOutlet]="kpiTiles" /></div>
           </app-equipment-hero>
+          }
+          </div>
         } @else {
           <div class="hero-fallback"><ng-container [ngTemplateOutlet]="kpiTiles" /></div>
         }
@@ -239,6 +259,11 @@ const LOAD_ANIMATION_MS = 600;
   styles: `
     :host > section { display: block; margin-bottom: var(--space-3); }
     .hero-fallback { display: block; margin-bottom: var(--space-3); }
+    .hero-carousel { position: relative; display: block; overflow: hidden; border-radius: var(--radius-md); }
+    .carousel-controls { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; display: flex; align-items: center; gap: 6px; }
+    .carousel-arrow { --mat-button-outlined-container-height: 30px; --mat-button-outlined-horizontal-padding: 4px; min-width: 30px; background: var(--color-surface); }
+    .carousel-arrow .material-symbols-rounded { font-size: 18px; }
+    .carousel-count { min-width: 36px; text-align: center; font-size: var(--text-caption); color: var(--color-text-muted); }
     .hero-fallback .stat-grid { grid-template-columns: repeat(4, 1fr); }
     .priority { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-caption); font-weight: 500; color: var(--status-defective-fg); }
     .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--status-defective-dot); box-shadow: 0 0 0 3px var(--status-defective-bg); }
@@ -402,7 +427,12 @@ export class DashboardPage {
   private readonly maintenanceApi = inject(MaintenanceService);
   /** All machines, for the hero and the per-type rows. Empty if the list can't be loaded. */
   protected readonly machines = signal<Equipment[]>([]);
-  protected readonly spotlight = signal<Spotlight | null>(null);
+  /** Top priorities shown one at a time in the hero carousel. */
+  protected readonly spotlights = signal<Spotlight[]>([]);
+  protected readonly spotIndex = signal(0);
+  protected readonly spotlight = computed(() => this.spotlights()[this.spotIndex()] ?? null);
+  protected readonly paused = signal(false);
+  protected readonly slideBack = signal(false);
   protected readonly readyPercent = computed(() => {
     const total = this.fleet()?.total_equipment ?? 0;
     return total ? Math.round((this.statusCount('available') / total) * 100) : 0;
@@ -433,6 +463,7 @@ export class DashboardPage {
 
   constructor() {
     this.loadSpotlight();
+    this.startCarousel();
     const media = this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion.set(media?.matches ?? true);
     const onMotionChange = (event: MediaQueryListEvent) => {
@@ -528,8 +559,24 @@ export class DashboardPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ equipment, defects }) => {
         this.machines.set(equipment);
-        this.spotlight.set(pickSpotlight(equipment, defects));
+        this.spotlights.set(pickSpotlights(equipment, defects));
+        this.spotIndex.set(0);
       });
+  }
+
+  /** Move the hero carousel by one machine, wrapping around. */
+  protected step(direction: 1 | -1): void {
+    const count = this.spotlights().length;
+    if (count < 2) return;
+    this.slideBack.set(direction < 0);
+    this.spotIndex.update((index) => (index + direction + count) % count);
+  }
+
+  private startCarousel(): void {
+    const timer = setInterval(() => {
+      if (!this.paused() && this.document.visibilityState !== 'hidden') this.step(1);
+    }, CAROUSEL_INTERVAL_MS);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   protected statusCount(status: EquipmentStatus): number {
