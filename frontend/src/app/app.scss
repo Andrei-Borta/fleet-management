@@ -558,6 +558,11 @@ nav {
     border-width: 0 0 1px;
     padding-left: var(--space-2);
 
+    // Full-bleed on phones: the mask must not reach past the screen edges.
+    &::before {
+      inset: 0 0 -1px;
+    }
+
     &::after {
       inset: 0 0 -1px;
       border-width: 0 0 1px;

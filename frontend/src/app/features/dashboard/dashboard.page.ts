@@ -265,8 +265,8 @@ const LOAD_ANIMATION_MS = 600;
     .type-row { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: var(--space-3); }
     .type-name { font-size: 13px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .type-count { text-align: right; font-size: var(--text-caption); color: var(--color-text-muted); }
-    .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 4px; }
-    .cell { height: 22px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); transition: box-shadow var(--transition); }
+    .cells { display: grid; grid-template-columns: repeat(auto-fill, 16px); gap: 3px; }
+    .cell { height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); transition: box-shadow var(--transition); }
     .cell:hover, .cell:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--cell); }
     .cell.tone-available { --cell: var(--status-available-dot); background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); }
     .cell.tone-reserved { --cell: var(--status-reserved-dot); }
@@ -279,6 +279,7 @@ const LOAD_ANIMATION_MS = 600;
     .status-list li.zero { opacity: 0.5; }
     .period-toggle { --mat-button-toggle-height: 30px; }
     .utilization-card { position: relative; }
+    .utilization-card .card-header { flex-wrap: wrap; row-gap: var(--space-2); }
     .chart-progress { position: absolute; top: 0; left: 0; right: 0; }
     .utilization-chart { height: 232px; } /* six bars of about 32px plus the axis */
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
