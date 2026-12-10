@@ -251,21 +251,13 @@ mat-progress-bar,
     gap: 0;
   }
 
+  // Phones keep OK / Not OK on the item's line, with larger touch targets.
   .check-item {
-    padding-right: var(--space-4);
-  }
-
-  .check-item legend {
-    float: none;
-  }
-
-  .answers {
-    position: static;
-    margin-top: var(--space-2);
-    transform: none;
+    padding-right: 136px;
   }
 
   .answers label {
-    min-height: var(--target-min);
+    min-height: 36px;
+    padding: 0 10px;
   }
 }

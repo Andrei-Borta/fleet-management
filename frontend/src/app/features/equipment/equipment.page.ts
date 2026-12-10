@@ -1,4 +1,4 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +25,7 @@ import { EquipmentService } from './equipment.service';
   imports: [
     EquipmentImage,
     CurrencyPipe,
+    TitleCasePipe,
     DecimalPipe,
     FormsModule,
     MatButtonModule,

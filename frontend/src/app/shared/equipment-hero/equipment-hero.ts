@@ -127,6 +127,9 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
       .photo {
         padding: var(--space-3) var(--space-5) 0;
       }
+      .photo app-equipment-image {
+        max-width: 260px;
+      }
       .facts {
         padding: 0 var(--space-4) var(--space-3);
         gap: var(--space-4);

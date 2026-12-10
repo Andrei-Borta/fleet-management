@@ -26,17 +26,18 @@
             @if (user.id === currentUserId()) {
               <span class="text-caption self-label">You</span>
             }
+            <span class="row-sub phone-only">{{ roleLabel(user.role) }}</span>
           </td>
         </ng-container>
 
         <ng-container matColumnDef="email">
-          <th mat-header-cell *matHeaderCellDef class="text-caption">Email</th>
-          <td mat-cell *matCellDef="let user">{{ user.email }}</td>
+          <th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Email</th>
+          <td mat-cell *matCellDef="let user" class="hide-phone">{{ user.email }}</td>
         </ng-container>
 
         <ng-container matColumnDef="role">
-          <th mat-header-cell *matHeaderCellDef class="text-caption">Role</th>
-          <td mat-cell *matCellDef="let user">{{ roleLabel(user.role) }}</td>
+          <th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Role</th>
+          <td mat-cell *matCellDef="let user" class="hide-phone">{{ roleLabel(user.role) }}</td>
         </ng-container>
 
         <ng-container matColumnDef="status">

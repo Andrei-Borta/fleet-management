@@ -66,19 +66,20 @@
               <span class="machine-text">
                 <span class="machine-name">{{ equipmentName(r.equipment_id) }}</span>
                 @if (equipmentOf(r.equipment_id)?.serial_no; as serial) {
-                  <span class="mono serial">{{ serial }}</span>
+                  <span class="mono serial hide-phone">{{ serial }}</span>
                 }
+                <span class="row-sub phone-only">{{ siteName(r.site_id) }} · {{ dateRange(r.start_date, r.end_date) }}</span>
               </span>
             </span>
           </td></ng-container
         >
         <ng-container matColumnDef="site"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption">Site</th>
-          <td mat-cell *matCellDef="let r">{{ siteName(r.site_id) }}</td></ng-container
+          ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Site</th>
+          <td mat-cell *matCellDef="let r" class="hide-phone">{{ siteName(r.site_id) }}</td></ng-container
         >
         <ng-container matColumnDef="dates"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption">Dates</th>
-          <td mat-cell *matCellDef="let r">
+          ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Dates</th>
+          <td mat-cell *matCellDef="let r" class="hide-phone">
             {{ dateRange(r.start_date, r.end_date) }}
             @if (r.note) {
               <p class="text-caption">{{ r.note }}</p>
@@ -86,8 +87,8 @@
           </td></ng-container
         >
         <ng-container matColumnDef="status"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption">Status</th>
-          <td mat-cell *matCellDef="let r"><app-status-badge [status]="r.status" /></td
+          ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Status</th>
+          <td mat-cell *matCellDef="let r" class="hide-phone"><app-status-badge [status]="r.status" /></td
         ></ng-container>
         <ng-container matColumnDef="actions"
           ><th mat-header-cell *matHeaderCellDef class="text-caption actions-head">Actions</th>
@@ -103,7 +104,7 @@
                   [attr.aria-label]="'Reject reservation ' + r.id"
                   matTooltip="Reject reservation"
                 >
-                  Reject
+                  <span class="material-symbols-rounded phone-icon" matButtonIcon aria-hidden="true">close</span><span class="action-label">Reject</span>
                 </button>
                 <button
                   mat-flat-button
@@ -114,7 +115,7 @@
                   [attr.aria-label]="'Approve reservation ' + r.id"
                   matTooltip="Approve reservation"
                 >
-                  <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">check</span>Approve
+                  <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">check</span><span class="action-label">Approve</span>
                 </button>
               }
               @if (canCancel(r)) {
@@ -127,7 +128,7 @@
                   [attr.aria-label]="'Cancel reservation ' + r.id"
                   matTooltip="Cancel reservation"
                 >
-                  Cancel
+                  <span class="material-symbols-rounded phone-icon" matButtonIcon aria-hidden="true">close</span><span class="action-label">Cancel</span>
                 </button>
               }
             </span>

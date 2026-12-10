@@ -334,7 +334,25 @@ tr.mat-mdc-row {
   }
 
   .machine-head {
-    width: 150px;
+    width: 116px;
+    padding: 0 var(--space-2);
+  }
+
+  .machine-head app-equipment-image {
+    display: none;
+  }
+
+  .period-nav {
+    flex-wrap: wrap;
+
+    h2 {
+      flex-basis: 100%;
+      margin: 4px 0 0;
+    }
+  }
+
+  table {
+    min-width: calc(116px + 7 * 64px);
   }
 
   .legend .hint {

@@ -399,7 +399,18 @@ export class DashboardPage {
       layout: { padding: { right: Math.ceil(widestLabel) + gap + 4 } },
       scales: {
         x: { min: 0, max: 100, ticks: { color: text, callback: (value) => `${value}%` }, grid: { color: grid } },
-        y: { ticks: { color: text }, grid: { display: false } },
+        y: {
+          grid: { display: false },
+          ticks: {
+            color: text,
+            // Phones: shorten long names so the axis doesn't push them off the canvas.
+            callback(value) {
+              const label = this.getLabelForValue(Number(value));
+              const max = this.chart.width < 420 ? 14 : 32;
+              return label.length > max ? `${label.slice(0, max - 1)}…` : label;
+            },
+          },
+        },
       },
     };
   });

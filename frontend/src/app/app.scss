@@ -591,6 +591,27 @@ nav {
   display: block;
 }
 
+// Top bar account button (narrow screens): neutral text with the initials circle.
+.user-button {
+  --mat-button-text-label-text-color: var(--color-text);
+  --mat-button-text-horizontal-padding: 6px;
+
+  &::before {
+    content: attr(data-initials);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-right: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface-alt);
+    color: var(--color-text-2);
+    font: 500 11px var(--font-mono);
+  }
+}
+
 // Long names truncate; on phones only the name shows.
 [data-testid='user-menu'] {
   min-width: 0;

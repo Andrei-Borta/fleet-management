@@ -44,3 +44,10 @@ th.mat-column-engine_hours,
 th.mat-column-hourly_cost {
   justify-items: end;
 }
+
+// Phones hide the secondary columns, so the table can fit the screen.
+@media (max-width: 599px) {
+  table {
+    min-width: 0;
+  }
+}

@@ -614,6 +614,26 @@ a {
   font-size: 12.5px;
 }
 
+// Phones: tables drop secondary columns (.hide-phone) and show their facts under the name (.phone-only).
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .mat-mdc-table .hide-phone {
+    display: none;
+  }
+
+  .phone-only {
+    display: block;
+  }
+
+  .mat-mdc-table .row-sub,
+  .mat-mdc-table .machine-name {
+    white-space: normal;
+  }
+}
+
 // Machine cell: thumbnail, name and serial.
 .machine-cell {
   display: flex;

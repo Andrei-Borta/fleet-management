@@ -190,7 +190,7 @@
       }
     </div>
     @if (!wide()) {
-      <button mat-button class="user-button" [matMenuTriggerFor]="userMenu" data-testid="user-menu">
+      <button mat-button class="user-button" [matMenuTriggerFor]="userMenu" data-testid="user-menu" [attr.data-initials]="initials()">
         <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
         <span class="user-role text-caption">&nbsp;&middot; {{ roleLabel() }}</span>
       </button>

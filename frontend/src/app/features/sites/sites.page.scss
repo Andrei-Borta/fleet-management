@@ -106,3 +106,14 @@ tr.mat-mdc-row {
   text-align: right;
   white-space: nowrap;
 }
+
+// Phones hide the secondary columns, so the table can fit the screen.
+@media (max-width: 599px) {
+  table {
+    min-width: 0;
+  }
+
+  .used {
+    min-width: 96px;
+  }
+}
