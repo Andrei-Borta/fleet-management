@@ -1,9 +1,11 @@
+import { PortalModule } from '@angular/cdk/portal';
 import { DatePipe } from '@angular/common';
 import {
   Component,
   ElementRef,
   Injector,
   afterNextRender,
+  effect,
   inject,
   signal,
   viewChild,
@@ -15,11 +17,20 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { ROLES, RoleService } from './core/role.service';
 import { ThemeService } from './core/theme.service';
+import { PageHeaderHost } from './shared/page-header/page-header-host';
 import { NotificationsFeedService } from './features/notifications/notifications.service';
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule],
+  imports: [
+    DatePipe,
+    PortalModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatButtonModule,
+    MatMenuModule,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -33,6 +44,7 @@ export class App {
   protected readonly roleService = inject(RoleService);
   protected readonly theme = inject(ThemeService);
   protected readonly notificationFeed = inject(NotificationsFeedService);
+  protected readonly pageHeader = inject(PageHeaderHost);
   protected readonly roles = ROLES;
   protected readonly navOpen = signal(false);
   protected readonly notificationOpen = signal(false);
@@ -40,6 +52,11 @@ export class App {
   private readonly sidenav = viewChild.required<ElementRef<HTMLElement>>('sidenav');
   private readonly menuButton = viewChild.required('menuButton', { read: ElementRef });
   private readonly notificationMenu = viewChild<ElementRef<HTMLElement>>('notificationMenu');
+
+  constructor() {
+    // The top bar hosts the page header only while the signed-in shell is shown.
+    effect(() => this.pageHeader.active.set(!!this.auth.currentUser()));
+  }
 
   protected roleLabel(): string {
     return this.roles.find((role) => role.value === this.auth.currentUser()?.role)?.label ?? '';

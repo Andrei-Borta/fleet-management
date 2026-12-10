@@ -1,11 +1,14 @@
 @if (auth.currentUser()) {
 <aside id="app-sidenav" class="sidenav" #sidenav [class.open]="navOpen()" data-testid="sidenav">
-  <div class="brand">
+  <div class="island brand">
     <span class="logo material-symbols-rounded" aria-hidden="true">front_loader</span>
     <span>Fleet Manager</span>
   </div>
-  <nav>
-    @for (item of roleService.nav(); track item.path) {
+  <nav class="island">
+    @for (item of roleService.nav(); track item.path; let index = $index) {
+      @if (item.group && item.group !== roleService.nav()[index - 1]?.group) {
+        <span class="nav-group text-label" aria-hidden="true">{{ item.group }}</span>
+      }
       <a [routerLink]="item.path" routerLinkActive="active" (click)="closeNav()">
         <span class="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</span>
         {{ item.label }}
@@ -25,7 +28,7 @@
 }
 
 <div class="main">
-  <header class="topbar">
+  <header class="topbar island">
     <button
       #menuButton
       mat-icon-button
@@ -38,7 +41,10 @@
     >
       <span class="material-symbols-rounded">menu</span>
     </button>
-    <span class="spacer"></span>
+    <div class="topbar-page">
+      <ng-template [cdkPortalOutlet]="pageHeader.portal()" />
+    </div>
+    <span class="topbar-divider" aria-hidden="true"></span>
     <div class="notification-menu" #notificationMenu>
       <button
         mat-icon-button
@@ -117,7 +123,7 @@
         </section>
       }
     </div>
-    <button mat-button [matMenuTriggerFor]="userMenu" data-testid="user-menu">
+    <button mat-button class="user-button" [matMenuTriggerFor]="userMenu" data-testid="user-menu">
       <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
       <span class="user-role text-caption">&nbsp;&middot; {{ roleLabel() }}</span>
     </button>
@@ -135,7 +141,7 @@
       }}</span>
     </button>
   </header>
-  <main class="content">
+  <main class="content island">
     <router-outlet />
   </main>
 </div>
