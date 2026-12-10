@@ -83,6 +83,9 @@ def test_create_conflict_returns_409_with_conflicts_and_alternatives(api, db):
                 "type": type_,
                 "status": "available",
                 "hourly_cost": 40.0,
+                "score": 85,
+                "reason": "Free for the whole period, 0% used in the last 30 days, lowest cost, "
+                "distance unknown",
             }
         ],
     }
@@ -239,6 +242,8 @@ def test_alternatives_lists_free_equipment_of_the_same_type_cheapest_first(api, 
         "type": type_,
         "status": "available",
         "hourly_cost": 30.0,
+        "score": 85,
+        "reason": "Free for the whole period, 0% used in the last 30 days, lowest cost",
     }
 
 

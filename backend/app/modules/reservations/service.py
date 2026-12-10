@@ -15,6 +15,7 @@ from app.modules.logistics.models import Location, Transfer, TransferStatus
 from app.modules.maintenance.models import InterventionStatus, ServiceIntervention
 from app.modules.maintenance.rules import is_service_due
 from app.modules.notifications.service import notify
+from app.modules.recommendations.service import rank_alternatives
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.reservations.schemas import (
     AlternativeRead,
@@ -176,7 +177,9 @@ def find_alternatives(db: Session, equipment_id: int, start: date, end: date) ->
     ]
 
 
-def ensure_reservable(db: Session, equipment_id: int, start: date, end: date) -> None:
+def ensure_reservable(
+    db: Session, equipment_id: int, start: date, end: date, site_id: int | None = None
+) -> None:
     """Raise unless the equipment can be booked for the period.
 
     Locks the equipment row until the transaction ends, so two simultaneous requests for
@@ -189,28 +192,39 @@ def ensure_reservable(db: Session, equipment_id: int, start: date, end: date) ->
         raise ReservationConflictError(
             f"Equipment is {equipment.status.value} and cannot be reserved",
             [],
-            _alternatives_for(db, equipment_id, start, end),
+            ranked_alternatives(db, equipment_id, start, end, site_id),
         )
     if is_service_due(equipment, start):
         raise ReservationConflictError(
             f"Equipment '{equipment.name}' is overdue for service and cannot be reserved",
             [],
-            _alternatives_for(db, equipment_id, start, end),
+            ranked_alternatives(db, equipment_id, start, end, site_id),
         )
     conflicts = find_conflicts(db, equipment_id, start, end)
     if conflicts:
         raise ReservationConflictError(
             "Equipment is already booked or in maintenance for this period",
             conflicts,
-            _alternatives_for(db, equipment_id, start, end),
+            ranked_alternatives(db, equipment_id, start, end, site_id),
         )
 
 
-def _alternatives_for(
-    db: Session, equipment_id: int, start: date, end: date
+def ranked_alternatives(
+    db: Session, equipment_id: int, start: date, end: date, site_id: int | None = None
 ) -> list[AlternativeRead]:
+    """Free equipment of the same type, best first, each with a score and the reason for it."""
+    candidates = find_alternatives(db, equipment_id, start, end)
     return [
-        AlternativeRead.model_validate(e) for e in find_alternatives(db, equipment_id, start, end)
+        AlternativeRead(
+            id=e.id,
+            name=e.name,
+            type=e.type,
+            status=e.status,
+            hourly_cost=e.hourly_cost,
+            score=score,
+            reason=reason,
+        )
+        for e, score, reason in rank_alternatives(db, candidates, site_id, date.today())
     ]
 
 
@@ -386,7 +400,7 @@ def create_reservation(db: Session, data: ReservationCreate, role: Role) -> Rese
         raise ConflictError("Site is archived")
     if _outside_site_dates(site, data.start_date, data.end_date):
         raise InvalidDataError("Reservation dates must be within the site dates")
-    ensure_reservable(db, data.equipment_id, data.start_date, data.end_date)
+    ensure_reservable(db, data.equipment_id, data.start_date, data.end_date, data.site_id)
     reservation = Reservation(**data.model_dump(), requested_by_role=role.value)
     db.add(reservation)
     db.commit()
@@ -437,7 +451,13 @@ def approve_reservation(db: Session, reservation_id: int) -> Reservation:
     site = db.get(Site, reservation.site_id, with_for_update=True)
     if _outside_site_dates(site, reservation.start_date, reservation.end_date):
         raise ConflictError("Reservation dates are no longer within the site dates")
-    ensure_reservable(db, reservation.equipment_id, reservation.start_date, reservation.end_date)
+    ensure_reservable(
+        db,
+        reservation.equipment_id,
+        reservation.start_date,
+        reservation.end_date,
+        reservation.site_id,
+    )
     return _set_status(db, reservation, ReservationStatus.APPROVED)
 
 

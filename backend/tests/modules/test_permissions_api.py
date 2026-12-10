@@ -81,6 +81,7 @@ ROUTES = [
     ("POST", "/operations/checklists", {FLEET, OPERATOR}, {}),
     ("GET", "/dashboard/fleet", ALL, {"from": "2099-05-01", "to": "2099-05-02"}),
     ("GET", "/dashboard/costs", ALL, {}),
+    ("GET", "/recommendations/maintenance", ALL, {}),
     ("GET", "/notifications", ALL, {}),
     ("POST", "/notifications/read-all", ALL, {}),
     ("POST", "/notifications/99999999/read", ALL, {}),

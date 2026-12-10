@@ -57,6 +57,8 @@ class AlternativeRead(BaseModel):
     type: str
     status: EquipmentStatus
     hourly_cost: Decimal
+    score: int  # 0–100, see the recommendations module
+    reason: str
 
     @field_serializer("hourly_cost", when_used="json")
     def serialize_hourly_cost(self, value: Decimal) -> float:
