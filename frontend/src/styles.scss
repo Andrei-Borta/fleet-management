@@ -598,6 +598,11 @@ a {
   --mat-form-field-outlined-label-text-populated-size: 12px;
   width: 220px;
   font-size: 13.5px;
+
+  // At this height the resting label overlaps the select; let clicks pass through it.
+  .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mdc-floating-label {
+    pointer-events: none;
+  }
 }
 
 // Small buttons for row actions.
