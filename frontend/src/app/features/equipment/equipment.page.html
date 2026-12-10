@@ -7,11 +7,20 @@
 <section class="filters-bar" aria-label="Equipment filters">
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Search by name</mat-label>
-    <input matInput data-testid="equipment-search" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    <input
+      matInput
+      data-testid="equipment-search"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
   </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Type</mat-label>
-    <mat-select data-testid="equipment-type-filter" [ngModel]="type()" (ngModelChange)="type.set($event)">
+    <mat-select
+      data-testid="equipment-type-filter"
+      [ngModel]="type()"
+      (ngModelChange)="type.set($event)"
+    >
       <mat-option value="">All types</mat-option>
       @for (item of types(); track item) {
         <mat-option [value]="item">{{ item }}</mat-option>
@@ -20,13 +29,31 @@
   </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Status</mat-label>
-    <mat-select data-testid="equipment-status-filter" [ngModel]="status()" (ngModelChange)="status.set($event)">
+    <mat-select
+      data-testid="equipment-status-filter"
+      [ngModel]="status()"
+      (ngModelChange)="status.set($event)"
+    >
       <mat-option value="">All statuses</mat-option>
       <mat-option value="available">Available</mat-option>
       <mat-option value="reserved">Reserved</mat-option>
       <mat-option value="in_service">In service</mat-option>
       <mat-option value="defective">Defective</mat-option>
       <mat-option value="retired">Retired</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Location</mat-label>
+    <mat-select
+      data-testid="equipment-location-filter"
+      [ngModel]="location()"
+      (ngModelChange)="location.set($event)"
+    >
+      <mat-option value="">All locations</mat-option>
+      @for (item of locations(); track item.id) {
+        <mat-option [value]="'' + item.id">{{ item.name }}</mat-option>
+      }
+      <mat-option value="unassigned">Not assigned</mat-option>
     </mat-select>
   </mat-form-field>
 </section>
@@ -89,6 +116,10 @@
             Status
           </th>
           <td mat-cell *matCellDef="let item"><app-status-badge [status]="item.status" /></td>
+        </ng-container>
+        <ng-container matColumnDef="location">
+          <th mat-header-cell *matHeaderCellDef>Location</th>
+          <td mat-cell *matCellDef="let item">{{ item.location?.name ?? 'Not assigned' }}</td>
         </ng-container>
         <ng-container matColumnDef="engine_hours">
           <th

@@ -47,7 +47,14 @@ export class EquipmentPage {
   private readonly sort = viewChild(MatSort);
   private readonly paginator = viewChild(MatPaginator);
 
-  protected readonly columns = ['name', 'type', 'status', 'engine_hours', 'hourly_cost'];
+  protected readonly columns = [
+    'name',
+    'type',
+    'status',
+    'location',
+    'engine_hours',
+    'hourly_cost',
+  ];
   protected readonly table = new MatTableDataSource<Equipment>();
   protected readonly items = signal<Equipment[]>([]);
   protected readonly loading = signal(false);
@@ -55,6 +62,15 @@ export class EquipmentPage {
   protected readonly search = signal('');
   protected readonly type = signal('');
   protected readonly status = signal<EquipmentStatus | ''>('');
+  protected readonly location = signal('');
+  protected readonly locations = computed(() => {
+    const locations = new Map(
+      this.items().flatMap((item) =>
+        item.location ? [[item.location.id, item.location] as const] : [],
+      ),
+    );
+    return [...locations.values()].sort((a, b) => a.name.localeCompare(b.name));
+  });
   protected readonly types = computed(() =>
     [...new Set(this.items().map((item) => item.type))].sort((a, b) => a.localeCompare(b)),
   );
@@ -62,11 +78,13 @@ export class EquipmentPage {
     const search = this.search().trim().toLowerCase();
     const type = this.type();
     const status = this.status();
+    const location = this.location();
     return this.items().filter(
       (item) =>
         item.name.toLowerCase().includes(search) &&
         (!type || item.type === type) &&
-        (!status || item.status === status),
+        (!status || item.status === status) &&
+        (!location || String(item.location?.id ?? 'unassigned') === location),
     );
   });
 
@@ -101,5 +119,6 @@ export class EquipmentPage {
     this.search.set('');
     this.type.set('');
     this.status.set('');
+    this.location.set('');
   }
 }

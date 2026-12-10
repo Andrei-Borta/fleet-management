@@ -23,6 +23,11 @@ const devRoutes: Routes = [
 /** Pages each role may visit, checked by `roleGuard`; dev pages are left out. */
 const featureRoutes: Routes = [
   {
+    path: 'locations',
+    title: 'Locations',
+    loadComponent: () => import('./features/locations/locations.page').then((m) => m.LocationsPage),
+  },
+  {
     path: 'dashboard/costs',
     title: 'Site costs',
     loadComponent: () => import('./features/dashboard/costs.page').then((m) => m.CostsPage),

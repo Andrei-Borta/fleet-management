@@ -1,0 +1,23 @@
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  min-width: 42rem;
+}
+th.mat-mdc-header-cell {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+}
+tr.mat-mdc-row {
+  height: 52px;
+}
+tr.mat-mdc-row:hover {
+  background: var(--color-surface-alt);
+}
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+.form-error {
+  color: var(--color-danger);
+}

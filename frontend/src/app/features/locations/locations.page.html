@@ -1,0 +1,89 @@
+<app-page-header title="Locations" subtitle="Depots and construction site locations">
+  <button mat-flat-button (click)="edit()" [disabled]="busy()" data-testid="add-depot">
+    Add depot
+  </button>
+</app-page-header>
+<section class="card" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading locations" />
+  } @else if (failed()) {
+    <div class="empty-state">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <p>Locations could not be loaded.</p>
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </div>
+  } @else if (!table.data.length) {
+    <div class="empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
+      <p>No locations have been added yet.</p>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="table" aria-label="Locations">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let item">
+            @if (item.kind === 'site' && item.site_id !== null) {
+              <a [routerLink]="['/sites', item.site_id]">{{ item.name }}</a>
+            } @else {
+              {{ item.name }}
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="kind">
+          <th mat-header-cell *matHeaderCellDef>Kind</th>
+          <td mat-cell *matCellDef="let item">{{ item.kind | titlecase }}</td>
+        </ng-container>
+        <ng-container matColumnDef="address">
+          <th mat-header-cell *matHeaderCellDef>Address</th>
+          <td mat-cell *matCellDef="let item">{{ item.address }}</td>
+        </ng-container>
+        <ng-container matColumnDef="coordinates">
+          <th mat-header-cell *matHeaderCellDef>Coordinates</th>
+          <td mat-cell *matCellDef="let item" class="num">
+            @if (item.lat !== null && item.lng !== null) {
+              {{ item.lat | number: '1.0-6' }} / {{ item.lng | number: '1.0-6' }}
+            } @else {
+              Not set
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let item">
+            @if (item.kind === 'depot') {
+              <div class="actions">
+                <button
+                  mat-button
+                  (click)="edit(item)"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Edit depot ' + item.name"
+                >
+                  Edit
+                </button>
+                <button
+                  mat-button
+                  (click)="remove(item)"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Delete depot ' + item.name"
+                >
+                  Delete
+                </button>
+              </div>
+            } @else {
+              <a mat-button [routerLink]="['/sites', item.site_id, 'edit']">Edit site</a>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    @if (table.data.length > 20) {
+      <mat-paginator [pageSize]="20" [hidePageSize]="true" aria-label="Location pages" />
+    }
+  }
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+</section>
