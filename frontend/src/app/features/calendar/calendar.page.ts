@@ -30,6 +30,9 @@ function addDays(date: Date, count: number): Date {
   copy.setUTCDate(copy.getUTCDate() + count);
   return copy;
 }
+/** Sorts after any real date, for events without an end. */
+const OPEN_END = '9999-12-31';
+
 @Component({
   selector: 'app-calendar-page',
   imports: [
@@ -47,6 +50,7 @@ function addDays(date: Date, count: number): Date {
   templateUrl: './calendar.page.html',
   styleUrl: './calendar.page.scss',
 })
+
 export class CalendarPage {
   private readonly api = inject(CalendarService);
   private readonly dialog = inject(MatDialog);
@@ -141,12 +145,31 @@ export class CalendarPage {
     this.anchor.set(new Date());
     this.load();
   }
-  protected onDay(id: number, day: string): CalendarEvent[] {
-    // Sorted by start so overlapping bars keep the same lane on every day.
-    return this.events()
-      .filter((e) => e.equipment.id === id && e.start <= day && (e.end === null || e.end >= day))
-      .sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
+  /**
+   * Each machine's events packed into lanes: an event keeps one lane for its whole span, so a
+   * long bar stays on one line and an overlapping event sits in the lane below it.
+   */
+  protected readonly lanes = computed(() => {
+    const byMachine = new Map<number, CalendarEvent[][]>();
+    const sorted = [...this.events()].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
+    for (const event of sorted) {
+      const lanes = byMachine.get(event.equipment.id) ?? [];
+      const free = lanes.find((lane) => (lane.at(-1)!.end ?? OPEN_END) < event.start);
+      if (free) free.push(event);
+      else lanes.push([event]);
+      byMachine.set(event.equipment.id, lanes);
+    }
+    return byMachine;
+  });
+
+  protected lanesOf(id: number): CalendarEvent[][] {
+    return this.lanes().get(id) ?? [];
   }
+
+  protected inLane(lane: CalendarEvent[], day: string): CalendarEvent | null {
+    return lane.find((e) => e.start <= day && (e.end === null || e.end >= day)) ?? null;
+  }
+
   protected readonly todayIso = localIso(new Date());
 
   protected isWeekend(day: string): boolean {

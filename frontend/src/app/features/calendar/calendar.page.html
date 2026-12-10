@@ -109,7 +109,8 @@
                 [class.today]="day === todayIso"
                 [class.weekend]="isWeekend(day)"
               >
-                @for (event of onDay(e.id, day); track event.type + event.id) {
+                @for (lane of lanesOf(e.id); track $index) {
+                  @if (inLane(lane, day); as event) {
                   <button
                     data-testid="calendar-event"
                     [class]="eventClass(event, day)"
@@ -123,6 +124,9 @@
                       </span>
                     }
                   </button>
+                  } @else {
+                    <span class="lane-gap" aria-hidden="true"></span>
+                  }
                 }
               </td>
             </ng-container>
