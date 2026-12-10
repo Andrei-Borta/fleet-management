@@ -30,6 +30,7 @@ import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
 import { ServiceDueWidget } from './service-due.widget';
+import { OperatingCostsWidget } from './operating-costs.widget';
 import { pickSpotlights, Spotlight } from './spotlight';
 
 /** Status → token family (`--status-<tone>-*`). */
@@ -58,7 +59,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
   selector: 'app-dashboard-page',
   imports: [
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
-    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget,
+    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
   providers: [provideCharts({
@@ -254,6 +255,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
       }
       <app-pending-requests-widget class="span-5" />
     </div>
+    <app-operating-costs-widget class="costs-summary" />
   `,
   styles: `
     :host > section { display: block; margin-bottom: var(--space-3); }
@@ -302,6 +304,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .status-list li { display: inline-flex; align-items: center; gap: var(--space-2); }
     .status-list li.zero { opacity: 0.5; }
     .period-toggle { --mat-button-toggle-height: 30px; }
+    .costs-summary { display: block; margin-top: var(--space-3); }
     .utilization-card { position: relative; }
     .utilization-card .card-header { flex-wrap: wrap; row-gap: var(--space-2); }
     .chart-progress { position: absolute; top: 0; left: 0; right: 0; }

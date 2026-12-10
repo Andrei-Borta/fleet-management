@@ -33,6 +33,7 @@ EXPECTED = {
     "interventions": 3,
     "parts": 4,
     "usage_logs": 21,
+    "equipment_positions": 60,
 }
 
 
@@ -50,6 +51,9 @@ def test_seed_creates_the_demo_dataset_and_is_idempotent(db: Session) -> None:
     assert count(db, ServiceIntervention) == EXPECTED["interventions"]
     assert count(db, InterventionPart) == EXPECTED["parts"]
     assert count(db, UsageLog) == EXPECTED["usage_logs"]
+    from app.modules.logistics.models import EquipmentPosition
+
+    assert count(db, EquipmentPosition) == EXPECTED["equipment_positions"]
 
     # A second run must not duplicate anything.
     assert seed(db) == {}

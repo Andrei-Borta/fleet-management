@@ -44,7 +44,7 @@
           <td mat-cell *matCellDef="let s" class="num">{{ money(s.budget) }}</td></ng-container
         >
         <ng-container matColumnDef="spent"
-          ><th mat-header-cell *matHeaderCellDef class="num text-caption">Committed</th>
+          ><th mat-header-cell *matHeaderCellDef class="num text-caption">Spent</th>
           <td mat-cell *matCellDef="let s" class="num">{{ money(s.spent) }}</td></ng-container
         >
         <ng-container matColumnDef="remaining"
@@ -102,16 +102,20 @@
       <h2>{{ s.site_name }} cost breakdown</h2>
       <dl>
         <div>
-          <dt>Equipment</dt>
-          <dd class="num">{{ money(s.equipment_cost) }}</dd>
+          <dt>Hours worked</dt>
+          <dd class="num" data-testid="hours-cost">{{ money(s.hours_cost) }}</dd>
+        </div>
+        <div>
+          <dt>Fuel</dt>
+          <dd class="num" data-testid="fuel-cost">{{ money(s.fuel_cost) }}</dd>
         </div>
         <div>
           <dt>Maintenance (labour and parts)</dt>
-          <dd class="num">{{ money(s.maintenance_cost) }}</dd>
+          <dd class="num" data-testid="maintenance-cost">{{ money(s.maintenance_cost) }}</dd>
         </div>
         <div>
-          <dt>Committed</dt>
-          <dd class="num">{{ money(s.spent) }}</dd>
+          <dt>Total spent</dt>
+          <dd class="num" data-testid="total-cost">{{ money(s.spent) }}</dd>
         </div>
       </dl>
       <button mat-button (click)="selectedId.set(null)">Close breakdown</button>

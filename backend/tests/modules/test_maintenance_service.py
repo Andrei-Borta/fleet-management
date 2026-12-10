@@ -564,6 +564,68 @@ def test_critical_defect_on_retired_equipment_does_not_change_status(db: Session
     assert equipment.status == EquipmentStatus.RETIRED
 
 
+def test_resolve_defect_as_false_alarm_frees_the_machine(db: Session) -> None:
+    equipment = make_equipment(db, "mnt-false-alarm")
+    defect = report(db, equipment.id, DefectSeverity.CRITICAL)
+    assert db.get(Equipment, equipment.id).status == EquipmentStatus.DEFECTIVE
+
+    resolved = service.resolve_defect(db, defect.id)
+
+    assert resolved.status == DefectStatus.RESOLVED
+    assert resolved.resolved_at is not None
+    assert db.get(Equipment, equipment.id).status == EquipmentStatus.AVAILABLE
+    # No repair intervention is created for a false alarm.
+    assert (
+        db.scalars(
+            select(ServiceIntervention).where(ServiceIntervention.equipment_id == equipment.id)
+        ).all()
+        == []
+    )
+    # Resolving again changes nothing.
+    assert service.resolve_defect(db, defect.id).resolved_at == resolved.resolved_at
+
+
+def test_resolve_missing_defect_raises_not_found(db: Session) -> None:
+    with pytest.raises(NotFoundError, match="Defect not found"):
+        service.resolve_defect(db, 99999999)
+
+
+def test_turning_defective_notifies_the_fleet_manager_of_upcoming_bookings(db: Session) -> None:
+    equipment = make_equipment(db, "mnt-defect-bookings")
+    site = make_site(db)
+    today = date.today()
+    upcoming = add_reservation(db, equipment.id, site.id, today, today + timedelta(days=2))
+    add_reservation(db, equipment.id, site.id, today - timedelta(days=5), today - timedelta(days=3))
+    add_reservation(
+        db,
+        equipment.id,
+        site.id,
+        today + timedelta(days=4),
+        today + timedelta(days=5),
+        ReservationStatus.PENDING,
+    )
+
+    def notes() -> list[Notification]:
+        return list(
+            db.scalars(
+                select(Notification).where(
+                    Notification.role == Role.FLEET_MANAGER,
+                    Notification.key.like(f"defect-booking:{equipment.id}:%"),
+                )
+            ).all()
+        )
+
+    report(db, equipment.id, DefectSeverity.CRITICAL)
+
+    # Only the approved booking that has not ended yet; past and pending ones are left out.
+    assert [(note.key, note.link) for note in notes()] == [
+        (f"defect-booking:{equipment.id}:{upcoming.id}", "/reservations")
+    ]
+    # A second critical defect on a machine that is already defective does not notify again.
+    report(db, equipment.id, DefectSeverity.CRITICAL, "Second fault")
+    assert len(notes()) == 1
+
+
 def test_report_defect_on_missing_equipment_raises_not_found(db: Session) -> None:
     with pytest.raises(NotFoundError, match="Equipment not found"):
         report(db, 99999999, DefectSeverity.CRITICAL)

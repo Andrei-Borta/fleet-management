@@ -48,6 +48,15 @@ def report_defect(db: DbSession, data: DefectCreate) -> DefectRead:
     return DefectRead.model_validate(service.report_defect(db, data))
 
 
+@router.post(
+    "/defects/{defect_id}/resolve",
+    response_model=DefectRead,
+    dependencies=[Depends(require_roles(Role.FLEET_MANAGER, Role.MECHANIC))],
+)
+def resolve_defect(db: DbSession, defect_id: int) -> DefectRead:
+    return DefectRead.model_validate(service.resolve_defect(db, defect_id))
+
+
 @router.get("/interventions", response_model=list[InterventionRead])
 def list_interventions(
     db: DbSession, equipment_id: int | None = None, status: InterventionStatus | None = None

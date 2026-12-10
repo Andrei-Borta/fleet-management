@@ -53,8 +53,8 @@
 - `GET /equipment` filters: `?type=`, `?status=` and `?available_from=&available_to=` (both required
   together, inclusive dates, `422` otherwise). With a period, only equipment that can be reserved for it
   is returned: not defective, in service or retired, with no approved reservation or open maintenance
-  overlapping it. A duplicate `serial_no` on create or update is a `409`. `?location_id=` returns only
-  the machines currently at that location.
+  overlapping it (filtered in a single query). A duplicate `serial_no` on create or update is a `409`.
+  `?location_id=` returns only the machines currently at that location.
 - Every machine has a current location: equipment responses include `location_id` and
   `location: {id, name, kind}` (`null` only for machines created before any depot existed). `POST
   /equipment` puts a machine at the main depot (the oldest depot) unless `location_id` is given; the fleet
@@ -66,6 +66,9 @@
   (`name`, `address`, `lat`, `lng`; `lat` and `lng` go together). A site location returns `409` there: it is
   created with its site and follows the site's name and address. Deleting a depot that still holds machines
   is a `409`.
+- GPS positions (simulated telematics): `POST /equipment/{id}/positions` records `{lat, lng}` for a machine
+  (any authenticated role). `GET /logistics/positions/latest` returns one row per machine with its latest
+  recorded position, plus equipment status and current location.
 - Equipment with reservations, defects or service history cannot be deleted (409), preserving the
   history. Retire it with `PATCH {"status": "retired"}` instead.
 - `POST` and `PATCH /equipment` only accept the status `available` or `retired` (`422` otherwise).
@@ -81,13 +84,21 @@
   has no site and `end` is `null` while in progress. Filtering by `site_id` returns reservations only.
 - Defects live under `/maintenance/defects`: `POST` reports one (`equipment_id`, `description`,
   `severity` of `low`, `medium` or `critical`) and `GET` lists them, with `?equipment_id=` and
-  `?open=true|false` (open or resolved only). Creating a defect, and resolving one by completing its
-  repair, recomputes equipment status in that same transaction. An open critical defect sets the
-  machine to `defective`, unless it is retired or an intervention is in progress (that stays
-  `in_service`). Resolving the last open critical defect frees it again. A missing machine is a `404`.
-- Sites with any reservations cannot be deleted (409), preserving reservation history and site
-  cost reporting. Remove a site only when no reservations reference it. A site where machines are
-  located cannot be deleted either (409); move them first. Deleting a site deletes its location.
+  `?open=true|false` (open or resolved only). `POST /maintenance/defects/{id}/resolve` marks a defect
+  as resolved as a false alarm (no repair) and recomputes equipment status in the same transaction.
+  Creating a defect, and resolving one by completing its repair, recomputes equipment status in that
+  same transaction. An open critical defect sets the machine to `defective`, unless it is retired or
+  an intervention is in progress (that stays `in_service`). Resolving the last open critical defect
+  frees it again. When a machine turns defective, the fleet manager is notified about its approved
+  future bookings. A missing machine is a `404`.
+- Sites are archived instead of hard-deleted: `DELETE /sites/{id}` archives the site, and `PATCH
+  /sites/{id}` accepts `archived` (`false` restores it). `GET /sites` hides archived sites by default;
+  pass `?include_archived=true` to include them. Archiving keeps the site's location, reservation
+  history and cost reporting. A site is archived only once its work is over: a `409` while machines are
+  located there (move them first) or while it has pending or approved reservations ending today or
+  later. An archived site accepts no new reservations (`409`).
+- Approved reservations can be cancelled only before their start date (`409` from the start date on),
+  so past bookings stay in the history and costs. Pending ones can always be cancelled.
 - Sites accept optional `lat` and `lng` on create and update (together, `422` otherwise) and return
   `location_id`, `lat` and `lng`. Without coordinates `lat` and `lng` stay `null` until set; the fleet
   map shows such a site at the main depot.
@@ -100,8 +111,10 @@
   created automatically, `false` otherwise). Status progresses `planned` → `in_progress` → `done`;
   completed interventions cannot be changed. Part creation returns the updated intervention with
   parts and total cost (parts plus labour hours × rate, rounded to two decimals). Revisions cannot
-  overlap approved reservations or start before their scheduled date; starting one is rejected if its
-  open-ended work would overlap an approved reservation. Repairs can be scheduled and started despite
+  overlap approved reservations or start before their scheduled date. A revision is expected to take
+  one day, so starting it is rejected only by an approved reservation covering today; bookings later
+  on do not block it. `started_at` is `null` while an intervention is planned and is set when it moves
+  to `in_progress`. Repairs can be scheduled and started despite
   approved reservations. Completing a repair resolves its linked defect, if any; completing a revision
   records the equipment's service readings. Status is recomputed on starting and completing work.
 - `GET /dashboard/fleet?from=&to=` returns availability and utilization for an inclusive period

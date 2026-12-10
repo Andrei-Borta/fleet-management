@@ -46,14 +46,25 @@ test('real API: shows logged usage costs against the site budget', async ({ page
   });
   expect(usage.ok()).toBeTruthy();
   try {
-    await page.goto('/dashboard/costs');
-    await page.getByRole('combobox', { name: 'Site', exact: true }).click();
-    await page.getByRole('option', { name: unique, exact: true }).click();
+    await page.goto('/dashboard');
+    const widget = page.getByRole('region', { name: 'Operating costs', exact: true });
+    await expect(widget.getByRole('table')).toBeVisible();
+    const siteLink = widget.getByRole('link', {
+      name: `Cost breakdown for ${unique}`,
+      exact: true,
+    });
+    while ((await siteLink.count()) === 0) {
+      await widget.getByRole('button', { name: 'Next page', exact: true }).click();
+    }
+    await siteLink.click();
+    await expect(page).toHaveURL(new RegExp(`/dashboard/costs\\?site_id=${site.id}$`));
     await expect(page.getByRole('cell', { name: '1.210,00 RON', exact: true })).toBeVisible();
     await page.getByRole('button', { name: `View costs for ${unique}`, exact: true }).click();
-    await expect(
-      page.getByTestId('cost-breakdown').getByText('1.210,00 RON', { exact: true }),
-    ).toHaveCount(2);
+    const breakdown = page.getByTestId('cost-breakdown');
+    await expect(breakdown.getByTestId('hours-cost')).toHaveText('1.000,00 RON');
+    await expect(breakdown.getByTestId('fuel-cost')).toHaveText('210,00 RON');
+    await expect(breakdown.getByTestId('maintenance-cost')).toHaveText('0,00 RON');
+    await expect(breakdown.getByTestId('total-cost')).toHaveText('1.210,00 RON');
   } finally {
     await request.post(`${api}/reservations/${booking.id}/cancel`);
     // The API keeps reservation history, so test records remain traceable by their unique name.
