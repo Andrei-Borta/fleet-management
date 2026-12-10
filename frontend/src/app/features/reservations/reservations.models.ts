@@ -34,6 +34,9 @@ export interface AlternativeEquipment {
   type: string;
   status: 'available' | 'reserved';
   hourly_cost: number;
+  /** 0–100: low recent use, low cost and short distance to the site. */
+  score: number;
+  reason: string;
 }
 
 export interface ReservationConflictBody {

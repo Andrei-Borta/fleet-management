@@ -9,6 +9,7 @@ from app.modules.logistics.router import router as locations
 from app.modules.maintenance.router import router as maintenance
 from app.modules.notifications.router import router as notifications
 from app.modules.operations.router import router as operations
+from app.modules.recommendations.router import router as recommendations
 from app.modules.reservations.router import router as reservations
 from app.modules.sites.router import router as sites
 from app.modules.users.router import router as users
@@ -25,6 +26,7 @@ for r in (
     maintenance,
     operations,
     dashboard,
+    recommendations,
     notifications,
 ):
     api_router.include_router(r, dependencies=[Depends(get_current_user)])
