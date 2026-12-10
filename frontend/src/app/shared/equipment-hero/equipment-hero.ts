@@ -85,9 +85,6 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
       display: flex;
       padding: var(--space-2);
     }
-    .stats > * {
-      flex: 1;
-    }
     /* Carousel use: the machine slides in while the stats beside it stay put. */
     :host(.slide) .photo,
     :host(.slide) .facts {

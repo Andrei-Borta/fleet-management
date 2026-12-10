@@ -378,6 +378,11 @@ a {
 }
 
 // Stat tiles in a 2×2 grid; inside the hero it becomes one row of four on medium screens.
+// Projected into <app-equipment-hero>, so the hero's own styles can't size it: fill the stats column.
+app-equipment-hero .stats > * {
+  flex: 1;
+  min-width: 0;
+}
 .stat-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
