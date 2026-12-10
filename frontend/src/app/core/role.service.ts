@@ -39,7 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 interface RoleProfile {
-  /** Landing page after choosing the role. Always one of `nav`. */
+  /** Landing page for the signed-in user. Always one of `nav`. */
   home: string;
   /** Top-level pages shown in the side nav, in NAV_ITEMS order. */
   nav: string[];
@@ -86,15 +86,19 @@ const FORM_PERMISSIONS: [RegExp, Permission][] = [
 @Injectable({ providedIn: 'root' })
 export class RoleService {
   private readonly auth = inject(AuthService);
-  readonly role = computed<Role>(() => this.auth.currentUser()?.role ?? 'fleet_manager');
-  readonly home = computed(() => PROFILES[this.role()].home);
+  readonly role = computed<Role | null>(() => this.auth.currentUser()?.role ?? null);
+  private readonly profile = computed(() => {
+    const role = this.role();
+    return role ? PROFILES[role] : null;
+  });
+  readonly home = computed(() => this.profile()?.home ?? '/login');
   readonly nav = computed(() => {
-    const allowed = PROFILES[this.role()].nav;
+    const allowed = this.profile()?.nav ?? [];
     return NAV_ITEMS.filter((item) => allowed.includes(item.path));
   });
 
   can(permission: Permission): boolean {
-    return !!this.auth.currentUser() && PROFILES[this.role()].permissions.includes(permission);
+    return this.profile()?.permissions.includes(permission) ?? false;
   }
 
   /**
@@ -105,7 +109,7 @@ export class RoleService {
     const path = url.split(/[?#]/)[0];
     const section = '/' + (path.split('/')[1] ?? '');
     const form = FORM_PERMISSIONS.find(([pattern]) => pattern.test(path));
-    return PROFILES[this.role()].nav.includes(section) && (!form || this.can(form[1]));
+    return (this.profile()?.nav.includes(section) ?? false) && (!form || this.can(form[1]));
   }
 }
 
