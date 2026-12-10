@@ -1,11 +1,10 @@
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -15,7 +14,9 @@ import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { formatDateRange } from '../../shared/date-utils';
 import { PageHeader } from '../../shared/page-header/page-header';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
@@ -25,14 +26,14 @@ import { ReservationsService } from './reservations.service';
 @Component({
   selector: 'app-reservations-page',
   imports: [
-    MatTooltipModule,
-    DatePipe,
+    EquipmentImage,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
     MatTableModule,
     MatTabsModule,
+    MatTooltipModule,
     MatPaginatorModule,
     MatProgressBarModule,
     RouterLink,
@@ -89,6 +90,15 @@ export class ReservationsPage {
         },
         error: () => this.failed.set(true),
       });
+  }
+  /** Tab counts follow the site filter. */
+  protected countOf(status: Reservation['status']): number {
+    const site = this.site();
+    return this.items().filter((r) => r.status === status && (site === null || r.site_id === site)).length;
+  }
+  protected readonly dateRange = formatDateRange;
+  protected equipmentOf(id: number): Equipment | undefined {
+    return this.equipment().find((e) => e.id === id);
   }
   protected equipmentName(id: number): string {
     return this.equipment().find((e) => e.id === id)?.name ?? `Equipment #${id}`;

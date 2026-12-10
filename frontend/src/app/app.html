@@ -1,17 +1,85 @@
 @if (auth.currentUser()) {
-<aside id="app-sidenav" class="sidenav" #sidenav [class.open]="navOpen()" data-testid="sidenav">
-  <div class="brand">
-    <span class="logo material-symbols-rounded" aria-hidden="true">front_loader</span>
-    <span>Fleet Manager</span>
+<aside
+  id="app-sidenav"
+  class="sidenav"
+  #sidenav
+  [class.open]="navOpen()"
+  [class.rail]="rail()"
+  [style.--nav-w.px]="navWidth()"
+>
+  <div class="nav-islands" data-testid="sidenav">
+    <div class="island brand">
+      @if (!rail()) {
+        <span class="logo material-symbols-rounded" aria-hidden="true">front_loader</span>
+        <span class="brand-name">Fleet Manager</span>
+      }
+      @if (wide()) {
+        <button
+          type="button"
+          class="collapse-toggle"
+          data-testid="nav-collapse"
+          [attr.aria-label]="rail() ? 'Expand sidebar' : 'Collapse sidebar'"
+          [attr.aria-expanded]="!rail()"
+          [matTooltip]="rail() ? 'Expand sidebar' : 'Collapse sidebar'"
+          matTooltipPosition="right"
+          (click)="toggleCollapsed()"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">{{ rail() ? 'left_panel_open' : 'left_panel_close' }}</span>
+        </button>
+      }
+    </div>
+    <nav class="island">
+      @for (item of roleService.nav(); track item.path; let index = $index) {
+        @if (item.group && item.group !== roleService.nav()[index - 1]?.group) {
+          <span class="nav-group text-label" aria-hidden="true">{{ item.group }}</span>
+        }
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [matTooltip]="item.label"
+          matTooltipPosition="right"
+          [matTooltipDisabled]="!rail()"
+          (click)="closeNav()"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</span>
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      }
+    </nav>
   </div>
-  <nav>
-    @for (item of roleService.nav(); track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="active" (click)="closeNav()">
-        <span class="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</span>
-        {{ item.label }}
-      </a>
-    }
-  </nav>
+  @if (wide()) {
+    <div class="island account">
+      <button
+        type="button"
+        class="account-button"
+        [matMenuTriggerFor]="userMenu"
+        data-testid="user-menu"
+        [attr.data-initials]="initials()"
+        [matTooltip]="auth.currentUser()?.full_name ?? ''"
+        matTooltipPosition="right"
+        [matTooltipDisabled]="!rail()"
+      >
+        <span class="account-text">
+          <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
+          <span class="user-role"><span class="sep">&nbsp;&middot; </span>{{ roleLabel() }}</span>
+        </span>
+      </button>
+    </div>
+    <div
+      class="resize-handle"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      tabindex="0"
+      data-testid="nav-resize"
+      [attr.aria-valuemin]="minNavWidth"
+      [attr.aria-valuemax]="maxNavWidth"
+      [attr.aria-valuenow]="rail() ? railWidth : navWidth()"
+      (pointerdown)="startResize($event)"
+      (dblclick)="resetWidth()"
+      (keydown)="resizeWithKeys($event)"
+    ></div>
+  }
 </aside>
 
 @if (navOpen()) {
@@ -25,7 +93,7 @@
 }
 
 <div class="main">
-  <header class="topbar">
+  <header class="topbar island">
     <button
       #menuButton
       mat-icon-button
@@ -38,10 +106,14 @@
     >
       <span class="material-symbols-rounded">menu</span>
     </button>
-    <span class="spacer"></span>
+    <div class="topbar-page">
+      <ng-template [cdkPortalOutlet]="pageHeader.portal()" />
+    </div>
+    <span class="topbar-divider" aria-hidden="true"></span>
     <div class="notification-menu" #notificationMenu>
       <button
         mat-icon-button
+        class="icon-box"
         data-testid="notification-toggle"
         [attr.aria-label]="
           notificationFeed.unreadCount()
@@ -117,15 +189,20 @@
         </section>
       }
     </div>
-    <button mat-button [matMenuTriggerFor]="userMenu" data-testid="user-menu">
-      <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
-      <span class="user-role text-caption">&nbsp;&middot; {{ roleLabel() }}</span>
-    </button>
-    <mat-menu #userMenu="matMenu">
-      <button mat-menu-item (click)="auth.logout()">Log out</button>
+    @if (!wide()) {
+      <button mat-button class="user-button" [matMenuTriggerFor]="userMenu" data-testid="user-menu" [attr.data-initials]="initials()">
+        <span class="user-name">{{ auth.currentUser()?.full_name }}</span>
+        <span class="user-role text-caption">&nbsp;&middot; {{ roleLabel() }}</span>
+      </button>
+    } @else {
+      <span class="topbar-divider" aria-hidden="true"></span>
+    }
+    <mat-menu #userMenu="matMenu" [yPosition]="wide() ? 'above' : 'below'">
+      <button mat-menu-item (click)="auth.logout()"><span class="material-symbols-rounded" aria-hidden="true">logout</span>Log out</button>
     </mat-menu>
     <button
       mat-icon-button
+      class="icon-box"
       data-testid="theme-toggle"
       [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
       (click)="theme.toggle()"
@@ -135,7 +212,7 @@
       }}</span>
     </button>
   </header>
-  <main class="content">
+  <main class="content island">
     <router-outlet />
   </main>
 </div>

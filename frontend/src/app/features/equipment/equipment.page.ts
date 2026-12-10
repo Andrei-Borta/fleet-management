@@ -1,4 +1,4 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +15,7 @@ import { finalize } from 'rxjs';
 
 import { RoleService } from '../../core/role.service';
 import { PageHeader } from '../../shared/page-header/page-header';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentStatus } from './equipment.models';
 import { EquipmentService } from './equipment.service';
@@ -22,7 +23,9 @@ import { EquipmentService } from './equipment.service';
 @Component({
   selector: 'app-equipment-page',
   imports: [
+    EquipmentImage,
     CurrencyPipe,
+    TitleCasePipe,
     DecimalPipe,
     FormsModule,
     MatButtonModule,

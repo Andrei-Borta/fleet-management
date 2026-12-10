@@ -41,7 +41,7 @@ export class LocationsPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly paginator = viewChild(MatPaginator);
   protected readonly roles = inject(RoleService);
-  protected readonly columns = ['name', 'kind', 'address', 'coordinates', 'actions'];
+  protected readonly columns = ['name', 'kind', 'coordinates', 'actions'];
   protected readonly table = new MatTableDataSource<Location>();
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);

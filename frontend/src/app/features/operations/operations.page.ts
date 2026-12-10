@@ -14,7 +14,8 @@ import { UsageLog } from './usage-log';
       title="Operations"
       subtitle="Daily safety checks, working hours and fuel"
     />
-    <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+    <section class="card table-card ops-card">
+    <mat-tab-group class="card-tabs" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms">
       <mat-tab label="Safety checklist">
         <app-daily-checklist />
       </mat-tab>
@@ -24,11 +25,11 @@ import { UsageLog } from './usage-log';
         </ng-template>
       </mat-tab>
     </mat-tab-group>
+    </section>
   `,
   styles: `
-    mat-tab-group { margin-top: calc(-1 * var(--space-2)); }
     app-daily-checklist,
-    app-usage-log { display: block; padding-top: var(--space-5); }
+    app-usage-log { display: block; }
   `,
 })
 export class OperationsPage {}

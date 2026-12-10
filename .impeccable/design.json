@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T18:25:28Z",
+  "generatedAt": "2026-12-10T21:02:00Z",
   "title": "Design System: Fleet Manager",
   "extensions": {
     "colorMeta": {
@@ -9,1098 +9,1275 @@
         "displayName": "Regulatory Blue",
         "canonical": "#0b3d91",
         "tonalRamp": [
-          "#10213d",
-          "#163871",
-          "#174eaa",
-          "#1262e9",
-          "#4d87e9",
-          "#87ace9",
-          "#bccfee",
-          "#ecf1f9"
+          "#000728",
+          "#082250",
+          "#1d3f7b",
+          "#345faa",
+          "#4d80d9",
+          "#76a5f4",
+          "#a1caff",
+          "#cdf0ff"
         ],
         "cssVar": "--color-brand",
-        "dark": "#1d4fa8"
-      },
-      "brand-strong": {
-        "role": "secondary",
-        "displayName": "Deep Regulatory Blue",
-        "canonical": "#08306f",
-        "tonalRamp": [
-          "#10213d",
-          "#153971",
-          "#1650ab",
-          "#1266ea",
-          "#4c89e9",
-          "#87ade9",
-          "#bccfee",
-          "#ecf1f9"
-        ],
-        "cssVar": "--color-brand-strong",
-        "dark": "#163f88"
+        "dark": "#8fb0ea",
+        "purpose": "Links, info, caret and the light-mode focus ring."
       },
       "brand-soft": {
         "role": "secondary",
         "displayName": "Blue Wash",
         "canonical": "#e7eefa",
         "tonalRamp": [
-          "#152237",
-          "#213a66",
-          "#285299",
-          "#2c68cf",
-          "#608bd6",
-          "#93aedd",
-          "#c2d0e8",
-          "#edf1f7"
+          "#090b0f",
+          "#22252a",
+          "#3e4249",
+          "#5c616a",
+          "#7c838d",
+          "#a0a5af",
+          "#c4c9d2",
+          "#ebeff6"
         ],
         "cssVar": "--color-brand-soft",
-        "dark": "#16264a"
-      },
-      "on-brand": {
-        "role": "secondary",
-        "displayName": "Board White on Blue",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "#262626",
-          "#434343",
-          "#616161",
-          "#7e7e7e",
-          "#9b9b9b",
-          "#b8b8b8",
-          "#d5d5d5",
-          "#f2f2f2"
-        ],
-        "cssVar": "--color-on-brand",
-        "dark": "#ffffff"
-      },
-      "on-brand-muted": {
-        "role": "secondary",
-        "displayName": "Band Label Blue",
-        "canonical": "#bfd0ee",
-        "tonalRamp": [
-          "#172235",
-          "#253b62",
-          "#2f5392",
-          "#356ac6",
-          "#668ccf",
-          "#97afd9",
-          "#c4d0e6",
-          "#eef1f7"
-        ],
-        "cssVar": "--color-on-brand-muted",
-        "dark": "#c4d4f2"
+        "dark": "rgb(47 111 214 / 18%)",
+        "purpose": "Info tint."
       },
       "primary": {
         "role": "primary",
         "displayName": "Construction Amber",
         "canonical": "#e0a100",
         "tonalRamp": [
-          "#40320c",
-          "#785b0e",
-          "#b7860b",
-          "#fbb401",
-          "#f5c240",
-          "#f1d17f",
-          "#f2e2b8",
-          "#faf6eb"
+          "#1a0500",
+          "#3c1d00",
+          "#613800",
+          "#885500",
+          "#b17500",
+          "#d09b30",
+          "#efc170",
+          "#ffe9a8"
         ],
         "cssVar": "--color-primary",
-        "dark": "#f2b400"
+        "dark": "#e0a100",
+        "purpose": "Outline, icon and underline colour of the one action; logo tile; notification count."
       },
       "primary-hover": {
         "role": "primary",
         "displayName": "Hazard Amber",
         "canonical": "#c78e00",
         "tonalRamp": [
-          "#40310c",
-          "#785a0e",
-          "#b7850b",
-          "#fbb301",
-          "#f5c140",
-          "#f1d07f",
-          "#f2e2b8",
-          "#faf5eb"
+          "#190600",
+          "#3a1e00",
+          "#5e3900",
+          "#855700",
+          "#ae7600",
+          "#cd9c41",
+          "#ecc27a",
+          "#ffe9ae"
         ],
         "cssVar": "--color-primary-hover",
-        "dark": "#ffc21a"
+        "dark": "#f0b429",
+        "purpose": "Material state layers."
       },
       "primary-pressed": {
         "role": "primary",
         "displayName": "Ochre",
         "canonical": "#a87700",
         "tonalRamp": [
-          "#40310c",
-          "#785a0e",
-          "#b7840b",
-          "#fbb201",
-          "#f5c140",
-          "#f1d07f",
-          "#f2e1b8",
-          "#faf5eb"
+          "#180600",
+          "#381f00",
+          "#5b3b00",
+          "#815800",
+          "#a97808",
+          "#c89d51",
+          "#e9c384",
+          "#ffeab7"
         ],
         "cssVar": "--color-primary-pressed",
-        "dark": "#d99f00"
+        "dark": "#c78e00",
+        "purpose": "Material pressed state."
       },
       "on-primary": {
         "role": "primary",
         "displayName": "Ink on Amber",
         "canonical": "#111418",
         "tonalRamp": [
-          "#22262b",
-          "#3a424c",
-          "#525e6f",
-          "#687b93",
-          "#8b99aa",
-          "#aeb7c2",
-          "#d0d4da",
-          "#f1f2f4"
+          "#0a0b0d",
+          "#232528",
+          "#404246",
+          "#5e6166",
+          "#7f8388",
+          "#a2a5aa",
+          "#c6c9ce",
+          "#eceff2"
         ],
         "cssVar": "--color-on-primary",
-        "dark": "#111418"
+        "dark": "#111418",
+        "purpose": "Text on any amber fill; never white."
       },
       "primary-soft": {
         "role": "primary",
-        "displayName": "Amber Wash",
+        "displayName": "Amber Haze",
         "canonical": "#fff4d6",
         "tonalRamp": [
-          "#40320c",
-          "#785c0e",
-          "#b7880b",
-          "#fbb801",
-          "#f5c540",
-          "#f1d27f",
-          "#f2e3b8",
-          "#faf6eb"
+          "#0e0b03",
+          "#2a2517",
+          "#48422f",
+          "#69614a",
+          "#8c8267",
+          "#ada58d",
+          "#d0c9b4",
+          "#f5eedd"
         ],
         "cssVar": "--color-primary-soft",
-        "dark": "#3a3016"
+        "dark": "rgb(224 161 0 / 14%)",
+        "purpose": "Active nav item, today column, unread notification."
       },
       "primary-text": {
         "role": "primary",
         "displayName": "Amber Ink",
         "canonical": "#8a6200",
         "tonalRamp": [
-          "#40310c",
-          "#785a0e",
-          "#b7850b",
-          "#fbb201",
-          "#f5c140",
-          "#f1d07f",
-          "#f2e1b8",
-          "#faf5eb"
+          "#160800",
+          "#352000",
+          "#583c00",
+          "#7d5a12",
+          "#a37b2b",
+          "#c39f5f",
+          "#e4c48e",
+          "#ffebbe"
         ],
         "cssVar": "--color-primary-text",
-        "dark": "#f2b400"
+        "dark": "#f0b429",
+        "purpose": "Primary and text button labels, active nav label, transfer event text."
+      },
+      "primary-outline": {
+        "role": "primary",
+        "displayName": "Soft Amber Border",
+        "canonical": "#e2c781",
+        "tonalRamp": [
+          "#130900",
+          "#302300",
+          "#51400d",
+          "#745f23",
+          "#997f3b",
+          "#b9a369",
+          "#dbc896",
+          "#fdedc5"
+        ],
+        "cssVar": "--color-primary-outline",
+        "dark": "#7a601a",
+        "purpose": "Resting border of the outlined primary button."
+      },
+      "primary-wash": {
+        "role": "primary",
+        "displayName": "Amber Wash",
+        "canonical": "#fffaf0",
+        "tonalRamp": [
+          "#0c0b08",
+          "#272520",
+          "#45423c",
+          "#646159",
+          "#868279",
+          "#a9a59d",
+          "#ccc9c2",
+          "#f1eee8"
+        ],
+        "cssVar": "--color-primary-wash",
+        "dark": "rgb(224 161 0 / 8%)",
+        "purpose": "Hover fill of the outlined primary button."
       },
       "bg": {
         "role": "neutral",
-        "displayName": "Steel Ground",
-        "canonical": "#e8ebee",
+        "displayName": "Canvas Grey",
+        "canonical": "#eceef1",
         "tonalRamp": [
-          "#22262a",
-          "#3b434b",
-          "#54616d",
-          "#6b7e90",
-          "#8d9ba8",
-          "#afb8c0",
-          "#d1d5d9",
-          "#f1f2f3"
+          "#0b0b0c",
+          "#242526",
+          "#414244",
+          "#606163",
+          "#818285",
+          "#a3a5a7",
+          "#c8c9cb",
+          "#edeef0"
         ],
         "cssVar": "--color-bg",
-        "dark": "#0c1320"
+        "dark": "#090b0d",
+        "purpose": "Canvas behind the islands."
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Board White",
+        "displayName": "Island White",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#262626",
-          "#434343",
+          "#0b0b0b",
+          "#252525",
+          "#424242",
           "#616161",
-          "#7e7e7e",
-          "#9b9b9b",
-          "#b8b8b8",
-          "#d5d5d5",
-          "#f2f2f2"
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ],
         "cssVar": "--color-surface",
-        "dark": "#141c2b"
+        "dark": "#121519",
+        "purpose": "Islands, cards, tables, dialogs, badge, transfer event."
       },
       "surface-alt": {
         "role": "neutral",
         "displayName": "Pale Steel",
-        "canonical": "#f1f3f5",
+        "canonical": "#f4f5f7",
         "tonalRamp": [
-          "#22262b",
-          "#3b434c",
-          "#52616f",
-          "#697e92",
-          "#8c9baa",
-          "#aeb8c1",
-          "#d0d5da",
-          "#f1f2f4"
+          "#0b0b0c",
+          "#252526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeef0"
         ],
         "cssVar": "--color-surface-alt",
-        "dark": "#1b2536"
+        "dark": "#1a1e23",
+        "purpose": "Table headers, icon chips, thumbnail wells, finished maintenance."
+      },
+      "surface-hover": {
+        "role": "neutral",
+        "displayName": "Hover Mist",
+        "canonical": "#f7f8f9",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#414243",
+          "#606162",
+          "#818283",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ],
+        "cssVar": "--color-surface-hover",
+        "dark": "#171a1f",
+        "purpose": "Row, list and nav hover."
+      },
+      "sidenav-text": {
+        "role": "neutral",
+        "displayName": "Sidebar Ink",
+        "canonical": "#2b3038",
+        "tonalRamp": [
+          "#090b0e",
+          "#22252a",
+          "#3e4248",
+          "#5d6269",
+          "#7d838c",
+          "#a0a5ae",
+          "#c5c9d1",
+          "#ebeff5"
+        ],
+        "cssVar": "--color-sidenav-text",
+        "dark": "#d3d7dc",
+        "purpose": "Sidebar text."
       },
       "border": {
         "role": "neutral",
-        "displayName": "Steel Hairline",
-        "canonical": "#d3d8de",
+        "displayName": "Hairline",
+        "canonical": "#e3e6ea",
         "tonalRamp": [
-          "#23262a",
-          "#3c434b",
-          "#545f6d",
-          "#6c7c90",
-          "#8e9aa8",
-          "#b0b7c0",
-          "#d1d5d9",
-          "#f1f2f3"
+          "#0a0b0c",
+          "#242527",
+          "#404244",
+          "#5f6164",
+          "#808286",
+          "#a3a5a8",
+          "#c7c9cc",
+          "#edeff1"
         ],
         "cssVar": "--color-border",
-        "dark": "#2a3549"
+        "dark": "#262a30",
+        "purpose": "Island and card outlines."
       },
-      "rule": {
+      "border-soft": {
         "role": "neutral",
-        "displayName": "Ink Rule",
-        "canonical": "#111418",
+        "displayName": "Soft Rule",
+        "canonical": "#eef0f2",
         "tonalRamp": [
-          "#22262b",
-          "#3a424c",
-          "#525e6f",
-          "#687b93",
-          "#8b99aa",
-          "#aeb7c2",
-          "#d0d4da",
-          "#f1f2f4"
+          "#0b0b0c",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a3a5a7",
+          "#c8c9cb",
+          "#edeef0"
         ],
-        "cssVar": "--color-rule",
-        "dark": "#c9d2e0"
+        "cssVar": "--color-border-soft",
+        "dark": "#1e2227",
+        "purpose": "Rules inside cards, tile outlines."
       },
       "text": {
         "role": "neutral",
         "displayName": "Ink",
         "canonical": "#111418",
         "tonalRamp": [
-          "#22262b",
-          "#3a424c",
-          "#525e6f",
-          "#687b93",
-          "#8b99aa",
-          "#aeb7c2",
-          "#d0d4da",
-          "#f1f2f4"
+          "#0a0b0d",
+          "#232528",
+          "#404246",
+          "#5e6166",
+          "#7f8388",
+          "#a2a5aa",
+          "#c6c9ce",
+          "#eceff2"
         ],
         "cssVar": "--color-text",
-        "dark": "#eef1f6"
+        "dark": "#e9ebee",
+        "purpose": "Body text and figures."
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#2b3038",
+        "tonalRamp": [
+          "#090b0e",
+          "#22252a",
+          "#3e4248",
+          "#5d6269",
+          "#7d838c",
+          "#a0a5ae",
+          "#c5c9d1",
+          "#ebeff5"
+        ],
+        "cssVar": "--color-text-2",
+        "dark": "#d3d7dc",
+        "purpose": "Badge and stat labels."
       },
       "text-muted": {
         "role": "neutral",
         "displayName": "Weathered Steel",
         "canonical": "#5e6570",
         "tonalRamp": [
-          "#242629",
-          "#3f4248",
-          "#595f68",
-          "#737b89",
-          "#9399a3",
-          "#b3b7bd",
-          "#d3d5d8",
-          "#f2f2f3"
+          "#090b0f",
+          "#22252b",
+          "#3d424a",
+          "#5c626b",
+          "#7c838e",
+          "#9fa5b0",
+          "#c4cad3",
+          "#eaeff6"
         ],
         "cssVar": "--color-text-muted",
-        "dark": "#a7b0bf"
+        "dark": "#9aa1ab",
+        "purpose": "Captions and metadata."
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Faint Steel",
+        "canonical": "#8b929c",
+        "tonalRamp": [
+          "#090b0f",
+          "#22252a",
+          "#3e4249",
+          "#5c626a",
+          "#7c838d",
+          "#9fa6ae",
+          "#c4cad1",
+          "#eaeff5"
+        ],
+        "cssVar": "--color-text-faint",
+        "dark": "#6f7680",
+        "purpose": "Card icons and quiet glyphs."
       },
       "selection": {
         "role": "neutral",
         "displayName": "Selection Blue",
         "canonical": "#cfdcf5",
         "tonalRamp": [
-          "#152137",
-          "#213866",
-          "#284f99",
-          "#2c64cf",
-          "#6088d6",
-          "#93acdd",
-          "#c2cfe8",
-          "#edf1f7"
+          "#070b13",
+          "#1f2530",
+          "#3a4251",
+          "#586174",
+          "#778399",
+          "#9ba5ba",
+          "#c0c9db",
+          "#e7effe"
         ],
         "cssVar": "--color-selection",
-        "dark": "#23406f"
+        "dark": "#23406f",
+        "purpose": "Text selection."
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgb(10 20 40 / 35%)",
+        "tonalRamp": [],
+        "cssVar": "--color-scrim",
+        "dark": "rgb(0 0 0 / 60%)",
+        "purpose": "Mobile drawer backdrop."
       },
       "success": {
-        "role": "semantic",
-        "displayName": "Signal Green",
+        "role": "feedback",
+        "displayName": "Site Green",
         "canonical": "#1e7a4c",
         "tonalRamp": [
-          "#163626",
-          "#236443",
-          "#2c9561",
-          "#32c97e",
-          "#64d29b",
-          "#96dab8",
-          "#c3e7d5",
-          "#eef7f2"
+          "#001103",
+          "#002e17",
+          "#0f4f2f",
+          "#27714a",
+          "#419666",
+          "#70b78c",
+          "#9ed9b4",
+          "#cbfddd"
         ],
         "cssVar": "--color-success",
-        "dark": "#6fcf9a"
+        "dark": "#6fd39a",
+        "purpose": "Success feedback."
       },
       "warning": {
-        "role": "semantic",
+        "role": "feedback",
         "displayName": "Burnt Orange",
         "canonical": "#b45309",
         "tonalRamp": [
-          "#3e230f",
-          "#733d13",
-          "#ae5613",
-          "#ef6e0d",
-          "#ed9049",
-          "#ebb185",
-          "#f0d2bb",
-          "#f9f1eb"
+          "#200000",
+          "#451200",
+          "#6d2b00",
+          "#98460a",
+          "#c56325",
+          "#e48c5b",
+          "#ffb58b",
+          "#ffdebc"
         ],
         "cssVar": "--color-warning",
-        "dark": "#f0a640"
+        "dark": "#f3a35b",
+        "purpose": "Warning feedback."
       },
       "danger": {
-        "role": "semantic",
-        "displayName": "Stop Red",
+        "role": "feedback",
+        "displayName": "Signal Red",
         "canonical": "#c62828",
         "tonalRamp": [
-          "#381515",
-          "#672020",
-          "#9a2727",
-          "#d12b2b",
-          "#d75f5f",
-          "#de9292",
-          "#e9c2c2",
-          "#f7eded"
+          "#270000",
+          "#500000",
+          "#7d0e11",
+          "#ad2826",
+          "#de443e",
+          "#fc766b",
+          "#ffa497",
+          "#ffd1c5"
         ],
         "cssVar": "--color-danger",
-        "dark": "#ff7b72"
+        "dark": "#f28b82",
+        "purpose": "Errors and the destructive button."
+      },
+      "info": {
+        "role": "feedback",
+        "displayName": "Info Blue",
+        "canonical": "#0b3d91",
+        "tonalRamp": [
+          "#000728",
+          "#082250",
+          "#1d3f7b",
+          "#345faa",
+          "#4d80d9",
+          "#76a5f4",
+          "#a1caff",
+          "#cdf0ff"
+        ],
+        "cssVar": "--color-info",
+        "dark": "#8fb0ea",
+        "purpose": "Info feedback."
       },
       "on-danger": {
-        "role": "semantic",
+        "role": "feedback",
         "displayName": "White on Red",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#262626",
-          "#434343",
+          "#0b0b0b",
+          "#252525",
+          "#424242",
           "#616161",
-          "#7e7e7e",
-          "#9b9b9b",
-          "#b8b8b8",
-          "#d5d5d5",
-          "#f2f2f2"
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ],
         "cssVar": "--color-on-danger",
-        "dark": "#111418"
+        "dark": "#111418",
+        "purpose": "Text on the destructive button."
+      },
+      "focus-ring": {
+        "role": "feedback",
+        "displayName": "Focus Ring",
+        "canonical": "#0b3d91",
+        "tonalRamp": [
+          "#000728",
+          "#082250",
+          "#1d3f7b",
+          "#345faa",
+          "#4d80d9",
+          "#76a5f4",
+          "#a1caff",
+          "#cdf0ff"
+        ],
+        "cssVar": "--color-focus-ring",
+        "dark": "#f0b429",
+        "purpose": "2px focus outline; amber in dark."
       },
       "status-available-fg": {
-        "role": "semantic",
-        "displayName": "Status Available Fg",
+        "role": "status",
+        "displayName": "Available text",
         "canonical": "#1e6b42",
         "tonalRamp": [
-          "#183525",
-          "#266141",
-          "#30915d",
-          "#37c479",
-          "#68ce98",
-          "#98d8b6",
-          "#c5e6d4",
-          "#eef7f2"
+          "#001104",
+          "#032d18",
+          "#1a4d31",
+          "#32704c",
+          "#4c9469",
+          "#78b58e",
+          "#a4d8b5",
+          "#d0fbde"
         ],
         "cssVar": "--status-available-fg",
-        "dark": "#8fdcb0"
+        "dark": "#6fd39a",
+        "purpose": "Text and icons that name the status."
       },
       "status-available-bg": {
-        "role": "semantic",
-        "displayName": "Status Available Bg",
+        "role": "status",
+        "displayName": "Available tint",
         "canonical": "#e2f3ea",
         "tonalRamp": [
-          "#1b3126",
-          "#2d5942",
-          "#3d845e",
-          "#4ab17b",
-          "#75c099",
-          "#a0d0b7",
-          "#c9e1d4",
-          "#eff5f2"
+          "#070d0a",
+          "#1f2723",
+          "#3b4540",
+          "#58655e",
+          "#77877f",
+          "#9ba9a2",
+          "#c1ccc6",
+          "#e7f1ec"
         ],
         "cssVar": "--status-available-bg",
-        "dark": "#17321f"
+        "dark": "rgb(46 154 94 / 16%)",
+        "purpose": "Soft fills: icon chips, calendar bars."
+      },
+      "status-available-dot": {
+        "role": "status",
+        "displayName": "Available dot",
+        "canonical": "#1e7a4c",
+        "tonalRamp": [
+          "#001103",
+          "#002e17",
+          "#0f4f2f",
+          "#27714a",
+          "#419666",
+          "#70b78c",
+          "#9ed9b4",
+          "#cbfddd"
+        ],
+        "cssVar": "--status-available-dot",
+        "dark": "#4cc27f",
+        "purpose": "Carries the status colour in badges, split bar, machine cells."
       },
       "status-reserved-fg": {
-        "role": "semantic",
-        "displayName": "Status Reserved Fg",
+        "role": "status",
+        "displayName": "Reserved text",
         "canonical": "#0b3d91",
         "tonalRamp": [
-          "#10213d",
-          "#163871",
-          "#174eaa",
-          "#1262e9",
-          "#4d87e9",
-          "#87ace9",
-          "#bccfee",
-          "#ecf1f9"
+          "#000728",
+          "#082250",
+          "#1d3f7b",
+          "#345faa",
+          "#4d80d9",
+          "#76a5f4",
+          "#a1caff",
+          "#cdf0ff"
         ],
         "cssVar": "--status-reserved-fg",
-        "dark": "#9cc3f5"
+        "dark": "#8fb0ea",
+        "purpose": "Text and icons that name the status."
       },
       "status-reserved-bg": {
-        "role": "semantic",
-        "displayName": "Status Reserved Bg",
+        "role": "status",
+        "displayName": "Reserved tint",
         "canonical": "#e7eefa",
         "tonalRamp": [
-          "#152237",
-          "#213a66",
-          "#285299",
-          "#2c68cf",
-          "#608bd6",
-          "#93aedd",
-          "#c2d0e8",
-          "#edf1f7"
+          "#090b0f",
+          "#22252a",
+          "#3e4249",
+          "#5c616a",
+          "#7c838d",
+          "#a0a5af",
+          "#c4c9d2",
+          "#ebeff6"
         ],
         "cssVar": "--status-reserved-bg",
-        "dark": "#16264a"
+        "dark": "rgb(47 111 214 / 18%)",
+        "purpose": "Soft fills: icon chips, calendar bars."
+      },
+      "status-reserved-dot": {
+        "role": "status",
+        "displayName": "Reserved dot",
+        "canonical": "#2f62c0",
+        "tonalRamp": [
+          "#00072a",
+          "#072153",
+          "#1b3e7f",
+          "#325eae",
+          "#4a7fdf",
+          "#74a4f9",
+          "#9fcaff",
+          "#ccf0ff"
+        ],
+        "cssVar": "--status-reserved-dot",
+        "dark": "#6f9be6",
+        "purpose": "Carries the status colour in badges, split bar, machine cells."
       },
       "status-service-fg": {
-        "role": "semantic",
-        "displayName": "Status Service Fg",
+        "role": "status",
+        "displayName": "Service text",
         "canonical": "#9a4a07",
         "tonalRamp": [
-          "#3e240e",
-          "#743f13",
-          "#af5a12",
-          "#f0740c",
-          "#ed9448",
-          "#ecb384",
-          "#f0d3ba",
-          "#f9f2eb"
+          "#1d0200",
+          "#411700",
+          "#683005",
+          "#914c1c",
+          "#bc6a33",
+          "#db9164",
+          "#fab992",
+          "#ffe1c1"
         ],
         "cssVar": "--status-service-fg",
-        "dark": "#f5b36b"
+        "dark": "#f3a35b",
+        "purpose": "Text and icons that name the status."
       },
       "status-service-bg": {
-        "role": "semantic",
-        "displayName": "Status Service Bg",
+        "role": "status",
+        "displayName": "Service tint",
         "canonical": "#fcefe3",
         "tonalRamp": [
-          "#3b2511",
-          "#6e4219",
-          "#a65e1b",
-          "#e27a19",
-          "#e49852",
-          "#e6b68a",
-          "#edd4be",
-          "#f8f2ec"
+          "#0e0a07",
+          "#2a241f",
+          "#484039",
+          "#695f56",
+          "#8c8075",
+          "#ada399",
+          "#d0c7bf",
+          "#f5ede6"
         ],
         "cssVar": "--status-service-bg",
-        "dark": "#3a2614"
+        "dark": "rgb(232 120 12 / 16%)",
+        "purpose": "Soft fills: icon chips, calendar bars."
+      },
+      "status-service-dot": {
+        "role": "status",
+        "displayName": "Service dot",
+        "canonical": "#d97706",
+        "tonalRamp": [
+          "#200000",
+          "#451300",
+          "#6d2d00",
+          "#984800",
+          "#c56500",
+          "#e38e46",
+          "#ffb67c",
+          "#ffe0b0"
+        ],
+        "cssVar": "--status-service-dot",
+        "dark": "#f08a24",
+        "purpose": "Carries the status colour in badges, split bar, machine cells."
       },
       "status-defective-fg": {
-        "role": "semantic",
-        "displayName": "Status Defective Fg",
+        "role": "status",
+        "displayName": "Defective text",
         "canonical": "#b3261e",
         "tonalRamp": [
-          "#391614",
-          "#69221e",
-          "#9e2a23",
-          "#d72e25",
-          "#db615a",
-          "#e1948f",
-          "#eac3c0",
-          "#f8eded"
+          "#250000",
+          "#4d0001",
+          "#791812",
+          "#a83128",
+          "#d84d40",
+          "#f67b6c",
+          "#ffa899",
+          "#ffd4c6"
         ],
         "cssVar": "--status-defective-fg",
-        "dark": "#ff9e9b"
+        "dark": "#f28b82",
+        "purpose": "Text and icons that name the status."
       },
       "status-defective-bg": {
-        "role": "semantic",
-        "displayName": "Status Defective Bg",
+        "role": "status",
+        "displayName": "Defective tint",
         "canonical": "#fdecec",
         "tonalRamp": [
-          "#3b1111",
-          "#6e1818",
-          "#a61b1b",
-          "#e31919",
-          "#e45252",
-          "#e68a8a",
-          "#edbdbd",
-          "#f8ecec"
+          "#0f0a0a",
+          "#2a2323",
+          "#493f3f",
+          "#6a5e5e",
+          "#8d7e7e",
+          "#afa1a1",
+          "#d2c6c6",
+          "#f6ecec"
         ],
         "cssVar": "--status-defective-bg",
-        "dark": "#3d1d1c"
+        "dark": "rgb(179 38 30 / 20%)",
+        "purpose": "Soft fills: icon chips, calendar bars."
       },
-      "status-retired-fg": {
-        "role": "semantic",
-        "displayName": "Status Retired Fg",
-        "canonical": "#4f5660",
-        "tonalRamp": [
-          "#242629",
-          "#3e4249",
-          "#585f69",
-          "#727c8a",
-          "#9299a4",
-          "#b2b7bd",
-          "#d2d5d8",
-          "#f2f2f3"
-        ],
-        "cssVar": "--status-retired-fg",
-        "dark": "#b5bcc7"
-      },
-      "status-retired-bg": {
-        "role": "semantic",
-        "displayName": "Status Retired Bg",
-        "canonical": "#eceef1",
-        "tonalRamp": [
-          "#22252a",
-          "#3b424b",
-          "#545e6e",
-          "#6b7a91",
-          "#8d98a9",
-          "#afb6c1",
-          "#d1d4da",
-          "#f1f2f3"
-        ],
-        "cssVar": "--status-retired-bg",
-        "dark": "#232c3b"
-      },
-      "status-pending-fg": {
-        "role": "semantic",
-        "displayName": "Status Pending Fg",
-        "canonical": "#7a5600",
-        "tonalRamp": [
-          "#40310c",
-          "#78590e",
-          "#b7840b",
-          "#fbb101",
-          "#f5c040",
-          "#f1cf7f",
-          "#f2e1b8",
-          "#faf5eb"
-        ],
-        "cssVar": "--status-pending-fg",
-        "dark": "#ffd36b"
-      },
-      "status-pending-bg": {
-        "role": "semantic",
-        "displayName": "Status Pending Bg",
-        "canonical": "#fff4d6",
-        "tonalRamp": [
-          "#40320c",
-          "#785c0e",
-          "#b7880b",
-          "#fbb801",
-          "#f5c540",
-          "#f1d27f",
-          "#f2e3b8",
-          "#faf6eb"
-        ],
-        "cssVar": "--status-pending-bg",
-        "dark": "#3a3016"
-      },
-      "chart-1": {
-        "role": "data",
-        "displayName": "Chart 1",
-        "canonical": "#0b3d91",
-        "tonalRamp": [
-          "#10213d",
-          "#163871",
-          "#174eaa",
-          "#1262e9",
-          "#4d87e9",
-          "#87ace9",
-          "#bccfee",
-          "#ecf1f9"
-        ],
-        "cssVar": "--chart-1",
-        "dark": "#7fb3f0"
-      },
-      "chart-2": {
-        "role": "data",
-        "displayName": "Chart 2",
-        "canonical": "#9a6d00",
-        "tonalRamp": [
-          "#40310c",
-          "#78590e",
-          "#b7840b",
-          "#fbb201",
-          "#f5c040",
-          "#f1d07f",
-          "#f2e1b8",
-          "#faf5eb"
-        ],
-        "cssVar": "--chart-2",
-        "dark": "#f2b400"
-      },
-      "chart-3": {
-        "role": "data",
-        "displayName": "Chart 3",
-        "canonical": "#1e7a4c",
-        "tonalRamp": [
-          "#163626",
-          "#236443",
-          "#2c9561",
-          "#32c97e",
-          "#64d29b",
-          "#96dab8",
-          "#c3e7d5",
-          "#eef7f2"
-        ],
-        "cssVar": "--chart-3",
-        "dark": "#6fcf9a"
-      },
-      "chart-4": {
-        "role": "data",
-        "displayName": "Chart 4",
-        "canonical": "#5e6570",
-        "tonalRamp": [
-          "#242629",
-          "#3f4248",
-          "#595f68",
-          "#737b89",
-          "#9399a3",
-          "#b3b7bd",
-          "#d3d5d8",
-          "#f2f2f3"
-        ],
-        "cssVar": "--chart-4",
-        "dark": "#a7b0bf"
-      },
-      "chart-5": {
-        "role": "data",
-        "displayName": "Chart 5",
-        "canonical": "#b45309",
-        "tonalRamp": [
-          "#3e230f",
-          "#733d13",
-          "#ae5613",
-          "#ef6e0d",
-          "#ed9049",
-          "#ebb185",
-          "#f0d2bb",
-          "#f9f1eb"
-        ],
-        "cssVar": "--chart-5",
-        "dark": "#f0a640"
-      },
-      "network-ground": {
-        "role": "data",
-        "displayName": "Network Ground",
-        "canonical": "#f1f3f5",
-        "tonalRamp": [
-          "#22262b",
-          "#3b434c",
-          "#52616f",
-          "#697e92",
-          "#8c9baa",
-          "#aeb8c1",
-          "#d0d5da",
-          "#f1f2f4"
-        ],
-        "cssVar": "--network-ground",
-        "dark": "#101828"
-      },
-      "network-station": {
-        "role": "data",
-        "displayName": "Network Station",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "#262626",
-          "#434343",
-          "#616161",
-          "#7e7e7e",
-          "#9b9b9b",
-          "#b8b8b8",
-          "#d5d5d5",
-          "#f2f2f2"
-        ],
-        "cssVar": "--network-station",
-        "dark": "#141c2b"
-      },
-      "network-station-ring": {
-        "role": "data",
-        "displayName": "Network Station Ring",
-        "canonical": "#111418",
-        "tonalRamp": [
-          "#22262b",
-          "#3a424c",
-          "#525e6f",
-          "#687b93",
-          "#8b99aa",
-          "#aeb7c2",
-          "#d0d4da",
-          "#f1f2f4"
-        ],
-        "cssVar": "--network-station-ring",
-        "dark": "#eef1f6"
-      },
-      "network-line-1": {
-        "role": "data",
-        "displayName": "Network Line 1",
-        "canonical": "#0b3d91",
-        "tonalRamp": [
-          "#10213d",
-          "#163871",
-          "#174eaa",
-          "#1262e9",
-          "#4d87e9",
-          "#87ace9",
-          "#bccfee",
-          "#ecf1f9"
-        ],
-        "cssVar": "--network-line-1",
-        "dark": "#7fb3f0"
-      },
-      "network-line-2": {
-        "role": "data",
-        "displayName": "Network Line 2",
+      "status-defective-dot": {
+        "role": "status",
+        "displayName": "Defective dot",
         "canonical": "#c62828",
         "tonalRamp": [
-          "#381515",
-          "#672020",
-          "#9a2727",
-          "#d12b2b",
-          "#d75f5f",
-          "#de9292",
-          "#e9c2c2",
-          "#f7eded"
+          "#270000",
+          "#500000",
+          "#7d0e11",
+          "#ad2826",
+          "#de443e",
+          "#fc766b",
+          "#ffa497",
+          "#ffd1c5"
         ],
-        "cssVar": "--network-line-2",
-        "dark": "#ff7b72"
+        "cssVar": "--status-defective-dot",
+        "dark": "#ef6b61",
+        "purpose": "Carries the status colour in badges, split bar, machine cells."
       },
-      "network-line-3": {
-        "role": "data",
-        "displayName": "Network Line 3",
-        "canonical": "#1e7a4c",
+      "status-retired-fg": {
+        "role": "status",
+        "displayName": "Retired text",
+        "canonical": "#4f5660",
         "tonalRamp": [
-          "#163626",
-          "#236443",
-          "#2c9561",
-          "#32c97e",
-          "#64d29b",
-          "#96dab8",
-          "#c3e7d5",
-          "#eef7f2"
+          "#090b0f",
+          "#22252b",
+          "#3d4249",
+          "#5b626b",
+          "#7b838e",
+          "#9fa6af",
+          "#c4cad2",
+          "#eaeff6"
         ],
-        "cssVar": "--network-line-3",
-        "dark": "#6fcf9a"
+        "cssVar": "--status-retired-fg",
+        "dark": "#b4bac2",
+        "purpose": "Text and icons that name the status."
       },
-      "network-line-4": {
-        "role": "data",
-        "displayName": "Network Line 4",
-        "canonical": "#9a6d00",
+      "status-retired-bg": {
+        "role": "status",
+        "displayName": "Retired tint",
+        "canonical": "#eceef1",
         "tonalRamp": [
-          "#40310c",
-          "#78590e",
-          "#b7840b",
-          "#fbb201",
-          "#f5c040",
-          "#f1d07f",
-          "#f2e1b8",
-          "#faf5eb"
+          "#0b0b0c",
+          "#242526",
+          "#414244",
+          "#606163",
+          "#818285",
+          "#a3a5a7",
+          "#c8c9cb",
+          "#edeef0"
         ],
-        "cssVar": "--network-line-4",
-        "dark": "#f2b400"
+        "cssVar": "--status-retired-bg",
+        "dark": "#23272d",
+        "purpose": "Soft fills: icon chips, calendar bars."
       },
-      "network-line-5": {
-        "role": "data",
-        "displayName": "Network Line 5",
-        "canonical": "#5e6570",
+      "status-retired-dot": {
+        "role": "status",
+        "displayName": "Retired dot",
+        "canonical": "#8b929c",
         "tonalRamp": [
-          "#242629",
-          "#3f4248",
-          "#595f68",
-          "#737b89",
-          "#9399a3",
-          "#b3b7bd",
-          "#d3d5d8",
-          "#f2f2f3"
+          "#090b0f",
+          "#22252a",
+          "#3e4249",
+          "#5c626a",
+          "#7c838d",
+          "#9fa6ae",
+          "#c4cad1",
+          "#eaeff5"
         ],
-        "cssVar": "--network-line-5",
-        "dark": "#a7b0bf"
+        "cssVar": "--status-retired-dot",
+        "dark": "#6f7680",
+        "purpose": "Carries the status colour in badges, split bar, machine cells."
       },
-      "network-transfer": {
-        "role": "data",
-        "displayName": "Network Transfer",
+      "status-pending-fg": {
+        "role": "status",
+        "displayName": "Pending text",
+        "canonical": "#7a5600",
+        "tonalRamp": [
+          "#150800",
+          "#342100",
+          "#563d08",
+          "#7b5b1e",
+          "#a17b36",
+          "#c1a066",
+          "#e2c594",
+          "#ffebc3"
+        ],
+        "cssVar": "--status-pending-fg",
+        "dark": "#f0b429",
+        "purpose": "Text and icons that name the status."
+      },
+      "status-pending-bg": {
+        "role": "status",
+        "displayName": "Pending tint",
+        "canonical": "#fff4d6",
+        "tonalRamp": [
+          "#0e0b03",
+          "#2a2517",
+          "#48422f",
+          "#69614a",
+          "#8c8267",
+          "#ada58d",
+          "#d0c9b4",
+          "#f5eedd"
+        ],
+        "cssVar": "--status-pending-bg",
+        "dark": "rgb(224 161 0 / 14%)",
+        "purpose": "Soft fills: icon chips, calendar bars."
+      },
+      "status-pending-dot": {
+        "role": "status",
+        "displayName": "Pending dot",
         "canonical": "#e0a100",
         "tonalRamp": [
-          "#40320c",
-          "#785b0e",
-          "#b7860b",
-          "#fbb401",
-          "#f5c240",
-          "#f1d17f",
-          "#f2e2b8",
-          "#faf6eb"
+          "#1a0500",
+          "#3c1d00",
+          "#613800",
+          "#885500",
+          "#b17500",
+          "#d09b30",
+          "#efc170",
+          "#ffe9a8"
+        ],
+        "cssVar": "--status-pending-dot",
+        "dark": "#e0a100",
+        "purpose": "Carries the status colour in badges, split bar, machine cells."
+      },
+      "chart-1": {
+        "role": "chart",
+        "displayName": "Chart series 1",
+        "canonical": "#6b88c4",
+        "tonalRamp": [
+          "#030a1e",
+          "#162442",
+          "#2e4168",
+          "#486092",
+          "#6581bc",
+          "#8ba5da",
+          "#b2c9f8",
+          "#dbefff"
+        ],
+        "cssVar": "--chart-1",
+        "dark": "#6f8fc8",
+        "purpose": "Series order 1."
+      },
+      "chart-2": {
+        "role": "chart",
+        "displayName": "Chart series 2",
+        "canonical": "#9a6d00",
+        "tonalRamp": [
+          "#170700",
+          "#372000",
+          "#5a3b00",
+          "#7f5900",
+          "#a7791d",
+          "#c69e58",
+          "#e6c489",
+          "#ffeaba"
+        ],
+        "cssVar": "--chart-2",
+        "dark": "#f0b429",
+        "purpose": "Series order 2."
+      },
+      "chart-3": {
+        "role": "chart",
+        "displayName": "Chart series 3",
+        "canonical": "#1e7a4c",
+        "tonalRamp": [
+          "#001103",
+          "#002e17",
+          "#0f4f2f",
+          "#27714a",
+          "#419666",
+          "#70b78c",
+          "#9ed9b4",
+          "#cbfddd"
+        ],
+        "cssVar": "--chart-3",
+        "dark": "#6fd39a",
+        "purpose": "Series order 3."
+      },
+      "chart-4": {
+        "role": "chart",
+        "displayName": "Chart series 4",
+        "canonical": "#5e6570",
+        "tonalRamp": [
+          "#090b0f",
+          "#22252b",
+          "#3d424a",
+          "#5c626b",
+          "#7c838e",
+          "#9fa5b0",
+          "#c4cad3",
+          "#eaeff6"
+        ],
+        "cssVar": "--chart-4",
+        "dark": "#9aa1ab",
+        "purpose": "Series order 4."
+      },
+      "chart-5": {
+        "role": "chart",
+        "displayName": "Chart series 5",
+        "canonical": "#b45309",
+        "tonalRamp": [
+          "#200000",
+          "#451200",
+          "#6d2b00",
+          "#98460a",
+          "#c56325",
+          "#e48c5b",
+          "#ffb58b",
+          "#ffdebc"
+        ],
+        "cssVar": "--chart-5",
+        "dark": "#f3a35b",
+        "purpose": "Series order 5."
+      },
+      "chart-track": {
+        "role": "chart",
+        "displayName": "Chart Track",
+        "canonical": "#eef0f2",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a3a5a7",
+          "#c8c9cb",
+          "#edeef0"
+        ],
+        "cssVar": "--chart-track",
+        "dark": "#1e2227",
+        "purpose": "Bar track."
+      },
+      "network-transfer": {
+        "role": "chart",
+        "displayName": "Transfer Amber",
+        "canonical": "#e0a100",
+        "tonalRamp": [
+          "#1a0500",
+          "#3c1d00",
+          "#613800",
+          "#885500",
+          "#b17500",
+          "#d09b30",
+          "#efc170",
+          "#ffe9a8"
         ],
         "cssVar": "--network-transfer",
-        "dark": "#f2b400"
+        "dark": "#f0b429",
+        "purpose": "Solid edge of a transfer bar in the calendar."
       }
     },
     "typographyMeta": {
+      "hero": {
+        "displayName": "Hero name",
+        "purpose": "Machine name in the equipment hero; clamp(24px, 2.3vw, 34px). Not a heading.",
+        "cssVar": "--text-hero"
+      },
       "display": {
         "displayName": "Display",
-        "purpose": "Board numerals and KPI values; one per board."
+        "purpose": "KPI and stat values; clamp(22px, 2vw, 30px) inside stat tiles.",
+        "cssVar": "--text-display"
       },
       "headline": {
-        "displayName": "Headline",
-        "purpose": "Page title, one per page."
+        "displayName": "Page title",
+        "purpose": "h1 in the top bar; 20px when rendered inline on phones.",
+        "cssVar": "--text-h1"
       },
       "title": {
-        "displayName": "Title",
-        "purpose": "Panel and dialog titles."
-      },
-      "board-title": {
-        "displayName": "Board Title",
-        "purpose": "Title inside a board band."
+        "displayName": "Card title",
+        "purpose": "h2 in the ruled card header and dialog titles.",
+        "cssVar": "--text-h2"
       },
       "subtitle": {
-        "displayName": "Subtitle",
-        "purpose": "Sub-sections."
+        "displayName": "Sub-section",
+        "purpose": "h3 inside cards.",
+        "cssVar": "--text-h3"
+      },
+      "stat-label": {
+        "displayName": "Stat label",
+        "purpose": "Label beside the icon chip in a stat tile; wraps, never clips."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Default text, tables, forms."
+        "purpose": "Default text, tables, forms; tabular figures.",
+        "cssVar": "--text-body"
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Helper text and metadata, muted."
+        "purpose": "Helper text, metadata, table headers, units.",
+        "cssVar": "--text-caption"
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Uppercase tracked field labels and table headers; never an eyebrow.",
-        "textTransform": "uppercase"
+        "purpose": "Uppercase field-style label; sidebar groups use it in sentence case.",
+        "cssVar": "--text-label"
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Serials, codes, initials, count tags.",
+        "cssVar": "--font-mono"
       }
     },
     "themes": {
-      "attribute": "[data-theme='dark']",
-      "note": "Every colour token has a dark value (colorMeta.<token>.dark); light is the default and outdoor mode."
+      "default": "light",
+      "dark": {
+        "selector": "[data-theme='dark']",
+        "switch": "ThemeService (core/theme.service.ts), saved in localStorage",
+        "note": "Near-black canvas (#090b0d), dark islands (#121519), softer status colours, amber focus ring, dark equipment renders."
+      }
     },
     "shadows": [
       {
-        "name": "shadow-1",
-        "value": "0 1px 2px rgb(17 20 24 / 8%)",
-        "dark": "0 1px 2px rgb(0 0 0 / 45%)",
-        "purpose": "Hairline lift for panels and KPI tiles; never on boards."
+        "name": "shadow-island",
+        "value": "0 1px 2px rgb(17 20 24 / 4%), 0 4px 12px rgb(17 20 24 / 3%)",
+        "dark": "0 0 0 1px rgb(255 255 255 / 2%)",
+        "purpose": "Shell islands only (sidebar islands, top bar, page island)."
       },
       {
         "name": "shadow-2",
-        "value": "0 8px 24px rgb(17 20 24 / 14%), 0 2px 6px rgb(17 20 24 / 8%)",
-        "dark": "0 8px 24px rgb(0 0 0 / 55%), 0 2px 6px rgb(0 0 0 / 40%)",
-        "purpose": "Overlays only: menus, notification panel, dialogs, mobile drawer."
+        "value": "0 8px 24px rgb(17 20 24 / 12%), 0 2px 6px rgb(17 20 24 / 6%)",
+        "dark": "0 8px 24px rgb(0 0 0 / 50%), 0 2px 6px rgb(0 0 0 / 40%)",
+        "purpose": "Menus, popovers, notification panel, dialogs, mobile drawer."
+      },
+      {
+        "name": "shadow-1",
+        "value": "none",
+        "purpose": "Cards and tiles: flat."
       }
     ],
     "borders": [
       {
-        "name": "border-frame",
-        "value": "2px",
-        "purpose": "Board frame and the ink rule above board fields."
+        "name": "island",
+        "value": "1px solid var(--color-border)",
+        "purpose": "Islands and cards."
       },
       {
-        "name": "hairline",
-        "value": "1px",
-        "purpose": "Panels, filters, fields, field dividers."
+        "name": "rule",
+        "value": "1px solid var(--color-border-soft)",
+        "purpose": "Card header rule, row rules, stat tile outline."
       }
     ],
     "focus": {
-      "ring": "2px solid var(--color-focus-ring), offset 2px",
-      "onBrand": "var(--color-focus-ring-on-brand) (amber)",
-      "dark": "amber everywhere"
+      "value": "outline: 2px solid var(--color-focus-ring); outline-offset: 2px",
+      "material": "mat.strong-focus-indicators, 2px, keyboard focus only"
     },
     "motion": [
       {
         "name": "transition",
-        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Hover, expand and state changes only; no count-up numbers. Reduced motion removes transitions and animations except progress bars."
+        "value": "160ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hover, expand, drawer and state changes."
+      },
+      {
+        "name": "hero-slide",
+        "value": "420ms cubic-bezier(0.2, 0.7, 0.2, 1), translateX(32px) with fade",
+        "purpose": "Dashboard hero carousel step (every 7s, paused on hover or focus)."
+      },
+      {
+        "name": "load",
+        "value": "600ms easeOutCubic",
+        "purpose": "KPI count-up and chart draw on the first load only."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Removes transitions, slides and count-ups; progress bars keep moving."
       }
     ],
     "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width 599px",
+        "purpose": "Tables hide secondary columns; row lists wrap."
+      },
+      {
+        "name": "glove-targets",
+        "value": "max-width 767px",
+        "purpose": "Buttons and toggles grow to 44px."
+      },
       {
         "name": "form-two-column",
         "value": "768px"
       },
       {
-        "name": "nav-drawer",
-        "value": "max-width 959px"
+        "name": "shell-drawer",
+        "value": "max-width 959px",
+        "purpose": "Sidebar becomes a drawer; page header renders inline."
+      },
+      {
+        "name": "dash-stack",
+        "value": "max-width 1100px",
+        "purpose": "Dashboard cards go full width."
+      },
+      {
+        "name": "subtitle-hide",
+        "value": "max-width 1199px",
+        "purpose": "Page subtitle hides in the top bar."
+      },
+      {
+        "name": "hero-stack",
+        "value": "max-width 1320px",
+        "purpose": "Hero stats move under the photo and facts; one row of four tiles."
       }
     ],
     "layout": {
-      "sidenavWidth": "240px",
-      "topbarHeight": "64px",
-      "contentMaxWidth": "1280px",
-      "bandHeight": "36px",
-      "targetMin": "44px"
+      "sidenavWidth": "248px",
+      "sidenavRail": "64px",
+      "sidenavResize": "224px to 360px",
+      "topbarHeight": "52px",
+      "contentMaxWidth": "1440px",
+      "contentPadding": "24px (16px under 960px)",
+      "targetMin": "44px",
+      "dashGrid": "12 columns, span-7 / span-5"
     },
     "icons": {
-      "family": "Material Symbols Rounded",
-      "sizes": "20px in buttons and tables, 22px in nav",
-      "rule": "Next to labels, not instead of them; never in board bands; no decorative icon tiles."
+      "set": "Material Symbols Rounded",
+      "size": "18px to 20px",
+      "rules": "One muted icon per card header; tinted icon chips on stat tiles; icon-only buttons need a tooltip and aria-label."
     },
-    "specifiedNotBuilt": [
-      {
-        "name": "Fleet network",
-        "source": "docs/design/fleet-network-reference.html (redrawn in Site Board palette)",
-        "tokens": [
-          "network-ground",
-          "network-station",
-          "network-station-ring",
-          "network-line-1..5",
-          "network-transfer"
-        ],
-        "depends": [
-          "#114",
-          "#119"
-        ]
-      },
-      {
-        "name": "Site Board dashboard composition",
-        "source": "docs/design/site-board-dashboard.html",
-        "note": "Needs your action, fleet board, fleet network, site boards with budget meters."
-      },
-      {
-        "name": "Blue band placement (side nav vs top bar)",
-        "note": "Decided in #138."
-      }
-    ]
+    "imagery": {
+      "equipment": "frontend/public/equipment/<type>.webp and <type>-dark.webp for excavator, crane, loader, bulldozer, compactor and generic",
+      "provenance": "Generated renders of unbranded machines, not photos of real products. Light renders are cut out of a white studio; dark renders keep their contact shadow.",
+      "component": "<app-equipment-image size=\"thumb|hero\">"
+    }
   },
   "components": [
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one amber action per view; dark ink text, square corners.",
-      "html": "<button class=\"ds-btn-primary\">New reservation</button>",
-      "css": ".ds-btn-primary{background:var(--color-primary);color:var(--color-on-primary);border:0;border-radius:var(--radius-sm);height:40px;padding:0 24px;font:600 14px/1 var(--font-sans);cursor:pointer;transition:background var(--transition)}.ds-btn-primary:hover{background:var(--color-primary-hover)}.ds-btn-primary:active{background:var(--color-primary-pressed)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
+      "description": "The one action per view: outlined amber, never a filled block.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M11 5h2v14h-2zM5 11h14v2H5z\" fill=\"currentColor\"/></svg>New reservation</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--color-primary-outline);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-primary-text);font:500 14px var(--font-sans);cursor:pointer;transition:background var(--transition),border-color var(--transition)} .ds-btn-primary svg{color:var(--color-primary)} .ds-btn-primary:hover{background:var(--color-primary-wash);border-color:var(--color-primary)} .ds-btn-primary:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Stroked secondary action: white, ink text, hairline outline.",
-      "html": "<button class=\"ds-btn-secondary\">Export</button>",
-      "css": ".ds-btn-secondary{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--radius-sm);height:40px;padding:0 24px;font:600 14px/1 var(--font-sans);cursor:pointer;transition:background var(--transition)}.ds-btn-secondary:hover{background:var(--color-surface-alt)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
+      "description": "Neutral stroked button for every other action.",
+      "html": "<button class=\"ds-btn-secondary\">Site costs</button>",
+      "css": ".ds-btn-secondary{height:36px;padding:0 14px;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font:500 14px var(--font-sans);cursor:pointer;transition:background var(--transition)} .ds-btn-secondary:hover{background:var(--color-surface-hover)} .ds-btn-secondary:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
     },
     {
-      "name": "Site Board",
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The one container recipe: white, 1px border, 6px corners, ruled header with a muted icon, no description line.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-header\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg><h2>Fleet status</h2><span class=\"ds-spacer\"></span><a href=\"#\">All machines &rsaquo;</a></div><p>Card content.</p></section>",
+      "css": ".ds-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:16px;font:14px/1.5 var(--font-sans);color:var(--color-text)} .ds-card-header{display:flex;align-items:center;gap:8px;min-height:48px;margin:-16px -16px 16px;padding:8px 16px;border-bottom:1px solid var(--color-border-soft)} .ds-card-header svg{color:var(--color-text-faint)} .ds-card-header h2{margin:0;font:500 15px/1.3 var(--font-heading)} .ds-spacer{flex:1} .ds-card-header a{font-size:13px;color:var(--color-text-muted);text-decoration:none} .ds-card-header a:hover{color:var(--color-text)} .ds-card-header a:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
+    },
+    {
+      "name": "Stat Tile",
       "kind": "custom",
-      "refersTo": "site-board",
-      "description": "Signature container: blue frame and band, one wide numeral, labelled fields under a 2px ink rule.",
-      "html": "<section class=\"ds-board\"><header class=\"ds-board-band\"><h2>Pipera Business Park</h2><span class=\"ds-board-tag\">Site</span></header><div class=\"ds-board-body\"><span class=\"ds-board-num\">112%</span> of budget spent</div><dl class=\"ds-board-fields\"><div><dt>Budget</dt><dd>20.000,00 RON</dd></div><div><dt>Spent</dt><dd>22.480,00 RON</dd></div><div><dt>Ends</dt><dd>31 Mar 2027</dd></div></dl></section>",
-      "css": ".ds-board{display:flex;flex-direction:column;background:var(--color-surface);color:var(--color-text);border:var(--border-frame) solid var(--color-frame);border-radius:var(--radius-sm);overflow:hidden;font-family:var(--font-sans);font-size:var(--text-body);max-width:420px}.ds-board-band{display:flex;align-items:center;gap:var(--space-3);min-height:var(--band-height);padding:0 var(--space-4);background:var(--color-brand);color:var(--color-on-brand)}.ds-board-band h2{margin:0;font-size:var(--text-h3);font-weight:700;font-stretch:var(--font-stretch-heading)}.ds-board-tag{font-size:var(--text-label);font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--color-on-brand-muted)}.ds-board-body{padding:var(--space-4);display:flex;align-items:flex-end;gap:var(--space-2);color:var(--color-text-muted)}.ds-board-num{font-size:var(--text-display);font-weight:800;font-stretch:var(--font-stretch-display);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.01em;color:var(--color-text)}.ds-board-fields{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0;border-top:var(--border-frame) solid var(--color-rule)}.ds-board-fields>div{padding:var(--space-2) var(--space-4);border-right:1px solid var(--color-border)}.ds-board-fields>div:last-child{border-right:0}.ds-board-fields dt{font-size:var(--text-label);font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--color-text-muted)}.ds-board-fields dd{margin:var(--space-1) 0 0;font-weight:700;font-variant-numeric:tabular-nums}"
-    },
-    {
-      "name": "Panel",
-      "kind": "card",
-      "refersTo": "panel",
-      "description": "The default quiet container: white, hairline border, 4px corners, 24px padding.",
-      "html": "<section class=\"ds-panel\"><h2>Recent reservations</h2><p>Tables and lists live in panels.</p></section>",
-      "css": ".ds-panel{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-1);padding:var(--space-5);font-family:var(--font-sans);font-size:var(--text-body)}.ds-panel h2{margin:0 0 var(--space-4);font-size:var(--text-h2);font-weight:700;font-stretch:var(--font-stretch-heading)}.ds-panel p{margin:0;color:var(--color-text-muted)}"
-    },
-    {
-      "name": "KPI Tile",
-      "kind": "card",
-      "refersTo": "kpi-tile",
-      "description": "Uppercase label over a wide display numeral; links to the work it counts.",
-      "html": "<a class=\"ds-kpi\" href=\"#\"><span class=\"ds-kpi-label\">Pending approvals</span><span class=\"ds-kpi-value\">7</span></a>",
-      "css": ".ds-kpi{display:flex;flex-direction:column;gap:var(--space-1);background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-1);padding:var(--space-5);font-family:var(--font-sans);text-decoration:none;max-width:240px;transition:background var(--transition)}.ds-kpi:hover{background:var(--color-surface-alt)}.ds-kpi:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}.ds-kpi-label{font-size:var(--text-label);font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--color-text-muted)}.ds-kpi-value{font-size:var(--text-display);font-weight:800;font-stretch:var(--font-stretch-display);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.01em}"
-    },
-    {
-      "name": "Side Navigation",
-      "kind": "nav",
-      "refersTo": "sidenav",
-      "description": "Regulatory-blue shell navigation; active item white with an amber icon and edge bar.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"active\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M4 13h7V4H4zm0 7h7v-5H4zm9 0h7v-9h-7zm0-16v5h7V4z\"/></svg>Dashboard</a><a href=\"#\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14z\"/></svg>Reservations</a></nav>",
-      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:var(--sidenav-width);padding:var(--space-4) var(--space-3);background:var(--color-sidenav);color:var(--color-sidenav-text);font-family:var(--font-sans);font-size:var(--text-body)}.ds-nav a{position:relative;display:flex;align-items:center;gap:var(--space-3);min-height:var(--target-min);padding:0 var(--space-3);border-radius:var(--radius-sm);color:inherit;text-decoration:none;font-weight:500;transition:background var(--transition),color var(--transition)}.ds-nav a:hover{background:rgb(255 255 255 / 6%);color:var(--color-on-brand)}.ds-nav a.active{background:rgb(255 255 255 / 8%);color:var(--color-on-brand)}.ds-nav a.active svg{color:var(--color-primary)}.ds-nav a.active::before{content:\"\";position:absolute;left:calc(-1 * var(--space-3));top:8px;bottom:8px;width:3px;background:var(--color-primary)}.ds-nav a:focus-visible{outline:2px solid var(--color-focus-ring-on-brand);outline-offset:2px}"
+      "refersTo": "stat-tile",
+      "description": "Dashboard and hero KPI: tinted icon chip, wrapping label top-aligned with it, neutral figure with unit.",
+      "html": "<div class=\"ds-stat\"><span class=\"ds-stat-label\"><span class=\"ds-chip ds-tone-service\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z\" fill=\"currentColor\"/></svg></span><span class=\"ds-stat-text\">In workshop</span></span><span class=\"ds-stat-value\"><b>3</b><small>0 defective</small></span></div>",
+      "css": ".ds-stat{display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:12px 14px;background:var(--color-surface);border:1px solid var(--color-border-soft);border-radius:var(--radius-md);font-family:var(--font-sans);transition:border-color var(--transition)} .ds-stat:hover{border-color:var(--color-border)} .ds-stat-label{display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:500;line-height:1.25;color:var(--color-text-2);text-wrap:balance} .ds-stat-text{padding-top:6px} .ds-chip{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:var(--radius-md);border:1px solid var(--color-border-soft);background:var(--color-surface-alt);color:var(--color-text-muted)} .ds-tone-service{background:color-mix(in srgb,var(--status-service-dot) 11%,var(--color-surface));border-color:color-mix(in srgb,var(--status-service-dot) 18%,transparent);color:var(--status-service-fg)} .ds-stat-value{display:flex;align-items:baseline;gap:5px} .ds-stat-value b{font:500 30px/1 var(--font-heading);letter-spacing:-0.02em;color:var(--color-text)} .ds-stat-value small{font-size:12.5px;color:var(--color-text-muted)}"
     },
     {
       "name": "Status Badge",
       "kind": "chip",
-      "refersTo": "status-available",
-      "description": "The only carrier of status colour: tinted background, matching text, small dot. Colours are built; the shipped badge is still a 999px pill from before #137, so this snippet shows the square-world shape the badge has not yet adopted.",
-      "html": "<span class=\"ds-badge ds-available\">Available</span> <span class=\"ds-badge ds-service\">In workshop</span> <span class=\"ds-badge ds-defective\">Defective</span> <span class=\"ds-badge ds-pending\">Pending</span>",
-      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--radius-sm);font:600 var(--text-caption)/20px var(--font-sans);white-space:nowrap}.ds-badge::before{content:\"\";width:6px;height:6px;border-radius:50%;background:currentColor}.ds-available{background:var(--status-available-bg);color:var(--status-available-fg)}.ds-service{background:var(--status-service-bg);color:var(--status-service-fg)}.ds-defective{background:var(--status-defective-bg);color:var(--status-defective-fg)}.ds-pending{background:var(--status-pending-bg);color:var(--status-pending-fg)}"
+      "refersTo": "status-badge",
+      "description": "The only way a status is written: neutral pill, colour in the dot.",
+      "html": "<span class=\"ds-badge\"><i style=\"--dot:var(--status-service-dot)\"></i>In workshop</span> <span class=\"ds-badge\"><i style=\"--dot:var(--status-available-dot)\"></i>Available</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;padding:0 9px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-surface);color:var(--color-text-2);font:500 12px/20px var(--font-sans);white-space:nowrap} .ds-badge i{width:6px;height:6px;border-radius:50%;background:var(--dot)}"
     },
     {
-      "name": "Select Field",
+      "name": "Side Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "White nav island with grouped 38px rows; active item in amber haze with a filled amber icon.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-group\">Fleet</span><a href=\"#\" class=\"ds-active\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"currentColor\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"currentColor\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"currentColor\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"currentColor\"/></svg>Dashboard</a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg>Calendar</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:232px;padding:8px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-island);box-shadow:var(--shadow-island);font:14px var(--font-sans);color:var(--color-sidenav-text)} .ds-nav-group{padding:16px 12px 4px;font-size:12.5px;color:var(--color-text-faint)} .ds-nav a{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:var(--radius-sm);color:inherit;text-decoration:none;transition:background var(--transition),color var(--transition)} .ds-nav a svg{color:var(--color-text-muted)} .ds-nav a:hover{background:var(--color-surface-hover);color:var(--color-text)} .ds-nav a:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px} .ds-nav a.ds-active{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:500} .ds-nav a.ds-active svg{color:var(--color-primary)}"
+    },
+    {
+      "name": "Compact Field",
       "kind": "input",
-      "refersTo": "select-field",
-      "description": "Native select in the shell: white, hairline border, 4px corners, global focus ring.",
-      "html": "<select class=\"ds-select\" aria-label=\"Role\"><option>Fleet manager</option><option>Site manager</option></select>",
-      "css": ".ds-select{font:400 var(--text-body) var(--font-sans);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:6px var(--space-3);min-height:var(--target-min);cursor:pointer}.ds-select:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
+      "refersTo": "compact-field",
+      "description": "36px outlined toolbar field for filters.",
+      "html": "<label class=\"ds-field\"><span>Site</span><select><option>All sites</option><option>Voluntari</option></select></label>",
+      "css": ".ds-field{position:relative;display:inline-block;width:220px;font:13.5px var(--font-sans)} .ds-field span{position:absolute;top:-7px;left:9px;padding:0 4px;background:var(--color-surface);font-size:12px;color:var(--color-text-muted)} .ds-field select{width:100%;height:36px;padding:0 10px;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font:inherit} .ds-field select:hover{border-color:var(--color-text-muted)} .ds-field select:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}"
+    },
+    {
+      "name": "Calendar Events",
+      "kind": "custom",
+      "refersTo": "calendar-event-transfer",
+      "description": "Timeline bars: reserved, pending (dashed amber), maintenance, transfer (white, solid amber edge, amber-ink text), finished maintenance (grey). Truncated labels carry a tooltip.",
+      "html": "<div class=\"ds-events\"><button class=\"ds-ev ds-reserved\" title=\"Reservation · Voluntari\">Reservation · Voluntari</button><button class=\"ds-ev ds-pending\" title=\"Request · Giurgiu\">Request · Giurgiu</button><button class=\"ds-ev ds-service\" title=\"Revision\">Revision</button><button class=\"ds-ev ds-transfer\" title=\"Transfer · Bucharest\">Transfer · Bucharest</button><button class=\"ds-ev ds-done\" title=\"Repair (done)\">Repair (done)</button></div>",
+      "css": ".ds-events{display:grid;gap:4px;width:220px} .ds-ev{height:30px;padding:0 8px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);color:var(--fg);font:500 12px var(--font-sans);text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer} .ds-ev:hover{filter:brightness(0.97)} .ds-ev:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:1px} .ds-reserved{--bg:var(--status-reserved-bg);--fg:var(--status-reserved-fg);--line:color-mix(in srgb,var(--status-reserved-dot) 35%,transparent)} .ds-pending{--bg:var(--status-pending-bg);--fg:var(--status-pending-fg);--line:var(--status-pending-dot);border-style:dashed} .ds-service{--bg:var(--status-service-bg);--fg:var(--status-service-fg);--line:color-mix(in srgb,var(--status-service-dot) 35%,transparent)} .ds-transfer{--bg:var(--color-surface);--fg:var(--color-primary-text);--line:var(--network-transfer)} .ds-done{--bg:var(--color-surface-alt);--fg:var(--color-text-muted);--line:var(--color-border)}"
     }
   ],
   "narrative": {
-    "northStar": "The Site Board",
-    "overview": "Every Romanian construction site carries a legal identification board at its gate: a regulatory-blue band, a white framed panel, labelled fields and a few big figures that can be read from across a yard. Fleet Manager borrows that object as its whole visual language. Sites and machines are presented as official boards; the shell is the same blue; figures are wide, heavy and tabular. The aim is a tool that looks like it belongs on site rather than in a generic SaaS dashboard.\n\nThe system is dense but calm. A light steel ground holds white surfaces; near-black ink draws the rules; one amber marks what the user should act on. Boards are scarce and reserved for the facts a page is about; everything else is a quiet panel or table with a 1px border. Depth comes from frames and rules, not from floating cards. The same app is used at an office desk and on a phone in sunlight with gloves, so contrast is high, targets are 44px and nothing depends on hover.\n\nDark mode is a night rendition of the same board: a navy ground, lighter blue frames, pale ink rules and an amber focus ring. Every token has a dark value under `[data-theme='dark']`; components reference tokens and follow automatically.",
+    "northStar": "Crisp islands",
+    "overview": "The app is a set of white islands on a light grey canvas. The sidebar is a stack of islands (logo, navigation, account) and the main column is two (top bar, page), all 2px apart, each with a crisp 1px border and an 8px corner. Inside the page island everything is one calm card recipe: a white surface, a 1px border, a 6px corner and a ruled header with one muted icon and a medium-weight title. Nothing floats, nothing is filled loud. The one amber action is outlined, not a block, and status colour lives in a small dot next to a plain label.\n\nWhere a page is about a machine, the machine is shown: a cut-out render of its equipment type, large in the hero on the dashboard and the detail page, small as a thumbnail at the start of table rows and lists. The images are generated renders of unbranded machines, one per type, with a light and a dark version. The fleet's state reads at a glance from neutral figures beside soft tinted icon chips, a thin split bar and one soft cell per machine.\n\nThe same app runs at an office desk and on a phone outdoors with gloves, so contrast passes AA in both themes, controls grow to 44px on small screens and nothing important is hover-only. Dark mode is the same island layout on a near-black canvas with dark islands, softer status colours and the dark renders.",
     "keyCharacteristics": [
-      "Regulatory blue owns the shell and the board bands; amber is the single action colour.",
-      "White boards framed in 2px blue on a light steel ground, with a 2px ink rule above labelled fields.",
-      "Archivo throughout; figures and titles set wide (118%) and heavy (800), always tabular.",
-      "Square 4px corners; flat, framed surfaces instead of soft elevation.",
-      "Status speaks only through one badge with a fixed colour map.",
-      "Glove-sized 44px targets on every site-role screen."
+      "White islands on a grey canvas, 2px apart, 1px borders, 8px island corners, 6px card corners, 5px control corners.",
+      "One card recipe: ruled header with a muted icon and a 500-weight Outfit title; no description line; never nested.",
+      "Amber is the action colour, drawn as an outline (soft amber border, amber-ink label, amber icon), at most one per view.",
+      "Status is a dot plus a label inside a neutral pill; colour never carries a status alone.",
+      "Geist for text, Outfit for titles and big figures, Geist Mono for serials and codes; every number tabular.",
+      "The machine is visible: type renders in the hero, tables and lists."
     ],
     "rules": [
       {
-        "name": "The One Amber Rule",
-        "body": "Amber marks action and attention only: the single primary button per view, the active nav item, the notification count, a transfer in transit. It is never body text on white and never carries white text.",
+        "name": "The Outlined Amber Rule",
+        "body": "Amber is the action colour and it is drawn, not poured: an outline, an icon, an underline, a dot. Amber text on white uses `primary-text`; text on an amber fill is always `on-primary`, never white.",
         "section": "colors"
       },
       {
-        "name": "The Badge-Only Status Rule",
-        "body": "Status colours appear only through the status badge. Nothing else is coloured green, red or orange to mean a machine's state.",
+        "name": "The Dot Carries the Colour Rule",
+        "body": "A status is a neutral label with a coloured dot (or a soft tint with a dark label). No saturated status blocks, and no status shown by colour alone: defective machine cells are also striped, overdue is a red dot beside neutral text.",
         "section": "colors"
       },
       {
-        "name": "The Blue Belongs to the Board Rule",
-        "body": "Regulatory blue fills the shell and board bands; content surfaces stay white. Blue as a fill anywhere else turns a panel into a board, which it must earn.",
+        "name": "The In Workshop Rule",
+        "body": "The `in_service` state is called \"In workshop\" wherever it is named, because on site \"in service\" means \"working\".",
         "section": "colors"
       },
       {
-        "name": "The Wide Numeral Rule",
-        "body": "Figures that matter are set wide, heavy and tabular, carry their unit (RON, h, days) and are never animated through intermediate values.",
+        "name": "The Tabular Figures Rule",
+        "body": "Every number in the app is tabular (`font-variant-numeric: tabular-nums` on the body) and carries its unit (RON, h, days, machines). Big figures are neutral; colour belongs to the chip beside them.",
         "section": "typography"
       },
       {
-        "name": "The Label Is a Field Rule",
-        "body": "The uppercase tracked label names a field, a column or a board's category. It never sits above a heading as a decorative eyebrow.",
+        "name": "The No Title Block Rule",
+        "body": "Pages have no big title block. The page title and its one primary action live in the top bar through the page header component.",
         "section": "typography"
       },
       {
         "name": "The Glove Target Rule",
-        "body": "Every control on a page a site manager or operator uses is at least 44px tall, and whole list rows are the link. No action is hover-only.",
+        "body": "On any page a site manager or operator uses, every control is at least 44px tall on small screens and whole list rows are the link. No action is hover-only.",
         "section": "layout"
       },
       {
-        "name": "The Framed-Not-Floating Rule",
-        "body": "Resting surfaces are separated by frames, rules and hairlines. A soft shadow on a board, or anything above `shadow-1` on a resting surface, is wrong.",
+        "name": "The Border Not Shadow Rule",
+        "body": "A card never has a shadow. If two surfaces need separating, use a border, a soft rule or the canvas gap.",
         "section": "elevation"
-      },
-      {
-        "name": "The Square Corner Rule",
-        "body": "No radius above 6px on surfaces or controls. The board is a signboard, not a card.",
-        "section": "shapes"
       }
     ],
     "dos": [
-      "Do take every colour, size, radius, shadow and duration from the tokens in `frontend/src/styles/_tokens.scss`; component styles contain only `var(--…)` references.",
-      "Do keep exactly one amber primary action per view, with dark ink text on it.",
-      "Do reserve the Site Board for the few facts a page is about, with one wide numeral and labelled fields under the 2px ink rule.",
-      "Do render every status through the status badge, and label `in_service` as \"In workshop\".",
-      "Do set figures wide, heavy and tabular, with their unit, and keep them still.",
-      "Do keep controls on site-role pages at least 44px tall and check every screen at 375px and 1440px, light and dark.",
-      "Do keep the 2px focus ring with 2px offset, amber on blue surfaces."
+      "**Do** take every colour, size, radius, shadow and duration from `frontend/src/styles/_tokens.scss`; component styles reference `var(--…)` only.",
+      "**Do** keep the page template: page header (rendered in the top bar), optional filters, then cards on the page island.",
+      "**Do** build every container from the one card recipe: white, 1px border, 6px corners, ruled 48px header with one muted icon.",
+      "**Do** draw the primary action as the outlined amber button, at most one per view.",
+      "**Do** write status only through the status badge and show it as a dot plus a label; call `in_service` \"In workshop\".",
+      "**Do** give stat tiles a tinted icon chip and a neutral figure with its unit; let stat labels wrap, top-aligned with the chip.",
+      "**Do** show the machine: an equipment image thumbnail at the start of every equipment row and the hero render where a page is about one machine.",
+      "**Do** give a calendar transfer a white bar with a solid amber edge and amber-ink text, and give truncated event labels a tooltip.",
+      "**Do** keep controls at 44px on small screens and check every screen at 375px and 1440px, light and dark.",
+      "**Do** honour `prefers-reduced-motion`: no slides or count-ups, loading bars still move."
     ],
     "donts": [
-      "Don't put amber text on white (use `primary-text`) or white text on amber.",
-      "Don't colour a machine's state by hand or use status colours for anything but status.",
-      "Don't give boards a soft shadow or any resting surface more than `shadow-1`.",
-      "Don't round surfaces or controls beyond 6px.",
-      "Don't put icons in a board band or decorative icon tiles on KPIs.",
-      "Don't use the uppercase label as an eyebrow above a heading.",
-      "Don't make everything a board, nest panels, or animate numbers counting up.",
-      "Don't use a charting library's default palette; use `chart-1` to `chart-5` or the status colours."
+      "**Don't** fill large areas with amber, or put white text on amber or amber text (other than `primary-text`) on white.",
+      "**Don't** show a status as a saturated block or by colour alone.",
+      "**Don't** give cards or tiles a shadow; shadows belong to the shell islands (faint) and to overlays.",
+      "**Don't** add a description line under a card title or a subtitle that repeats the content.",
+      "**Don't** nest cards.",
+      "**Don't** colour a big figure; the colour lives in its chip.",
+      "**Don't** label the workshop state \"In service\".",
+      "**Don't** use gradients as decoration; the hero glow and the thumbnail well are the only soft fills.",
+      "**Don't** use a chart library's default palette; use `chart-1` to `chart-5` or the status dots.",
+      "**Don't** reintroduce the Site Board shell: no regulatory-blue sidebar, no blue bands, no wide heavy numerals."
     ]
   }
 }

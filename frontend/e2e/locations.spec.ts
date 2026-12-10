@@ -101,7 +101,7 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
       .getByRole('table', { name: 'Locations', exact: true })
       .getByRole('row')
       .filter({ hasText: name });
-    await expect(row).toContainText('0 / 0');
+    await expect(row).toContainText('0, 0');
     await row.getByRole('button', { name: 'Edit depot ' + name, exact: true }).click();
     await dialog.getByRole('textbox', { name: 'Address' }).fill('2 Depot Street');
     await dialog.getByRole('spinbutton', { name: 'Longitude' }).fill('26.123456');
@@ -119,7 +119,7 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
       .getByRole('table', { name: 'Locations', exact: true })
       .getByRole('row')
       .filter({ hasText: 'Site' })
-      .filter({ has: page.getByRole('link', { name: 'Edit site', exact: true }) })
+      .filter({ has: page.getByRole('link', { name: /^Edit site / }) })
       .first();
     await expect(siteRow).toBeVisible();
     await expect(siteRow.getByRole('button', { name: /Delete depot/ })).toHaveCount(0);
@@ -162,7 +162,7 @@ test('location list handles failure, empty results and depot deletion conflicts'
   await page.getByRole('button', { name: 'Delete depot Occupied depot' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Depot still holds equipment');
-  await expect(page.getByRole('cell', { name: 'Occupied depot', exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Occupied depot' })).toBeVisible();
   empty = true;
   await page.reload();
   await expect(page.getByText('No locations have been added yet.')).toBeVisible();

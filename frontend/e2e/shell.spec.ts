@@ -66,7 +66,7 @@ test.describe('mobile navigation', () => {
   test('closes after choosing a page', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('nav-toggle').click();
-    await page.getByRole('link', { name: 'Sites' }).click();
+    await page.getByRole('link', { name: 'Sites', exact: true }).click();
 
     await expect(page).toHaveURL(/\/sites$/);
     await expect(page.getByTestId('nav-backdrop')).toHaveCount(0);
