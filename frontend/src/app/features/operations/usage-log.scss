@@ -75,6 +75,11 @@ th.mat-mdc-header-cell {
   font-weight: 600;
 }
 
+td.muted-cell {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;

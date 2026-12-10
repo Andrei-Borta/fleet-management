@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,6 +33,7 @@ const CHECKLIST_ITEMS: SafetyItem[] = [
 @Component({
   selector: 'app-daily-checklist',
   imports: [
+    DatePipe,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -57,6 +59,9 @@ export class DailyChecklist {
   protected readonly items = signal(CHECKLIST_ITEMS.map((item) => ({ ...item })));
   protected readonly answeredCount = computed(() => this.items().filter((item) => item.ok !== null && item.ok !== undefined).length);
   protected readonly submitted = signal<ChecklistRead | null>(null);
+  protected readonly selectedName = computed(
+    () => this.equipment().find((item) => item.id === this.selectedEquipmentId())?.name ?? null,
+  );
   protected readonly criticalFailures = computed(() =>
     this.items().filter((item) => item.critical && item.ok === false),
   );

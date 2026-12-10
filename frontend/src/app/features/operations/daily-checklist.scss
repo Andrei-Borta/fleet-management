@@ -1,12 +1,9 @@
-.checklist-card {
-  padding: var(--space-4);
-}
-
 .panel-head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
 
   h2 {
     margin: 0;
@@ -25,12 +22,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 24px;
   padding: 0 10px;
-  border: 1px solid var(--color-border);
   border-radius: 999px;
+  background: var(--status-pending-bg);
+  color: var(--status-pending-fg);
   font-size: var(--text-caption);
-  color: var(--color-text-2);
+  font-weight: 500;
   white-space: nowrap;
 
   &::before {
@@ -41,15 +39,28 @@
     background: var(--status-pending-dot);
   }
 
+  &.done {
+    background: var(--status-available-bg);
+    color: var(--status-available-fg);
+  }
+
   &.done::before {
     background: var(--status-available-dot);
   }
 }
 
+mat-progress-bar,
+.error-state,
+.empty-state {
+  margin: var(--space-4);
+}
+
 .form-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border-soft);
 }
 
 .form-fields mat-form-field {
@@ -57,18 +68,16 @@
 }
 
 .items-list {
-  margin: 0 calc(-1 * var(--space-4));
-  border-top: 1px solid var(--color-border-soft);
+  margin: 0;
 }
 
+// One line per item: mark, name and tag on the left, OK / Not OK on the right.
 .check-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  display: flow-root;
+  position: relative;
   min-width: 0;
   margin: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: 12px 180px 12px var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--color-border-soft);
 }
@@ -78,33 +87,33 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: 60%;
+  min-height: 28px;
   padding: 0;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .check-mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-text-faint);
+  border-radius: 4px;
   color: transparent;
-  font-size: 16px;
+  font-size: 15px;
+  font-variation-settings: 'FILL' 1, 'wght' 600;
 
   &.ok {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--status-available-dot) 16%, var(--color-surface));
-    color: var(--status-available-fg);
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
 
   &.bad {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--status-defective-dot) 14%, var(--color-surface));
-    color: var(--status-defective-fg);
+    border-color: var(--status-defective-dot);
+    background: var(--status-defective-dot);
+    color: var(--color-surface);
   }
 }
 
@@ -113,34 +122,39 @@
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  border: 1px solid var(--color-border);
   border-radius: 4px;
-  color: var(--color-text-muted);
-  font: 500 11px var(--font-mono);
+  background: var(--status-defective-bg);
+  color: var(--status-defective-fg);
+  font-size: 11px;
+  font-weight: 500;
 }
 
-// OK / Not OK as a segmented control; the radios stay real (visually hidden) for keyboards and tests.
+// OK / Not OK as a split control; the radios stay real (invisible) for keyboards, screen readers and tests.
 .answers {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
   display: inline-flex;
-  justify-content: flex-end;
-  margin-left: auto;
-  padding: 2px;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface-alt);
+  transform: translateY(-50%);
 }
 
 .answers label {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: 4px;
-  font-size: 13px;
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
   color: var(--color-text-muted);
   cursor: pointer;
   transition: background var(--transition), color var(--transition);
+}
+
+.answers label + label {
+  border-left: 1px solid var(--color-border);
 }
 
 .answers input {
@@ -153,20 +167,21 @@
   cursor: pointer;
 }
 
-.answers label:has(input:checked) {
-  background: var(--color-surface);
-  color: var(--color-text);
+.answers label:first-child:has(input:checked) {
+  background: var(--status-available-bg);
+  color: var(--status-available-fg);
   font-weight: 500;
-  box-shadow: 0 0 0 1px var(--color-border);
 }
 
 .answers label:last-child:has(input:checked) {
+  background: var(--status-defective-bg);
   color: var(--status-defective-fg);
+  font-weight: 500;
 }
 
 .answers label:has(input:focus-visible) {
   outline: 2px solid var(--color-focus-ring);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .answers label:has(input:disabled) {
@@ -178,7 +193,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin: var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-md);
 }
@@ -224,7 +239,10 @@
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
 }
 
 @media (max-width: 600px) {
@@ -234,18 +252,17 @@
   }
 
   .check-item {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--space-2);
+    padding-right: var(--space-4);
   }
 
   .check-item legend {
     float: none;
-    width: 100%;
   }
 
   .answers {
-    margin-left: 0;
+    position: static;
+    margin-top: var(--space-2);
+    transform: none;
   }
 
   .answers label {

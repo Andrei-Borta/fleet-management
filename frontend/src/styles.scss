@@ -566,7 +566,11 @@ a {
   --mat-tab-header-divider-color: var(--color-border);
   --mat-tab-header-divider-height: 1px;
   --mat-tab-container-height: 44px;
-  padding: 0 var(--space-2);
+
+  // Inset only the tab strip; the tab content runs to the card edges.
+  .mat-mdc-tab-header {
+    padding: 0 var(--space-2);
+  }
 
   .count-tag {
     margin-left: 6px;
