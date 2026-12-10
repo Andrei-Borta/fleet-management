@@ -66,7 +66,7 @@ const LOAD_ANIMATION_MS = 600;
     <app-page-header title="Dashboard" subtitle="Fleet overview">
       <a mat-stroked-button routerLink="/dashboard/costs">Site costs</a>
       @if (roles.can('reservations.request')) {
-        <a mat-flat-button routerLink="/reservations/new">New reservation</a>
+        <a mat-flat-button routerLink="/reservations/new"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">add</span>New reservation</a>
       }
     </app-page-header>
     <section aria-label="Fleet overview" [attr.aria-busy]="loading()">
@@ -89,6 +89,7 @@ const LOAD_ANIMATION_MS = 600;
                 <span class="stat-value">
                   <span class="text-display num" aria-hidden="true">{{ displayedCounts()[index] }}</span>
                   <span class="visually-hidden">{{ kpi.value }}</span>
+                  <span class="stat-unit">{{ kpi.unit }}</span>
                 </span>
               </div>
             }
@@ -112,11 +113,11 @@ const LOAD_ANIMATION_MS = 600;
                 <span class="fact-value">{{ spotText(spot) }}</span>
               </span>
               @if (roles.canVisit('/maintenance')) {
-                <a mat-flat-button routerLink="/maintenance">
-                  <span class="material-symbols-rounded" aria-hidden="true">build</span>Plan repair
+                <a mat-flat-button class="compact" routerLink="/maintenance">
+                  <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">build</span>Plan repair
                 </a>
               } @else {
-                <a mat-stroked-button [routerLink]="['/equipment', spot.equipment.id]">View machine</a>
+                <a mat-stroked-button class="compact" [routerLink]="['/equipment', spot.equipment.id]">View machine</a>
               }
             </div>
             <div heroFacts class="hero-fact">
@@ -141,13 +142,17 @@ const LOAD_ANIMATION_MS = 600;
         @if (data.total_equipment === 0) {
           <p class="text-muted">No equipment in the fleet yet.</p>
         }
-        <div class="dash-grid">
+      }
+    </section>
+    <div class="dash-grid">
+      <app-service-due-widget class="span-7" />
+      @if (fleet(); as data) {
           <section class="card fleet-status span-5" aria-labelledby="status-heading">
             <div class="card-header">
               <span class="card-icon material-symbols-rounded" aria-hidden="true">donut_small</span>
               <h2 id="status-heading">Fleet status</h2>
               <span class="spacer"></span>
-              <a class="header-link" routerLink="/equipment">All machines</a>
+              <a class="header-link" routerLink="/equipment">All machines<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
             </div>
             @if (data.total_equipment === 0) {
               <div class="empty-state"><p>No equipment to display.</p></div>
@@ -227,36 +232,29 @@ const LOAD_ANIMATION_MS = 600;
               }
             }
           </section>
-        </div>
       }
-    </section>
-    <div class="dash-grid widgets">
-      <app-service-due-widget class="span-7" />
       <app-pending-requests-widget class="span-5" />
     </div>
   `,
   styles: `
-    .hero { margin-bottom: var(--space-3); }
+    :host > section { display: block; margin-bottom: var(--space-3); }
     .hero-fallback { display: block; margin-bottom: var(--space-3); }
     .hero-fallback .stat-grid { grid-template-columns: repeat(4, 1fr); }
     .priority { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-caption); font-weight: 500; color: var(--status-defective-fg); }
     .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--status-defective-dot); box-shadow: 0 0 0 3px var(--status-defective-bg); }
-    .spot-note { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
-    @media (max-width: 700px) { .spot-note { grid-template-columns: auto minmax(0, 1fr); } .spot-note > a { grid-column: 1 / -1; justify-self: start; } }
+    .spot-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); }
+    .spot-note > a { grid-column: 2; justify-self: start; }
+    
     .note-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface-alt); color: var(--color-text-muted); font-size: 18px; }
     .note-text { display: grid; min-width: 0; }
     .note-text .fact-label { font-size: var(--text-caption); color: var(--color-text-muted); }
     .note-text .fact-value { font-weight: 500; }
     .note-text .fact-value { white-space: normal; }
-    .spot-note a .material-symbols-rounded { font-size: 16px; margin-right: 6px; }
     .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); }
     .span-7 { grid-column: span 7; }
     .span-5 { grid-column: span 5; }
     .dash-grid > .card + .card { margin-top: 0; }
-    .widgets { margin-top: var(--space-3); }
-    .header-link { font-size: var(--text-caption); color: var(--color-text-muted); text-decoration: none; }
-    .header-link:hover { color: var(--color-text); }
-    .ready { display: flex; align-items: flex-end; gap: var(--space-3); }
+        .ready { display: flex; align-items: flex-end; gap: var(--space-3); }
     .ready-figure { font-family: var(--font-heading); font-size: 44px; font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }
     .ready-figure small { font-size: 22px; font-weight: 500; color: var(--color-text-muted); margin-left: 1px; }
     .ready-caption { display: grid; font-size: var(--text-caption); color: var(--color-text-muted); line-height: 1.3; }
@@ -312,7 +310,7 @@ export class DashboardPage {
   protected readonly statuses: EquipmentStatus[] = [
     'available', 'reserved', 'in_service', 'defective', 'retired',
   ];
-  protected readonly pageSize = 8;
+  protected readonly pageSize = 6;
   protected readonly page = signal(0);
   protected readonly preset = signal<FleetPeriodPreset>('1m');
   private appliedPeriod: FleetPeriod = fleetPeriod('1m');
@@ -383,13 +381,15 @@ export class DashboardPage {
     const data = this.fleet();
     const count = (status: EquipmentStatus) =>
       data?.by_status.find((item) => item.status === status)?.count ?? 0;
+    const total = data?.total_equipment ?? 0;
     return [
-      { label: 'Total equipment', value: data?.total_equipment ?? 0, testId: 'kpi-total', icon: 'construction', tone: 'pending' },
-      { label: 'Available', value: count('available'), testId: 'kpi-available', icon: 'check_circle', tone: 'available' },
-      { label: 'Reserved', value: count('reserved'), testId: 'kpi-reserved', icon: 'event_available', tone: 'reserved' },
+      { label: 'Total equipment', value: total, unit: total === 1 ? 'machine' : 'machines', testId: 'kpi-total', icon: 'construction', tone: 'pending' },
+      { label: 'Available', value: count('available'), unit: `of ${total}`, testId: 'kpi-available', icon: 'check_circle', tone: 'available' },
+      { label: 'Reserved', value: count('reserved'), unit: 'on sites', testId: 'kpi-reserved', icon: 'event_available', tone: 'reserved' },
       {
         label: 'In service / defective',
         value: count('in_service') + count('defective'),
+        unit: `· ${count('defective')} defective`,
         testId: 'kpi-service-defective',
         icon: 'build',
         tone: 'defective',

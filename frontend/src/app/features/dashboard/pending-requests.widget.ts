@@ -15,7 +15,12 @@ import { DashboardService } from './dashboard.service';
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" aria-label="Loading pending requests" />
       }
-      <h2 id="pending-heading"><span class="card-icon material-symbols-rounded" aria-hidden="true">pending_actions</span>Pending requests</h2>
+      <div class="card-header">
+        <span class="card-icon material-symbols-rounded" aria-hidden="true">pending_actions</span>
+        <h2 id="pending-heading">Pending requests</h2>
+        <span class="spacer"></span>
+        <a class="header-link" routerLink="/reservations">View requests<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
+      </div>
       @if (failed()) {
         <div class="empty-state">
           <p>Pending requests could not be loaded.</p>
@@ -27,16 +32,16 @@ import { DashboardService } from './dashboard.service';
           <p>No pending requests.</p>
         </div>
       } @else if (!loading()) {
-        <p><span class="text-display num">{{ count() }}</span>
+        <p class="pending-figure"><span class="text-display num">{{ count() }}</span>
           {{ count() === 1 ? 'request awaiting approval' : 'requests awaiting approval' }}</p>
       }
-      <a mat-stroked-button routerLink="/reservations">View requests</a>
     </section>
   `,
   styles: `
     :host { display: flex; }
     section { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-    a { align-self: flex-start; margin-top: auto; }
+    .pending-figure { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; color: var(--color-text-muted); }
+    .pending-figure .text-display { font-size: 44px; line-height: 1; color: var(--color-text); }
   `,
 })
 export class PendingRequestsWidget {

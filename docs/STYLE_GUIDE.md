@@ -206,3 +206,13 @@ Don't write "Click here". Use the same domain words everywhere: *equipment*, *si
 - [ ] Targets at least `--target-min` on site-role pages; numbers tabular
 - [ ] Reused `shared/` components. A new reusable component goes in `shared/` (and gets mentioned in this guide and shown on the dev-only `/dev/ui-kit` page)
 - [ ] Playwright spec updated
+
+## Shell and list patterns
+
+- **Sidebar:** collapsible to a 64px icon rail (`nav-collapse`) and resizable by dragging or with the arrow keys on its edge (`nav-resize`, 224–360px; double-click resets). Both are remembered in `localStorage`. On wide screens the account card (`user-menu`) sits at the bottom of the sidebar; on narrow screens it stays in the top bar.
+- **Table cards:** `section.card.table-card` with optional `mat-tab-group.card-tabs` (count in an `aria-hidden` `.count-tag`), a `.toolbar` of `.compact-field` filters, then the table. Table cells have vertical padding so thumbnails never touch the row lines.
+- **Machine cells:** `.machine-cell` with an `<app-equipment-image>` thumbnail, the name, and the serial in `.serial` (mono).
+- **Row lists:** `ul.row-list` for short card lists (thumbnail, `.row-main` and `.row-sub`, status badge, `.row-when`). Overdue uses `.late`: neutral text with a red dot.
+- **Card header links:** a quiet `.header-link` with a chevron at the right of `.card-header`, never a full button at the bottom of the card.
+- **Row actions:** text buttons with `.compact` (30px): stroked for secondary, flat for the primary action.
+- **Date ranges:** `formatDateRange()` from `shared/date-utils`, for example "18–22 Nov 2026" or "28 Nov – 03 Dec 2026".

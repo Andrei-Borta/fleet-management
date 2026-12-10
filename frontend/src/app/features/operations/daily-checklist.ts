@@ -55,6 +55,7 @@ export class DailyChecklist {
   protected readonly selectedEquipmentId = signal<number | null>(null);
   protected readonly checklistDate = signal(localDate());
   protected readonly items = signal(CHECKLIST_ITEMS.map((item) => ({ ...item })));
+  protected readonly answeredCount = computed(() => this.items().filter((item) => item.ok !== null && item.ok !== undefined).length);
   protected readonly submitted = signal<ChecklistRead | null>(null);
   protected readonly criticalFailures = computed(() =>
     this.items().filter((item) => item.critical && item.ok === false),
