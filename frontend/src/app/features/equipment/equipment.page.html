@@ -1,17 +1,29 @@
 <app-page-header title="Equipment" subtitle="All machines in the fleet">
   @if (roles.can('equipment.manage')) {
-    <a mat-flat-button routerLink="/equipment/new"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">add</span>Add equipment</a>
+    <a mat-flat-button routerLink="/equipment/new"
+      ><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">add</span>Add
+      equipment</a
+    >
   }
 </app-page-header>
 
 <section class="filters-bar" aria-label="Equipment filters">
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Search by name</mat-label>
-    <input matInput data-testid="equipment-search" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    <input
+      matInput
+      data-testid="equipment-search"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
   </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Type</mat-label>
-    <mat-select data-testid="equipment-type-filter" [ngModel]="type()" (ngModelChange)="type.set($event)">
+    <mat-select
+      data-testid="equipment-type-filter"
+      [ngModel]="type()"
+      (ngModelChange)="type.set($event)"
+    >
       <mat-option value="">All types</mat-option>
       @for (item of types(); track item) {
         <mat-option [value]="item">{{ item }}</mat-option>
@@ -20,13 +32,31 @@
   </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Status</mat-label>
-    <mat-select data-testid="equipment-status-filter" [ngModel]="status()" (ngModelChange)="status.set($event)">
+    <mat-select
+      data-testid="equipment-status-filter"
+      [ngModel]="status()"
+      (ngModelChange)="status.set($event)"
+    >
       <mat-option value="">All statuses</mat-option>
       <mat-option value="available">Available</mat-option>
       <mat-option value="reserved">Reserved</mat-option>
       <mat-option value="in_service">In workshop</mat-option>
       <mat-option value="defective">Defective</mat-option>
       <mat-option value="retired">Retired</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Location</mat-label>
+    <mat-select
+      data-testid="equipment-location-filter"
+      [ngModel]="location()"
+      (ngModelChange)="location.set($event)"
+    >
+      <mat-option value="">All locations</mat-option>
+      @for (item of locations(); track item.id) {
+        <mat-option [value]="'' + item.id">{{ item.name }}</mat-option>
+      }
+      <mat-option value="unassigned">Not assigned</mat-option>
     </mat-select>
   </mat-form-field>
 </section>
@@ -69,14 +99,18 @@
               <app-equipment-image [type]="item.type" />
               <span class="machine-text">
                 <a [routerLink]="['/equipment', item.id]">{{ item.name }}</a>
-                <span class="row-sub phone-only">{{ item.type | titlecase }} · {{ item.hourly_cost | currency: 'RON' : 'code' : '1.0-0' : 'ro' }}/h</span>
+                <span class="row-sub phone-only"
+                  >{{ item.type | titlecase }} ·
+                  {{ item.hourly_cost | currency: 'RON' : 'code' : '1.0-0' : 'ro' }}/h</span
+                >
               </span>
             </span>
           </td>
         </ng-container>
         <ng-container matColumnDef="type">
           <th
-            mat-header-cell class="hide-phone"
+            mat-header-cell
+            class="hide-phone"
             *matHeaderCellDef
             mat-sort-header
             sortActionDescription="Sort by type"
@@ -96,9 +130,16 @@
           </th>
           <td mat-cell *matCellDef="let item"><app-status-badge [status]="item.status" /></td>
         </ng-container>
+        <ng-container matColumnDef="location">
+          <th mat-header-cell class="hide-phone" *matHeaderCellDef>Location</th>
+          <td mat-cell *matCellDef="let item" class="hide-phone">
+            {{ item.location?.name ?? 'Not assigned' }}
+          </td>
+        </ng-container>
         <ng-container matColumnDef="engine_hours">
           <th
-            mat-header-cell class="hide-phone"
+            mat-header-cell
+            class="hide-phone"
             *matHeaderCellDef
             mat-sort-header
             arrowPosition="before"
@@ -112,7 +153,8 @@
         </ng-container>
         <ng-container matColumnDef="hourly_cost">
           <th
-            mat-header-cell class="hide-phone"
+            mat-header-cell
+            class="hide-phone"
             *matHeaderCellDef
             mat-sort-header
             arrowPosition="before"

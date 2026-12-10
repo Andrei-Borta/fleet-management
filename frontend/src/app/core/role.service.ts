@@ -17,6 +17,7 @@ export const ROLES: { value: Role; label: string }[] = [
 export type Permission =
   | 'equipment.manage'
   | 'sites.manage'
+  | 'locations.manage'
   | 'reservations.request'
   | 'reservations.decide'
   | 'maintenance.manage';
@@ -33,6 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
   { path: '/equipment', label: 'Equipment', icon: 'construction', group: 'Fleet' },
   { path: '/sites', label: 'Sites', icon: 'location_city', group: 'Fleet' },
+  { path: '/locations', label: 'Locations', icon: 'location_on', group: 'Fleet' },
   { path: '/reservations', label: 'Reservations', icon: 'event_available', group: 'Operations' },
   { path: '/calendar', label: 'Calendar', icon: 'calendar_month', group: 'Operations' },
   { path: '/maintenance', label: 'Maintenance', icon: 'build', group: 'Operations' },
@@ -55,6 +57,7 @@ const PROFILES: Record<Role, RoleProfile> = {
     permissions: [
       'equipment.manage',
       'sites.manage',
+      'locations.manage',
       'reservations.request',
       'reservations.decide',
       'maintenance.manage',

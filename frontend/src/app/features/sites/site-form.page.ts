@@ -12,6 +12,11 @@ import { finalize } from 'rxjs';
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { PageHeader } from '../../shared/page-header/page-header';
+import {
+  coordinatePair,
+  latitudeValidators,
+  longitudeValidators,
+} from '../locations/coordinate-validators';
 import { Site, SiteCreate } from './sites.models';
 import { SitesService } from './sites.service';
 
@@ -78,9 +83,30 @@ export class SiteFormPage {
       ]),
       start_date: this.fb.nonNullable.control('', [Validators.required, dateFormat]),
       end_date: this.fb.nonNullable.control('', [Validators.required, dateFormat]),
+      lat: this.fb.control<number | null>(null, latitudeValidators),
+      lng: this.fb.control<number | null>(null, longitudeValidators),
     },
-    { validators: dateOrder },
+    {
+      validators: [
+        dateOrder,
+        coordinatePair,
+        (group) =>
+          this.original?.lat != null &&
+          (group.get('lat')?.value === null || group.get('lng')?.value === null)
+            ? { coordinatesRequired: true }
+            : null,
+      ],
+    },
   );
+  protected readonly coordinateMatcher: ErrorStateMatcher = {
+    isErrorState: (control, parent) =>
+      Boolean(
+        (control?.invalid ||
+          this.form.hasError('coordinatePair') ||
+          this.form.hasError('coordinatesRequired')) &&
+        (control?.touched || parent?.submitted),
+      ),
+  };
   protected readonly endDateMatcher: ErrorStateMatcher = {
     isErrorState: (control, parent) =>
       Boolean(
@@ -106,7 +132,7 @@ export class SiteFormPage {
       .subscribe({
         next: (site) => {
           this.original = site;
-          this.form.reset(site);
+          this.form.reset({ ...site, lat: site.lat ?? null, lng: site.lng ?? null });
         },
         error: () => this.failed.set(true),
       });
@@ -118,11 +144,13 @@ export class SiteFormPage {
     const values = this.form.getRawValue();
     if (this.form.invalid || values.budget === null) return;
 
+    const { lat, lng, ...fields } = values;
     const body: SiteCreate = {
-      ...values,
+      ...fields,
       name: values.name.trim(),
       address: values.address.trim(),
       budget: values.budget,
+      ...(lat !== null && lng !== null ? { lat, lng } : {}),
     };
     const original = this.original;
     const changed = Object.fromEntries(
@@ -130,6 +158,10 @@ export class SiteFormPage {
         ([key, value]) => !original || original[key as keyof SiteCreate] !== value,
       ),
     );
+    if (lat !== null && lng !== null && ('lat' in changed || 'lng' in changed)) {
+      changed['lat'] = lat;
+      changed['lng'] = lng;
+    }
     if (this.id && !Object.keys(changed).length) {
       void this.router.navigate(['/sites', this.id]);
       return;

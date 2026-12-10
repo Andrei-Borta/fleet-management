@@ -1,0 +1,96 @@
+// Same table card as Sites: tile, name and address in one cell; kind and coordinates are secondary.
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  min-width: 30rem;
+}
+
+tr.mat-mdc-row {
+  height: 56px;
+}
+
+.location-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.location-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 34px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: 20px;
+}
+
+.location-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+
+  a,
+  .location-name {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+  a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.muted-cell {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.form-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border-soft);
+  color: var(--color-danger);
+}
+
+@media (max-width: 599px) {
+  table {
+    min-width: 0;
+  }
+
+  // Edit and Delete side by side would push the table past a phone screen.
+  .row-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}

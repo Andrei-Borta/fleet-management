@@ -25,7 +25,7 @@
     }
     <div heroFacts class="hero-fact">
       <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
-      <span><span class="fact-label">Location</span><span class="fact-value">{{ item.location?.name ?? '—' }}</span></span>
+      <span><span class="fact-label">Location</span><span class="fact-value" data-testid="equipment-location">{{ item.location?.name ?? 'Not assigned' }}</span></span>
     </div>
     <div heroFacts class="hero-fact">
       <span class="material-symbols-rounded" aria-hidden="true">event</span>
