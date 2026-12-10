@@ -19,8 +19,9 @@
   equipment). Without a known site with coordinates, distance does not change the order.
 - `GET /recommendations/maintenance` predicts each non-retired machine's next service, soonest first:
   `{equipment_id, equipment_name, avg_daily_hours, predicted_by_days, predicted_by_hours,
-  predicted_service_date, basis}`. Hours are averaged over the last 30 days; `basis` is `days` or `hours`,
-  and the dates and `basis` are `null` when they cannot be predicted.
+  predicted_service_date, basis}`. Hours are averaged over the last 30 days; `basis` is `days` or `hours`. A machine
+  already overdue is predicted for today, never a past date. The dates and `basis` are `null` when they cannot
+  be predicted.
 - Authentication: `POST /auth/login` takes `{email, password}` and returns `{access_token, token_type}`.
   Send the token as `Authorization: Bearer <access_token>`; `GET /auth/me` returns the current user.
   All `/api/v1` endpoints except login require a valid token. Missing, invalid, expired or inactive

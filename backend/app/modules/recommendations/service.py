@@ -69,7 +69,8 @@ def forecast_maintenance(db: Session, today: date) -> list[MaintenanceForecastRe
     forecasts = []
     for machine in machines:
         days = days_until_due(machine, today)
-        by_days = None if days is None else today + timedelta(days=days)
+        # Overdue is due today, as for hours: a forecast is never in the past.
+        by_days = None if days is None else today + timedelta(days=max(days, 0))
         by_hours = _predicted_by_hours(machine, averages[machine.id], today)
         predicted = min((d for d in (by_days, by_hours) if d is not None), default=None)
         basis = None if predicted is None else "days" if predicted == by_days else "hours"

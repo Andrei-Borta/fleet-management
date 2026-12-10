@@ -127,9 +127,14 @@ def test_forecast_by_days(db):
     assert forecast.basis == "days"
 
 
-def test_forecast_overdue_by_days_is_in_the_past(db):
+def test_forecast_overdue_by_days_is_today(db):
     machine = serviced(db, interval_days=30, days_ago=35)
-    assert forecast_for(db, machine).predicted_service_date == TODAY - timedelta(days=5)
+
+    forecast = forecast_for(db, machine)
+
+    assert forecast.predicted_by_days == TODAY
+    assert forecast.predicted_service_date == TODAY
+    assert forecast.basis == "days"
 
 
 def test_forecast_by_hours_from_recent_usage(db):
