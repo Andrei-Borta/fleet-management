@@ -5,9 +5,15 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from app.core.deps import DbSession, Role, require_roles
 from app.modules.logistics import service
 from app.modules.logistics.models import LocationKind
-from app.modules.logistics.schemas import DepotCreate, DepotUpdate, LocationRead
+from app.modules.logistics.schemas import (
+    DepotCreate,
+    DepotUpdate,
+    LatestPositionRead,
+    LocationRead,
+)
 
 router = APIRouter(prefix="/locations", tags=["locations"])
+positions_router = APIRouter(prefix="/logistics", tags=["logistics"])
 
 FLEET_ONLY = [Depends(require_roles(Role.FLEET_MANAGER))]
 
@@ -40,3 +46,8 @@ def update_depot(db: DbSession, location_id: int, data: DepotUpdate) -> Location
 def delete_depot(db: DbSession, location_id: int) -> Response:
     service.delete_depot(db, location_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@positions_router.get("/positions/latest", response_model=list[LatestPositionRead])
+def list_latest_positions(db: DbSession) -> list[LatestPositionRead]:
+    return service.list_latest_positions(db)

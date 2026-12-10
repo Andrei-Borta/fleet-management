@@ -141,7 +141,25 @@ def test_list_rejects_unknown_status(api):
 
 
 def test_approve_and_cancel(api, db, site_manager):
-    reservation = make_reservation(db, make_equipment(db), status=ReservationStatus.PENDING)
+    equipment = make_equipment(db)
+    site = Site(
+        name="Future",
+        address="Main Street",
+        budget=10000,
+        start_date=date(2099, 1, 1),
+        end_date=date(2099, 12, 31),
+    )
+    db.add(site)
+    db.flush()
+    reservation = make_reservation(
+        db,
+        equipment,
+        start=date(2099, 11, 10),
+        end=date(2099, 11, 20),
+        status=ReservationStatus.PENDING,
+    )
+    reservation.site_id = site.id
+    db.flush()
 
     approved = api.post(f"{URL}/{reservation.id}/approve")
     assert approved.status_code == 200
