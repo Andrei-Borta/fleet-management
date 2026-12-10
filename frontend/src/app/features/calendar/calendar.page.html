@@ -107,7 +107,9 @@
                     <span>{{
                       event.type === 'reservation'
                         ? (event.site?.name ?? 'Reservation')
-                        : 'Maintenance'
+                        : event.type === 'transfer'
+                          ? 'Transfer'
+                          : 'Maintenance'
                     }}</span>
                     <app-status-badge [status]="status(event)" />
                   </button>

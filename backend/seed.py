@@ -23,7 +23,13 @@ from sqlalchemy.orm import Session
 from app.core.db import SessionLocal
 from app.core.deps import Role
 from app.modules.equipment.models import Equipment, EquipmentStatus
-from app.modules.logistics.models import EquipmentPosition, Location, LocationKind
+from app.modules.logistics.models import (
+    EquipmentPosition,
+    Location,
+    LocationKind,
+    Transfer,
+    TransferStatus,
+)
 from app.modules.maintenance.models import (
     Defect,
     DefectSeverity,
@@ -456,6 +462,24 @@ RESERVATIONS = [
     ),
 ]
 
+# machine, from, to (a site name, or None for the main depot), transfer date, status, arrived at.
+# Each one moves a machine to the site it is booked on, the day before the booking starts.
+TRANSFERS = [
+    # Already done: this is why EXC-01 is at North Ring Road today.
+    (
+        "EXC-01",
+        None,
+        "North Ring Road",
+        date(2026, 11, 9),
+        TransferStatus.COMPLETED,
+        _dt(2026, 11, 9, 15),
+    ),
+    # Approved, so it shows on the calendar.
+    ("EXC-02", None, "Dambovita Bridge", date(2026, 11, 17), TransferStatus.APPROVED, None),
+    # Waiting for the fleet manager: the demo approves it.
+    ("LOA-03", None, "North Ring Road", date(2026, 11, 21), TransferStatus.REQUESTED, None),
+]
+
 DEFECTS = [
     {
         "key": "excavator-leak",
@@ -562,6 +586,7 @@ def _clear(session: Session) -> None:
         ServiceIntervention,
         Defect,
         Reservation,
+        Transfer,
         Equipment,
         Location,
         Site,
@@ -696,6 +721,26 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
     ]
     session.add_all(reservations)
 
+    site_manager = session.scalars(select(User).where(User.email == "site@demo.ro")).one()
+
+    def place(site_name: str | None) -> Location:
+        return depot if site_name is None else sites[site_name].location
+
+    transfers = [
+        Transfer(
+            equipment_id=equipment[suffix].id,
+            from_location=place(origin),
+            to_location=place(destination),
+            transfer_date=day(transfer_date),
+            status=status,
+            requested_by_id=site_manager.id,
+            requested_by_role=site_manager.role.value,
+            completed_at=moment(arrived),
+        )
+        for suffix, origin, destination, transfer_date, status, arrived in TRANSFERS
+    ]
+    session.add_all(transfers)
+
     defects: dict[str, Defect] = {}
     for data in DEFECTS:
         defect = Defect(
@@ -793,6 +838,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
         "locations": len(sites) + 1,
         "equipment": len(equipment),
         "reservations": len(reservations),
+        "transfers": len(transfers),
         "defects": len(defects),
         "interventions": len(interventions),
         "parts": len(parts),

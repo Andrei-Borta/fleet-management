@@ -148,6 +148,6 @@ def delete_equipment(db: Session, equipment_id: int) -> None:
         db.rollback()
         if _sqlstate(exc) == FOREIGN_KEY_VIOLATION:
             raise ConflictError(
-                "Cannot delete equipment with reservations, defects or service history"
+                "Cannot delete equipment with reservations, transfers, defects or service history"
             ) from exc
         raise

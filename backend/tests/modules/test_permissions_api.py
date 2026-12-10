@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment
-from app.modules.logistics.models import Location, LocationKind
+from app.modules.logistics.models import Location, LocationKind, Transfer, TransferStatus
 from app.modules.maintenance.models import (
     InterventionKind,
     InterventionStatus,
@@ -51,6 +51,13 @@ ROUTES = [
     ("POST", "/locations", {FLEET}, {}),
     ("PATCH", "/locations/99999999", {FLEET}, {}),
     ("DELETE", "/locations/99999999", {FLEET}, {}),
+    ("GET", "/transfers", ALL, {}),
+    ("GET", "/transfers/99999999", ALL, {}),
+    ("POST", "/transfers", {FLEET, SITE}, {}),
+    ("POST", "/transfers/99999999/approve", {FLEET}, {}),
+    ("POST", "/transfers/99999999/reject", {FLEET}, {}),
+    ("POST", "/transfers/99999999/complete", {FLEET}, {}),
+    ("POST", "/transfers/99999999/cancel", {FLEET}, {}),
     ("GET", "/logistics/positions/latest", ALL, {}),
     ("GET", "/reservations", ALL, {}),
     ("GET", "/reservations/calendar", ALL, {"from": "2099-05-01", "to": "2099-05-02"}),
@@ -167,6 +174,10 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         role=OPERATOR,
         password_hash="unused",
     )
+    # Transfers go to their own depot, so that deleting `deletable_depot` stays allowed.
+    transfer_target = Location(
+        name="Transfer target depot", kind=LocationKind.DEPOT, address="Test address"
+    )
     from app.modules.maintenance.models import Defect, DefectSeverity, DefectStatus
 
     defect = Defect(
@@ -175,8 +186,38 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         severity=DefectSeverity.LOW,
         status=DefectStatus.OPEN,
     )
-    db.add_all([reservation, intervention, notification, user, defect])
+    db.add_all([reservation, intervention, notification, user, transfer_target, defect])
     db.flush()
+
+    def machine_at_depot(label: str) -> Equipment:
+        machine = Equipment(
+            name=f"Transfer test {label}",
+            type="loader",
+            serial_no=f"permission-transfer-{label}-{uuid4().hex}",
+            hourly_cost=10,
+            location_id=depot.id,
+        )
+        db.add(machine)
+        db.flush()
+        return machine
+
+    def transfer(status: TransferStatus) -> Transfer:
+        item = Transfer(
+            equipment_id=machine_at_depot(status.value).id,
+            from_location_id=depot.id,
+            to_location_id=transfer_target.id,
+            transfer_date=date(2099, 6, 1),
+            status=status,
+            requested_by_id=user.id,
+            requested_by_role=user.role.value,
+        )
+        db.add(item)
+        db.flush()
+        return item
+
+    requested_transfer = transfer(TransferStatus.REQUESTED)
+    approved_transfer = transfer(TransferStatus.APPROVED)
+    transferable_equipment = machine_at_depot("new")
 
     return {
         "equipment_id": equipment.id,
@@ -191,6 +232,10 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
         "notification_id": notification.id,
         "defect_id": defect.id,
         "user_id": user.id,
+        "transfer_target_id": transfer_target.id,
+        "requested_transfer_id": requested_transfer.id,
+        "approved_transfer_id": approved_transfer.id,
+        "transferable_equipment_id": transferable_equipment.id,
     }
 
 
@@ -227,6 +272,9 @@ def request_for_route(
         path = path.replace("99999999", str(resources["defect_id"]))
     elif path == "/users/99999999":
         path = f"/users/{resources['user_id']}"
+    elif path.startswith("/transfers/99999999"):
+        key = "approved_transfer_id" if path.endswith("/complete") else "requested_transfer_id"
+        path = path.replace("99999999", str(resources[key]))
 
     if path == "/reservations/alternatives":
         params = {
@@ -257,6 +305,12 @@ def request_for_route(
         }
     elif method == "PATCH" and path.startswith("/sites/"):
         payload = {"name": "Updated permission test site"}
+    elif method == "POST" and path == "/transfers":
+        payload = {
+            "equipment_id": resources["transferable_equipment_id"],
+            "to_location_id": resources["transfer_target_id"],
+            "transfer_date": "2099-06-01",
+        }
     elif method == "POST" and path == "/locations":
         payload = {
             "name": "Created permission test depot",
@@ -434,7 +488,8 @@ def test_permission_matrix_covers_every_protected_route() -> None:
             .replace("{intervention_id}", "99999999")
             .replace("{notification_id}", "99999999")
             .replace("{defect_id}", "99999999")
-            .replace("{user_id}", "99999999"),
+            .replace("{user_id}", "99999999")
+            .replace("{transfer_id}", "99999999"),
         )
         for route in app.routes
         if isinstance(route, APIRoute)
