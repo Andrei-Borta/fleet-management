@@ -6,7 +6,8 @@
 > crisp 1px borders, small radii, calm cards with a ruled header, outlined amber actions and a big photo
 > of the equipment where a page is about a machine. Amber stays the action colour; statuses keep their
 > colour map but show it as a dot, never as a saturated block. It replaces the "Site Board" direction (#137).
-> The design record is `docs/superpowers/specs/2026-12-10-crisp-islands-redesign-design.md`.
+> Why it looks this way is recorded in `docs/design/crisp-islands.md`; `DESIGN.md` holds the same system for
+> the Impeccable design skills.
 
 > The values below exist as code in `frontend/src/styles/_tokens.scss` (CSS variables),
 > `frontend/src/styles/_theme.scss` (Angular Material theme) and `frontend/src/styles.scss` (type scale and
