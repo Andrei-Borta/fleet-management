@@ -111,9 +111,8 @@ def sync_site_location(
 
 def record_position(db: Session, equipment_id: int, data: PositionCreate) -> EquipmentPosition:
     """Record a GPS fix for a machine (simulated telematics)."""
-    from app.modules.equipment.service import get_equipment
-
-    get_equipment(db, equipment_id)
+    if db.get(Equipment, equipment_id) is None:
+        raise NotFoundError("Equipment not found")
     position = EquipmentPosition(equipment_id=equipment_id, **data.model_dump())
     db.add(position)
     db.commit()

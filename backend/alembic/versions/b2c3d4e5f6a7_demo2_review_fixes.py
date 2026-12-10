@@ -19,15 +19,24 @@ def upgrade() -> None:
         "sites",
         sa.Column("archived", sa.Boolean(), nullable=False, server_default=sa.text("false")),
     )
-    op.alter_column("service_interventions", "started_at", existing_type=sa.DateTime(timezone=True), nullable=True)
-    op.execute(
-        "UPDATE service_interventions SET started_at = NULL WHERE status = 'planned'"
+    # Without dropping the server default, the database would still fill started_at on insert.
+    op.alter_column(
+        "service_interventions",
+        "started_at",
+        existing_type=sa.DateTime(timezone=True),
+        nullable=True,
+        server_default=None,
     )
+    op.execute("UPDATE service_interventions SET started_at = NULL WHERE status = 'planned'")
 
 
 def downgrade() -> None:
-    op.execute(
-        "UPDATE service_interventions SET started_at = now() WHERE started_at IS NULL"
+    op.execute("UPDATE service_interventions SET started_at = now() WHERE started_at IS NULL")
+    op.alter_column(
+        "service_interventions",
+        "started_at",
+        existing_type=sa.DateTime(timezone=True),
+        nullable=False,
+        server_default=sa.text("now()"),
     )
-    op.alter_column("service_interventions", "started_at", existing_type=sa.DateTime(timezone=True), nullable=False)
     op.drop_column("sites", "archived")

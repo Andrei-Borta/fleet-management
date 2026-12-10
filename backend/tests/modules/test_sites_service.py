@@ -42,7 +42,7 @@ def test_create_list_and_get_sites(db: Session, site_data: SiteCreate) -> None:
     assert site.id in [item.id for item in service.list_sites(db)]
 
 
-@pytest.mark.parametrize("operation", ["get", "update", "delete"])
+@pytest.mark.parametrize("operation", ["get", "update", "archive"])
 def test_missing_site_raises_not_found(db: Session, operation: str) -> None:
     with pytest.raises(NotFoundError, match="Site not found"):
         if operation == "get":
@@ -50,7 +50,7 @@ def test_missing_site_raises_not_found(db: Session, operation: str) -> None:
         elif operation == "update":
             service.update_site(db, 99999999, SiteUpdate(name="New"))
         else:
-            service.delete_site(db, 99999999)
+            service.archive_site(db, 99999999)
 
 
 def test_update_site_partial_and_same_day(db: Session, site_data: SiteCreate) -> None:
@@ -116,10 +116,11 @@ def test_update_rejects_dates_excluding_approved_reservation(
     assert updated.end_date == date(2026, 5, 20)
 
 
-def test_delete_unreferenced_site_archives_it(db: Session, site_data: SiteCreate) -> None:
+def test_archive_unreferenced_site_hides_it(db: Session, site_data: SiteCreate) -> None:
     site = service.create_site(db, site_data)
     site_id = site.id
-    service.delete_site(db, site_id)
+    service.archive_site(db, site_id)
+    service.archive_site(db, site_id)  # archiving again changes nothing
     archived = db.get(Site, site_id)
     assert archived is not None
     assert archived.archived is True
@@ -128,21 +129,24 @@ def test_delete_unreferenced_site_archives_it(db: Session, site_data: SiteCreate
 
 
 @pytest.mark.parametrize(
-    ("reservation_status", "start_offset", "end_offset"),
+    ("reservation_status", "start_offset", "end_offset", "allowed"),
     [
-        (ReservationStatus.APPROVED, 1, 2),
-        (ReservationStatus.APPROVED, -2, -1),
-        (ReservationStatus.PENDING, 1, 2),
-        (ReservationStatus.REJECTED, 1, 2),
-        (ReservationStatus.CANCELLED, 1, 2),
+        (ReservationStatus.APPROVED, 1, 2, False),
+        (ReservationStatus.APPROVED, -2, 0, False),  # still running today
+        (ReservationStatus.PENDING, 1, 2, False),
+        (ReservationStatus.APPROVED, -2, -1, True),
+        (ReservationStatus.PENDING, -2, -1, True),
+        (ReservationStatus.REJECTED, 1, 2, True),
+        (ReservationStatus.CANCELLED, 1, 2, True),
     ],
 )
-def test_delete_site_with_reservations_archives_and_preserves_history(
+def test_archive_site_needs_its_bookings_to_be_over(
     db: Session,
     site_data: SiteCreate,
     reservation_status: ReservationStatus,
     start_offset: int,
     end_offset: int,
+    allowed: bool,
 ) -> None:
     site = service.create_site(db, site_data)
     site_id = site.id
@@ -160,10 +164,16 @@ def test_delete_site_with_reservations_archives_and_preserves_history(
     )
     db.add(reservation)
     db.commit()
-    service.delete_site(db, site_id)
-    archived = db.get(Site, site_id)
-    assert archived is not None
-    assert archived.archived is True
+    if not allowed:
+        with pytest.raises(ConflictError, match="pending or upcoming reservations"):
+            service.archive_site(db, site_id)
+        with pytest.raises(ConflictError, match="pending or upcoming reservations"):
+            service.update_site(db, site_id, SiteUpdate(archived=True))
+        assert db.get(Site, site_id).archived is False
+        return
+    service.archive_site(db, site_id)
+    assert db.get(Site, site_id).archived is True
+    # History is kept.
     assert db.scalar(select(Reservation).where(Reservation.site_id == site_id)) is not None
 
 
@@ -241,22 +251,25 @@ def test_archive_site_keeps_its_location_and_history(db: Session, site_data: Sit
     site = service.create_site(db, site_data)
     location_id = site.location_id
 
-    service.delete_site(db, site.id)
+    service.archive_site(db, site.id)
 
     assert db.get(Site, site.id).archived is True
     assert db.get(Location, location_id) is not None
 
+    restored = service.update_site(db, site.id, SiteUpdate(archived=False))
+    assert restored.archived is False
 
-def test_archive_site_allowed_even_when_machines_are_there(
-    db: Session, site_data: SiteCreate
-) -> None:
+
+def test_archive_site_refuses_while_machines_are_there(db: Session, site_data: SiteCreate) -> None:
     site = service.create_site(db, site_data)
     location = site_location(db, site.id)
     make_equipment(db, location)
 
-    service.archive_site(db, site.id)
-
-    assert db.get(Site, site.id).archived is True
+    with pytest.raises(ConflictError, match="move them first"):
+        service.archive_site(db, site.id)
+    with pytest.raises(ConflictError, match="move them first"):
+        service.update_site(db, site.id, SiteUpdate(archived=True))
+    assert db.get(Site, site.id).archived is False
 
 
 @pytest.mark.parametrize("coordinates", [{"lat": Decimal("44")}, {"lng": Decimal("26")}])

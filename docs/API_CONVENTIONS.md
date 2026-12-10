@@ -91,9 +91,14 @@
   an intervention is in progress (that stays `in_service`). Resolving the last open critical defect
   frees it again. When a machine turns defective, the fleet manager is notified about its approved
   future bookings. A missing machine is a `404`.
-- Sites are archived instead of hard-deleted: `DELETE /sites/{id}` archives the site and `PATCH /sites/{id}`
-  accepts `archived`. `GET /sites` hides archived sites by default; pass `?include_archived=true` to include them.
-  Archiving preserves reservation history and site cost reporting.
+- Sites are archived instead of hard-deleted: `DELETE /sites/{id}` archives the site, and `PATCH
+  /sites/{id}` accepts `archived` (`false` restores it). `GET /sites` hides archived sites by default;
+  pass `?include_archived=true` to include them. Archiving keeps the site's location, reservation
+  history and cost reporting. A site is archived only once its work is over: a `409` while machines are
+  located there (move them first) or while it has pending or approved reservations ending today or
+  later. An archived site accepts no new reservations (`409`).
+- Approved reservations can be cancelled only before their start date (`409` from the start date on),
+  so past bookings stay in the history and costs. Pending ones can always be cancelled.
 - Sites accept optional `lat` and `lng` on create and update (together, `422` otherwise) and return
   `location_id`, `lat` and `lng`. Without coordinates `lat` and `lng` stay `null` until set; the fleet
   map shows such a site at the main depot.
@@ -106,8 +111,10 @@
   created automatically, `false` otherwise). Status progresses `planned` → `in_progress` → `done`;
   completed interventions cannot be changed. Part creation returns the updated intervention with
   parts and total cost (parts plus labour hours × rate, rounded to two decimals). Revisions cannot
-  overlap approved reservations or start before their scheduled date; starting one is rejected if its
-  open-ended work would overlap an approved reservation. Repairs can be scheduled and started despite
+  overlap approved reservations or start before their scheduled date. A revision is expected to take
+  one day, so starting it is rejected only by an approved reservation covering today; bookings later
+  on do not block it. `started_at` is `null` while an intervention is planned and is set when it moves
+  to `in_progress`. Repairs can be scheduled and started despite
   approved reservations. Completing a repair resolves its linked defect, if any; completing a revision
   records the equipment's service readings. Status is recomputed on starting and completing work.
 - `GET /dashboard/fleet?from=&to=` returns availability and utilization for an inclusive period

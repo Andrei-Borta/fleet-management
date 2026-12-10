@@ -327,6 +327,15 @@ def test_reservation_create_schema_rejects_end_before_start():
         new_request(1, 1, start=BOOKED_END, end=BOOKED_START)
 
 
+def test_create_reservation_refuses_an_archived_site(db):
+    site = make_site(db)
+    site.archived = True
+    db.flush()
+
+    with pytest.raises(ConflictError, match="Site is archived"):
+        create_reservation(db, new_request(make_equipment(db).id, site.id), Role.SITE_MANAGER)
+
+
 def test_create_reservation_stores_a_pending_request(db):
     data = new_request(make_equipment(db).id, make_site(db).id, note="Foundation works")
 

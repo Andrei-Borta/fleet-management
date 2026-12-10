@@ -1,11 +1,16 @@
 """Business logic for construction sites."""
 
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, InvalidDataError, NotFoundError
-from app.modules.logistics.service import sync_site_location
-from app.modules.reservations.service import has_approved_outside_site_dates
+from app.modules.logistics.service import has_equipment, site_location, sync_site_location
+from app.modules.reservations.service import (
+    has_approved_outside_site_dates,
+    has_open_reservations,
+)
 from app.modules.sites.models import Site
 from app.modules.sites.schemas import SiteCreate, SiteUpdate
 
@@ -47,6 +52,8 @@ def update_site(db: Session, site_id: int, data: SiteUpdate) -> Site:
         db, site_id, start_date, end_date
     ):
         raise ConflictError("Site dates must include all approved reservations")
+    if changes.get("archived") and not site.archived:
+        _check_can_archive(db, site_id)
     lat, lng = changes.pop("lat", None), changes.pop("lng", None)
     for field, value in changes.items():
         setattr(site, field, value)
@@ -57,15 +64,21 @@ def update_site(db: Session, site_id: int, data: SiteUpdate) -> Site:
     return site
 
 
+def _check_can_archive(db: Session, site_id: int) -> None:
+    """A site is archived once its work is over: no machines left and no bookings to come."""
+    location = site_location(db, site_id)
+    if location is not None and has_equipment(db, location.id):
+        raise ConflictError("Cannot archive a site where machines are located; move them first")
+    if has_open_reservations(db, site_id, date.today()):
+        raise ConflictError("Cannot archive a site with pending or upcoming reservations")
+
+
 def archive_site(db: Session, site_id: int) -> Site:
-    """Archive a site (soft delete) so its history remains."""
-    site = get_site(db, site_id)
-    site.archived = True
-    db.commit()
-    db.refresh(site)
+    """Archive a site (soft delete): hidden from lists, history and costs kept."""
+    site = get_site(db, site_id, for_update=True)
+    if not site.archived:
+        _check_can_archive(db, site_id)
+        site.archived = True
+        db.commit()
+        db.refresh(site)
     return site
-
-
-def delete_site(db: Session, site_id: int) -> None:
-    """Backward-compatible alias: archiving is used instead of hard delete."""
-    archive_site(db, site_id)

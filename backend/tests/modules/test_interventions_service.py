@@ -173,18 +173,27 @@ def test_approved_reservations_block_scheduling_and_start(
     )
     db.add(reservation)
     db.commit()
-    with pytest.raises(ConflictError, match="revision window"):
+    with pytest.raises(ConflictError, match="scheduled date"):
         service.create_intervention(db, intervention_data)
     reservation.status = ReservationStatus.CANCELLED
     db.commit()
     item = service.create_intervention(db, intervention_data)
+
+    # A booking today blocks starting the revision.
     reservation.status = ReservationStatus.APPROVED
+    reservation.start_date = reservation.end_date = date.today()
+    db.commit()
+    with pytest.raises(ConflictError, match="approved reservation today"):
+        service.update_intervention(db, item.id, InterventionUpdate(status="in_progress"))
+    assert service.get_intervention(db, item.id).status == InterventionStatus.PLANNED
+
+    # One months away does not: the revision only needs today.
     reservation.start_date = date(2090, 1, 1)
     reservation.end_date = date(2090, 1, 2)
     db.commit()
-    with pytest.raises(ConflictError, match="approved reservations"):
-        service.update_intervention(db, item.id, InterventionUpdate(status="in_progress"))
-    assert service.get_intervention(db, item.id).status == InterventionStatus.PLANNED
+    started = service.update_intervention(db, item.id, InterventionUpdate(status="in_progress"))
+    assert started.status == InterventionStatus.IN_PROGRESS
+    assert started.started_at is not None
 
 
 def test_cannot_start_before_scheduled_date(

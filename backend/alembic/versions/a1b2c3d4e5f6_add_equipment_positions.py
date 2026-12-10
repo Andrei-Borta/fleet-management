@@ -1,7 +1,7 @@
 """add equipment positions
 
 Revision ID: a1b2c3d4e5f6
-Revises: f5673df36f8b
+Revises: 4c1e7a9b2d30
 Create Date: 2026-12-10 12:00:00.000000
 """
 

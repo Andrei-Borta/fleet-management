@@ -89,7 +89,7 @@ def test_invalid_patch_and_missing_site(
     assert sites_client.delete("/api/v1/sites/99999999").status_code == 404
 
 
-def test_delete_with_reservation_archives_site(
+def test_delete_with_an_upcoming_reservation_returns_409(
     sites_client: TestClient, db: Session, payload: dict[str, object]
 ) -> None:
     site_id = sites_client.post("/api/v1/sites", json=payload).json()["id"]
@@ -108,9 +108,8 @@ def test_delete_with_reservation_archives_site(
     )
     db.commit()
     response = sites_client.delete(f"/api/v1/sites/{site_id}")
-    assert response.status_code == 204
-    body = sites_client.get(f"/api/v1/sites/{site_id}").json()
-    assert body["archived"] is True
+    assert response.status_code == 409
+    assert sites_client.get(f"/api/v1/sites/{site_id}").json()["archived"] is False
 
 
 def test_patch_dates_conflicting_with_reservation_returns_409(
@@ -160,7 +159,7 @@ def test_invalid_site_coordinates_return_422(
     assert sites_client.post("/api/v1/sites", json={**payload, **coordinates}).status_code == 422
 
 
-def test_delete_site_with_machines_archives_site(
+def test_delete_site_with_machines_returns_409(
     sites_client: TestClient, db: Session, payload: dict[str, object]
 ) -> None:
     site = sites_client.post("/api/v1/sites", json=payload).json()
@@ -168,5 +167,7 @@ def test_delete_site_with_machines_archives_site(
 
     response = sites_client.delete(f"/api/v1/sites/{site['id']}")
 
-    assert response.status_code == 204
-    assert sites_client.get(f"/api/v1/sites/{site['id']}").json()["archived"] is True
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Cannot archive a site where machines are located; move them first"
+    }

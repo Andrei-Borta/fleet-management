@@ -121,7 +121,7 @@ def recompute_status(db: Session, equipment_id: int) -> Equipment:
         equipment.status = EquipmentStatus.AVAILABLE
     db.flush()
     if equipment.status == EquipmentStatus.DEFECTIVE and previous != EquipmentStatus.DEFECTIVE:
-        _notify_future_bookings_for_defective_equipment(db, equipment_id)
+        _notify_future_bookings_for_defective_equipment(db, equipment)
     return equipment
 
 
@@ -345,10 +345,9 @@ def _get_defect(db: Session, defect_id: int, *, lock: bool = False) -> Defect:
     return defect
 
 
-def _notify_future_bookings_for_defective_equipment(db: Session, equipment_id: int) -> None:
-    equipment = db.get(Equipment, equipment_id)
-    if equipment is None:
-        return
+def _notify_future_bookings_for_defective_equipment(db: Session, equipment: Equipment) -> None:
+    """Tell the fleet manager about approved bookings a machine that just broke can't serve."""
+    equipment_id = equipment.id
     today = date.today()
     reservations = db.scalars(
         select(Reservation)
@@ -368,7 +367,7 @@ def _notify_future_bookings_for_defective_equipment(db: Session, equipment_id: i
             f"Defective equipment has upcoming booking: {equipment.name}",
             f"{equipment.name} is defective and has an approved booking at {site_name} "
             f"({reservation.start_date:%d %b %Y} – {reservation.end_date:%d %b %Y}).",
-            f"/reservations/{reservation.id}",
+            "/reservations",
             key=f"defect-booking:{equipment_id}:{reservation.id}",
         )
 
@@ -398,20 +397,11 @@ def create_intervention(db: Session, data: InterventionCreate) -> InterventionRe
         if defect.equipment_id != data.equipment_id:
             raise ConflictError("Defect belongs to different equipment")
     if data.kind == InterventionKind.REVISION:
-        window_days = 1
-        if data.labor_hours and data.labor_hours > 0:
-            window_days = max(
-                1,
-                int((data.labor_hours / Decimal(8)).to_integral_value(rounding=ROUND_HALF_UP)),
-            )
-        end_date = data.scheduled_date + timedelta(days=window_days - 1)
-        conflicts = find_conflicts(db, data.equipment_id, data.scheduled_date, end_date)
+        conflicts = find_conflicts(db, data.equipment_id, data.scheduled_date, data.scheduled_date)
         if any(item.kind == "reservation" for item in conflicts):
-            raise ConflictError("Equipment has an approved reservation during the revision window")
-    payload = data.model_dump()
-    intervention = ServiceIntervention(**payload)
-    if intervention.status == InterventionStatus.PLANNED:
-        intervention.started_at = None
+            raise ConflictError("Equipment has an approved reservation on the scheduled date")
+    # Created planned: started_at stays null until the status becomes in_progress.
+    intervention = ServiceIntervention(**data.model_dump())
     db.add(intervention)
     db.commit()
     db.refresh(intervention)
@@ -442,12 +432,11 @@ def update_intervention(
             if intervention.kind == InterventionKind.REVISION:
                 if intervention.scheduled_date > now.date():
                     raise ConflictError("Cannot start a revision before its scheduled date")
-                # An in-progress intervention has an open-ended reservation block.
-                conflicts = find_conflicts(db, equipment.id, now.date(), date.max)
+                # A revision is expected to take one day, like the day a planned one blocks:
+                # only a booking on that day prevents starting it, not one months away.
+                conflicts = find_conflicts(db, equipment.id, now.date(), now.date())
                 if any(item.kind == "reservation" for item in conflicts):
-                    raise ConflictError(
-                        "Equipment has approved reservations during the intervention"
-                    )
+                    raise ConflictError("Equipment has an approved reservation today")
             intervention.started_at = now
         elif next_status == InterventionStatus.DONE:
             intervention.completed_at = now

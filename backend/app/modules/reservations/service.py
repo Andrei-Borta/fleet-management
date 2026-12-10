@@ -339,6 +339,8 @@ def create_reservation(db: Session, data: ReservationCreate, role: Role) -> Rese
     site = db.get(Site, data.site_id)
     if site is None:
         raise NotFoundError("Site not found")
+    if site.archived:
+        raise ConflictError("Site is archived")
     if _outside_site_dates(site, data.start_date, data.end_date):
         raise InvalidDataError("Reservation dates must be within the site dates")
     ensure_reservable(db, data.equipment_id, data.start_date, data.end_date)
@@ -410,3 +412,18 @@ def cancel_reservation(db: Session, reservation_id: int) -> Reservation:
     if reservation.status == ReservationStatus.APPROVED and reservation.start_date <= date.today():
         raise ConflictError("Approved reservations can only be cancelled before their start date")
     return _set_status(db, reservation, ReservationStatus.CANCELLED)
+
+
+def has_open_reservations(db: Session, site_id: int, today: date) -> bool:
+    """Pending or approved reservations at the site that have not ended yet."""
+    return bool(
+        db.scalar(
+            select(
+                exists().where(
+                    Reservation.site_id == site_id,
+                    Reservation.status.in_((ReservationStatus.PENDING, ReservationStatus.APPROVED)),
+                    Reservation.end_date >= today,
+                )
+            )
+        )
+    )
