@@ -15,6 +15,7 @@ import { finalize } from 'rxjs';
 
 import { RoleService } from '../../core/role.service';
 import { PageHeader } from '../../shared/page-header/page-header';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentStatus } from './equipment.models';
 import { EquipmentService } from './equipment.service';
@@ -22,6 +23,7 @@ import { EquipmentService } from './equipment.service';
 @Component({
   selector: 'app-equipment-page',
   imports: [
+    EquipmentImage,
     CurrencyPipe,
     DecimalPipe,
     FormsModule,

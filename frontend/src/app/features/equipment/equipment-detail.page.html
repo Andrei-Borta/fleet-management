@@ -8,6 +8,66 @@
   }
 </app-page-header>
 
+@if (equipment(); as item) {
+  <app-equipment-hero
+    class="hero"
+    [type]="item.type"
+    [name]="item.name"
+    [subtitle]="(item.type | titlecase) + (item.location ? ' · ' + item.location.name : '')"
+    [photoAlt]="item.type"
+  >
+    <app-status-badge heroTags [status]="item.status" />
+    @if (item.status === 'defective' || item.status === 'in_service') {
+      <p heroNote class="hero-note">
+        <span class="material-symbols-rounded" aria-hidden="true">event_busy</span>
+        {{ item.status === 'defective' ? 'Not bookable until repaired' : 'In the workshop, not bookable' }}
+      </p>
+    }
+    <div heroFacts class="hero-fact">
+      <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
+      <span><span class="fact-label">Location</span><span class="fact-value">{{ item.location?.name ?? '—' }}</span></span>
+    </div>
+    <div heroFacts class="hero-fact">
+      <span class="material-symbols-rounded" aria-hidden="true">event</span>
+      <span><span class="fact-label">Last service</span><span class="fact-value">{{ (item.last_service_at | date: 'dd MMM yyyy') ?? '—' }}</span></span>
+    </div>
+    <div heroFacts class="hero-fact">
+      <span class="material-symbols-rounded" aria-hidden="true">schedule</span>
+      <span><span class="fact-label">Service every</span><span class="fact-value">{{ serviceInterval(item) }}</span></span>
+    </div>
+    <div heroStats class="stat-tile">
+      <span class="stat-label"><span class="icon-chip tone-pending material-symbols-rounded" aria-hidden="true">payments</span>Hourly cost</span>
+      <span class="stat-value"><span class="text-display">{{ item.hourly_cost | number: '1.0-2' }}</span><span class="stat-unit">RON/h</span></span>
+    </div>
+    <div heroStats class="stat-tile">
+      <span class="stat-label"><span class="icon-chip tone-reserved material-symbols-rounded" aria-hidden="true">speed</span>Engine hours</span>
+      <span class="stat-value"><span class="text-display">{{ item.engine_hours | number: '1.0-1' }}</span><span class="stat-unit">h</span></span>
+    </div>
+    <div heroStats class="stat-tile">
+      @let due = serviceDueInDays(item);
+      <span class="stat-label"><span class="icon-chip material-symbols-rounded" [class]="due !== null && due < 0 ? 'tone-defective' : 'tone-available'" aria-hidden="true">{{ due !== null && due < 0 ? 'warning' : 'event_upcoming' }}</span>{{ due !== null && due < 0 ? 'Service overdue' : 'Next service' }}</span>
+      <span class="stat-value">
+        @if (due === null) {
+          <span class="text-display">—</span>
+        } @else {
+          <span class="text-display">{{ due < 0 ? -due : due }}</span><span class="stat-unit">{{ due < 0 ? 'days late' : 'days left' }}</span>
+        }
+      </span>
+    </div>
+    <div heroStats class="stat-tile">
+      @let since = hoursSinceService(item);
+      <span class="stat-label"><span class="icon-chip tone-service material-symbols-rounded" aria-hidden="true">build</span>Since service</span>
+      <span class="stat-value">
+        @if (since === null) {
+          <span class="text-display">—</span>
+        } @else {
+          <span class="text-display">{{ since | number: '1.0-1' }}</span><span class="stat-unit">h</span>
+        }
+      </span>
+    </div>
+  </app-equipment-hero>
+}
+
 <section class="card" [attr.aria-busy]="loading()">
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading equipment" />

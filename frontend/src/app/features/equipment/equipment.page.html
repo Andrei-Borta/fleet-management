@@ -31,7 +31,7 @@
   </mat-form-field>
 </section>
 
-<section class="card" [attr.aria-busy]="loading()">
+<section class="card table-card" [attr.aria-busy]="loading()">
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading equipment" />
   } @else if (failed()) {
@@ -65,7 +65,10 @@
             Name
           </th>
           <td mat-cell *matCellDef="let item">
-            <a [routerLink]="['/equipment', item.id]">{{ item.name }}</a>
+            <span class="machine">
+              <app-equipment-image [type]="item.type" />
+              <a [routerLink]="['/equipment', item.id]">{{ item.name }}</a>
+            </span>
           </td>
         </ng-container>
         <ng-container matColumnDef="type">

@@ -357,3 +357,88 @@ a {
     animation: none !important;
   }
 }
+
+// Tables: quiet header, soft row rules, hover tint (STYLE_GUIDE §6.4).
+.mat-mdc-table {
+  --mat-table-background-color: var(--color-surface);
+  --mat-table-header-headline-color: var(--color-text-muted);
+  --mat-table-header-headline-size: var(--text-caption);
+  --mat-table-header-headline-weight: 400;
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 52px;
+  --mat-table-row-item-outline-color: var(--color-border-soft);
+  --mat-table-row-item-label-text-size: var(--text-body);
+
+  .mat-mdc-header-row {
+    background: var(--color-surface-alt);
+  }
+  .mat-mdc-row:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+// Stat tile: label with a soft icon chip over one figure (hero panels, dashboard KPIs; STYLE_GUIDE §6.5).
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+
+  .stat-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-2);
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .stat-value {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .stat-value .text-display {
+    font-size: clamp(22px, 2vw, var(--text-display));
+  }
+  .stat-unit {
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+  }
+}
+
+// A fact in a hero row: icon, small label, value; facts are split by a thin rule.
+.hero-fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: var(--space-3);
+  margin-right: var(--space-3);
+  border-right: 1px solid var(--color-border);
+
+  &:last-child {
+    border-right: 0;
+    margin-right: 0;
+  }
+  > .material-symbols-rounded {
+    font-size: 20px;
+    color: var(--color-text-faint);
+  }
+  .fact-label {
+    display: block;
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+  }
+  .fact-value {
+    display: block;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}

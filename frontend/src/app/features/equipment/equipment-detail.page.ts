@@ -9,6 +9,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { RoleService } from '../../core/role.service';
+import { EquipmentHero } from '../../shared/equipment-hero/equipment-hero';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Intervention } from '../maintenance/maintenance.models';
@@ -22,6 +23,7 @@ import { EquipmentService } from './equipment.service';
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
+    EquipmentHero,
     MatButtonModule,
     MatProgressBarModule,
     MatTabsModule,
@@ -32,6 +34,25 @@ import { EquipmentService } from './equipment.service';
   ],
   templateUrl: './equipment-detail.page.html',
   styles: `
+    .hero {
+      margin-bottom: var(--space-3);
+    }
+    .hero-note {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      align-self: flex-start;
+      margin: 0;
+      padding: 4px 10px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-caption);
+      color: var(--color-text-2);
+    }
+    .hero-note .material-symbols-rounded {
+      font-size: 16px;
+      color: var(--status-defective-dot);
+    }
     .tab-content {
       padding: var(--space-4) 0;
     }
@@ -79,6 +100,28 @@ export class EquipmentDetailPage {
 
   constructor() {
     this.load();
+  }
+
+  protected serviceInterval(item: Equipment): string {
+    const parts = [
+      item.service_interval_days !== null ? `${item.service_interval_days} d` : null,
+      item.service_interval_hours !== null ? `${item.service_interval_hours} h` : null,
+    ].filter((part) => part !== null);
+    return parts.length ? parts.join(' / ') : '—';
+  }
+
+  /** Days until the time-based service is due (negative when late); null without an interval. */
+  protected serviceDueInDays(item: Equipment, today = new Date()): number | null {
+    if (item.service_interval_days === null || !item.last_service_at) return null;
+    const due = new Date(item.last_service_at);
+    due.setDate(due.getDate() + item.service_interval_days);
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const end = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+    return Math.round((end.getTime() - start.getTime()) / 86_400_000);
+  }
+
+  protected hoursSinceService(item: Equipment): number | null {
+    return item.last_service_hours === null ? null : Math.max(0, item.engine_hours - item.last_service_hours);
   }
 
   protected load(): void {
