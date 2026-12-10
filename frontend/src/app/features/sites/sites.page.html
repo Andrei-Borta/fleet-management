@@ -1,10 +1,10 @@
 <app-page-header title="Sites" subtitle="Construction sites and their budgets">
   @if (roles.can('sites.manage')) {
-    <a mat-flat-button routerLink="/sites/new">Add site</a>
+    <a mat-flat-button routerLink="/sites/new"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">add</span>Add site</a>
   }
 </app-page-header>
 
-<section class="card" [attr.aria-busy]="loading()">
+<section class="card table-card" [attr.aria-busy]="loading()">
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading sites" />
   } @else if (failed()) {
@@ -22,24 +22,52 @@
     <div class="table-scroll">
       <table mat-table [dataSource]="table" aria-label="Sites">
         <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <th mat-header-cell *matHeaderCellDef>Site</th>
           <td mat-cell *matCellDef="let site">
-            <a [routerLink]="['/sites', site.id]">{{ site.name }}</a>
+            <span class="site-cell">
+              <span class="site-tile material-symbols-rounded" aria-hidden="true">location_city</span>
+              <span class="site-text">
+                <a [routerLink]="['/sites', site.id]">{{ site.name }}</a>
+                @if (site.address) {
+                  <span class="row-sub hide-phone">{{ site.address }}</span>
+                }
+                <span class="row-sub phone-only">{{ site.budget | currency: 'RON' : 'code' : '1.0-0' : 'ro' }} · until {{ site.end_date | date: 'dd MMM yyyy' }}</span>
+              </span>
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="period">
+          <th mat-header-cell *matHeaderCellDef class="hide-phone">Period</th>
+          <td mat-cell *matCellDef="let site" class="muted-cell hide-phone">
+            {{ site.start_date | date: 'dd MMM yyyy' }} – {{ site.end_date | date: 'dd MMM yyyy' }}
           </td>
         </ng-container>
         <ng-container matColumnDef="budget">
-          <th mat-header-cell *matHeaderCellDef class="numeric">Budget</th>
-          <td mat-cell *matCellDef="let site" class="num numeric">
+          <th mat-header-cell *matHeaderCellDef class="numeric hide-phone">Budget</th>
+          <td mat-cell *matCellDef="let site" class="num numeric hide-phone">
             {{ site.budget | currency: 'RON' : 'code' : '1.2-2' : 'ro' }}
           </td>
         </ng-container>
-        <ng-container matColumnDef="start_date">
-          <th mat-header-cell *matHeaderCellDef>Start date</th>
-          <td mat-cell *matCellDef="let site">{{ site.start_date | date: 'dd MMM yyyy' }}</td>
+        <ng-container matColumnDef="used">
+          <th mat-header-cell *matHeaderCellDef>Budget used</th>
+          <td mat-cell *matCellDef="let site">
+            @if (costOf(site.id); as cost) {
+              <span class="used" [class.over]="cost.over_budget" [class.close]="!cost.over_budget && cost.percent_used >= 90">
+                <span class="meter" role="img" [attr.aria-label]="(cost.percent_used | number: '1.0-0') + '% of the budget used'">
+                  <i [style.width.%]="cost.percent_used > 100 ? 100 : cost.percent_used"></i>
+                </span>
+                <span class="num">{{ cost.percent_used | number: '1.0-0' }}%</span>
+              </span>
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
         </ng-container>
-        <ng-container matColumnDef="end_date">
-          <th mat-header-cell *matHeaderCellDef>End date</th>
-          <td mat-cell *matCellDef="let site">{{ site.end_date | date: 'dd MMM yyyy' }}</td>
+        <ng-container matColumnDef="open">
+          <th mat-header-cell *matHeaderCellDef class="hide-phone"><span class="visually-hidden">Open</span></th>
+          <td mat-cell *matCellDef="let site" class="chev-cell hide-phone">
+            <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+          </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>

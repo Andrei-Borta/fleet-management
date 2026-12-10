@@ -39,28 +39,29 @@ const TONE: Record<Status, string> = {
   template: `<span class="dot"></span>{{ label() }}`,
   host: {
     '[attr.data-status]': 'status()',
-    '[style.--fg]': '"var(--status-" + tone() + "-fg)"',
-    '[style.--bg]': '"var(--status-" + tone() + "-bg)"',
+    '[style.--dot]': '"var(--status-" + tone() + "-dot)"',
   },
   styles: `
+    /* Calm pill: neutral text and outline, the status colour lives in the dot (STYLE_GUIDE §3.4). */
     :host {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 2px 10px;
+      padding: 0 9px;
+      border: 1px solid var(--color-border);
       border-radius: 999px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 20px;
       white-space: nowrap;
-      color: var(--fg);
-      background: var(--bg);
+      color: var(--color-text-2);
+      background: var(--color-surface);
     }
     .dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: currentColor;
+      background: var(--dot);
     }
   `,
 })
@@ -68,6 +69,8 @@ export class StatusBadge {
   readonly status = input.required<Status>();
   protected readonly tone = computed(() => TONE[this.status()]);
   protected readonly label = computed(() => {
+    // On site "in service" means "working", so a machine at the mechanic reads "In workshop" (STYLE_GUIDE §3.4).
+    if (this.status() === 'in_service') return 'In workshop';
     const s = this.status().replace('_', ' ');
     return s.charAt(0).toUpperCase() + s.slice(1);
   });

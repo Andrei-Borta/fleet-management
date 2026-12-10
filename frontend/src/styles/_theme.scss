@@ -10,7 +10,7 @@ html {
         primary: mat.$yellow-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Archivo,
+      typography: Geist,
       density: 0,
     )
   );
@@ -78,15 +78,23 @@ html {
       outlined-label-text-color: var(--color-text),
       outlined-outline-color: var(--color-border),
       text-label-text-color: var(--color-primary-text),
+      // The primary action is an outlined amber button (STYLE_GUIDE §6.3), not a filled block.
+      filled-container-color: var(--color-surface),
+      filled-label-text-color: var(--color-primary-text),
+      filled-container-height: 36px,
+      outlined-container-height: 36px,
+      text-container-height: 36px,
+      filled-horizontal-padding: 14px,
+      outlined-horizontal-padding: 14px,
     )
   );
 
-  // Toggles are tapped with gloves on site: keep them at the touch minimum.
+  // Compact segmented toggles on desktop; the glove-size minimum applies on small screens (styles.scss).
   @include mat.button-toggle-overrides(
     (
-      height: var(--target-min),
+      height: 32px,
       shape: var(--radius-sm),
-      selected-state-background-color: var(--color-brand-soft),
+      selected-state-background-color: var(--color-surface-alt),
       selected-state-text-color: var(--color-text),
     )
   );

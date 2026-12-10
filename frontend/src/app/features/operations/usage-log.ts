@@ -12,6 +12,7 @@ import { MatTableModule } from '@angular/material/table';
 import { finalize, forkJoin } from 'rxjs';
 
 import { NotificationService } from '../../core/notification.service';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { Equipment } from '../equipment/equipment.models';
 import { EquipmentService } from '../equipment/equipment.service';
 import { Site } from '../sites/sites.models';
@@ -30,6 +31,7 @@ interface UsageGroup {
 @Component({
   selector: 'app-usage-log',
   imports: [
+    EquipmentImage,
     DatePipe,
     DecimalPipe,
     MatButtonModule,
@@ -149,6 +151,10 @@ export class UsageLog {
         },
         error: () => this.failed.set(true),
       });
+  }
+
+  protected equipmentType(id: number): string {
+    return this.equipment().find((item) => item.id === id)?.type ?? 'generic';
   }
 
   protected equipmentName(id: number): string {

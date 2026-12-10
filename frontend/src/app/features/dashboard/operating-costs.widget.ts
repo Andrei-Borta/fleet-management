@@ -1,9 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -11,15 +9,24 @@ import { formatRon } from './costs.format';
 import { SiteCost } from './costs.models';
 import { CostsService } from './costs.service';
 
+/** Sites shown per page; the card stays as short as the cards above it. */
+const PAGE_SIZE = 6;
+
 @Component({
   selector: 'app-operating-costs-widget',
-  imports: [MatButtonModule, MatPaginatorModule, MatProgressBarModule, MatTableModule, RouterLink],
+  imports: [MatButtonModule, MatProgressBarModule, RouterLink],
   template: `
-    <section class="card" aria-labelledby="operating-costs-heading" [attr.aria-busy]="loading()">
+    <section class="card costs-card" aria-labelledby="operating-costs-heading" [attr.aria-busy]="loading()">
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading operating costs" />
+        <mat-progress-bar class="card-progress" mode="indeterminate" aria-label="Loading operating costs" />
       }
-      <h2 id="operating-costs-heading">Operating costs</h2>
+      <div class="card-header">
+        <span class="card-icon material-symbols-rounded" aria-hidden="true">account_balance_wallet</span>
+        <h2 id="operating-costs-heading">Operating costs</h2>
+        <span class="header-sub">Hours, fuel and service against budget</span>
+        <span class="spacer"></span>
+        <a class="header-link" routerLink="/dashboard/costs">All sites<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
+      </div>
       @if (failed()) {
         <div class="empty-state">
           <p>Operating costs could not be loaded.</p>
@@ -31,94 +38,76 @@ import { CostsService } from './costs.service';
           <p>No site costs to display.</p>
         </div>
       } @else if (!loading()) {
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Operating costs by site">
-          <table mat-table [dataSource]="visible()">
-            <ng-container matColumnDef="site">
-              <th mat-header-cell *matHeaderCellDef class="text-caption">Site</th>
-              <td mat-cell *matCellDef="let site">
+        <ul class="budget-list" aria-label="Budget used by site">
+          @for (site of visible(); track site.site_id) {
+            <li [class]="tone(site)">
+              <span class="fill" [style.width.%]="fillOf(site)" aria-hidden="true"></span>
+              <span class="label">
                 <a
                   routerLink="/dashboard/costs"
                   [queryParams]="{ site_id: site.site_id }"
                   [attr.aria-label]="'Cost breakdown for ' + site.site_name"
                   >{{ site.site_name }}</a
                 >
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="total">
-              <th mat-header-cell *matHeaderCellDef class="num text-caption">Spent</th>
-              <td mat-cell *matCellDef="let site" class="num">{{ money(site.spent) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="budget">
-              <th mat-header-cell *matHeaderCellDef class="num text-caption">Budget</th>
-              <td mat-cell *matCellDef="let site" class="num">{{ money(site.budget) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="used">
-              <th mat-header-cell *matHeaderCellDef class="text-caption">Budget used</th>
-              <td mat-cell *matCellDef="let site">
+                <span class="amounts num">{{ money(site.spent) }} of {{ money(site.budget) }}</span>
+              </span>
+              <span class="value">
                 @if (site.over_budget) {
-                  <strong class="over-budget">Over budget · </strong>
+                  <span class="over">Over budget</span>
                 }
-                {{ site.percent_used }}%
                 @if (site.budget === 0) {
-                  <span class="text-caption"> (no budget allocated)</span>
+                  <span class="amounts">No budget</span>
+                } @else {
+                  <b class="num">{{ site.percent_used }}%</b>
                 }
-              </td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          </table>
-        </div>
-        @if (items().length > 20) {
-          <mat-paginator
-            [length]="items().length"
-            [pageIndex]="pageIndex()"
-            [pageSize]="pageSize()"
-            [pageSizeOptions]="[20, 50]"
-            (page)="pageIndex.set($event.pageIndex); pageSize.set($event.pageSize)"
-          />
+              </span>
+            </li>
+          }
+        </ul>
+        @if (pageCount() > 1) {
+          <div class="list-pager">
+            <button mat-stroked-button class="compact" type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (click)="pageIndex.set(pageIndex() - 1)">
+              <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+            </button>
+            <span class="num">{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
+            <button mat-stroked-button class="compact" type="button" aria-label="Next page" [disabled]="pageIndex() + 1 >= pageCount()" (click)="pageIndex.set(pageIndex() + 1)">
+              <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
         }
       }
-      <a mat-stroked-button routerLink="/dashboard/costs">View cost report</a>
     </section>
   `,
   styles: `
-    :host {
-      display: block;
-      min-width: 0;
+    :host { display: block; min-width: 0; }
+    .costs-card { position: relative; }
+    .card-progress { position: absolute; top: 0; left: 0; right: 0; }
+    .header-sub { font-size: var(--text-caption); font-weight: 400; color: var(--color-text-muted); }
+    .budget-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); margin: 0; padding: 0; }
+    li {
+      --fill: var(--status-pending-bg);
+      position: relative; display: flex; align-items: center; gap: var(--space-3);
+      min-height: 48px; padding: 6px var(--space-3); overflow: hidden;
+      border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm);
     }
-    .table-scroll {
-      overflow-x: auto;
-      margin-bottom: var(--space-4);
-    }
-    table {
-      width: 100%;
-    }
-    th {
-      background: var(--color-surface-alt) !important;
-      color: var(--color-text-muted);
-    }
-    tr.mat-mdc-row {
-      height: 52px;
-    }
-    tr.mat-mdc-row:hover {
-      background: var(--color-surface-alt);
-    }
-    td {
-      white-space: nowrap;
-    }
-    td a {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--target-min);
-    }
-    .num {
-      text-align: right;
-    }
-    .over-budget {
-      color: var(--color-danger);
-    }
-    .empty-state > .material-symbols-rounded {
-      font-size: var(--space-8);
+    li.close { --fill: var(--status-service-bg); }
+    li.over { --fill: var(--status-defective-bg); }
+    .fill { position: absolute; inset: 0 auto 0 0; background: var(--fill); opacity: 0.7; }
+    .label, .value { position: relative; }
+    .label { display: grid; flex: 1; min-width: 0; }
+    .label a { overflow: hidden; color: var(--color-text); font-weight: 500; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+    .label a:hover { text-decoration: underline; }
+    .amounts { font-size: var(--text-caption); color: var(--color-text-muted); }
+    .value { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+    .value b { font-weight: 600; }
+    li.over .value b { color: var(--status-defective-fg); }
+    .value .over { padding: 1px 8px; border-radius: 999px; background: var(--color-surface); font-size: var(--text-caption); color: var(--status-defective-fg); }
+    .list-pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--text-caption); color: var(--color-text-muted); }
+    .list-pager .mat-mdc-button-base { min-width: 32px; padding: 0 4px; }
+    .empty-state > .material-symbols-rounded { font-size: var(--space-8); }
+    @media (max-width: 899px) {
+      .budget-list { grid-template-columns: minmax(0, 1fr); }
+      .header-sub { display: none; }
     }
   `,
 })
@@ -129,15 +118,25 @@ export class OperatingCostsWidget {
   protected readonly items = signal<SiteCost[]>([]);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
-  protected readonly columns = ['site', 'total', 'budget', 'used'];
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
-  protected readonly visible = computed(() =>
-    this.items().slice(
-      this.pageIndex() * this.pageSize(),
-      (this.pageIndex() + 1) * this.pageSize(),
-    ),
+  /** Most used budgets first, as in the cost report. */
+  private readonly sorted = computed(() =>
+    [...this.items()].sort((a, b) => b.percent_used - a.percent_used || a.site_id - b.site_id),
   );
+  protected readonly pageCount = computed(() => Math.ceil(this.items().length / PAGE_SIZE));
+  protected readonly visible = computed(() =>
+    this.sorted().slice(this.pageIndex() * PAGE_SIZE, (this.pageIndex() + 1) * PAGE_SIZE),
+  );
+
+  protected fillOf(site: SiteCost): number {
+    return site.budget === 0 ? 0 : Math.min(site.percent_used, 100);
+  }
+
+  /** Fill tone: amber while in budget, orange from 90%, red over budget. */
+  protected tone(site: SiteCost): string {
+    if (site.over_budget) return 'over';
+    return site.percent_used >= 90 ? 'close' : '';
+  }
 
   constructor() {
     this.load();

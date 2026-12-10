@@ -9,9 +9,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
-import { Status, StatusBadge } from '../../shared/status-badge/status-badge';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
 import { CalendarEvent } from './calendar.models';
@@ -21,11 +22,18 @@ import { CalendarEventDialog } from './event-dialog';
 function iso(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+function localIso(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 function addDays(date: Date, count: number): Date {
   const copy = new Date(date);
   copy.setUTCDate(copy.getUTCDate() + count);
   return copy;
 }
+/** Sorts after any real date, for events without an end. */
+const OPEN_END = '9999-12-31';
+
 @Component({
   selector: 'app-calendar-page',
   imports: [
@@ -37,12 +45,14 @@ function addDays(date: Date, count: number): Date {
     MatFormFieldModule,
     MatSelectModule,
     MatProgressBarModule,
+    MatTooltipModule,
     PageHeader,
-    StatusBadge,
+    EquipmentImage,
   ],
   templateUrl: './calendar.page.html',
   styleUrl: './calendar.page.scss',
 })
+
 export class CalendarPage {
   private readonly api = inject(CalendarService);
   private readonly dialog = inject(MatDialog);
@@ -137,13 +147,80 @@ export class CalendarPage {
     this.anchor.set(new Date());
     this.load();
   }
-  protected onDay(id: number, day: string): CalendarEvent[] {
-    return this.events().filter(
-      (e) => e.equipment.id === id && e.start <= day && (e.end === null || e.end >= day),
-    );
+  /**
+   * Each machine's events packed into lanes: an event keeps one lane for its whole span, so a
+   * long bar stays on one line and an overlapping event sits in the lane below it.
+   */
+  protected readonly lanes = computed(() => {
+    const byMachine = new Map<number, CalendarEvent[][]>();
+    const sorted = [...this.events()].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
+    for (const event of sorted) {
+      const lanes = byMachine.get(event.equipment.id) ?? [];
+      const free = lanes.find((lane) => (lane.at(-1)!.end ?? OPEN_END) < event.start);
+      if (free) free.push(event);
+      else lanes.push([event]);
+      byMachine.set(event.equipment.id, lanes);
+    }
+    return byMachine;
+  });
+
+  protected lanesOf(id: number): CalendarEvent[][] {
+    return this.lanes().get(id) ?? [];
   }
-  protected status(event: CalendarEvent): Status {
-    return event.status as Status;
+
+  protected inLane(lane: CalendarEvent[], day: string): CalendarEvent | null {
+    return lane.find((e) => e.start <= day && (e.end === null || e.end >= day)) ?? null;
+  }
+
+  protected readonly todayIso = localIso(new Date());
+
+  protected isWeekend(day: string): boolean {
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    return weekday === 0 || weekday === 6;
+  }
+
+  /** Bars are drawn as one segment per day; the first and last visible segments get rounded ends. */
+  protected isFirst(event: CalendarEvent, day: string): boolean {
+    return event.start >= day || day === this.days()[0];
+  }
+
+  protected isLast(event: CalendarEvent, day: string): boolean {
+    return (event.end !== null && event.end <= day) || day === this.days().at(-1);
+  }
+
+  /** Visible days from `day` to the event end, so the label can run across the whole bar. */
+  protected spanFrom(event: CalendarEvent, day: string): number {
+    const days = this.days();
+    const last = event.end === null || event.end > days.at(-1)! ? days.length - 1 : days.indexOf(event.end);
+    return Math.max(1, last - days.indexOf(day) + 1);
+  }
+
+  protected eventClass(event: CalendarEvent, day: string): string {
+    const tone =
+      event.type === 'transfer'
+        ? 'transfer'
+        : event.type === 'maintenance'
+          ? event.status === 'done' ? 'done' : 'service'
+          : event.status === 'pending' ? 'pending' : 'reserved';
+    return ['event', tone, this.isFirst(event, day) ? 'first' : '', this.isLast(event, day) ? 'last' : '']
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  protected icon(event: CalendarEvent): string {
+    if (event.type === 'maintenance') return 'build';
+    if (event.type === 'transfer') return 'local_shipping';
+    return event.status === 'pending' ? 'schedule' : 'event';
+  }
+
+  protected label(event: CalendarEvent): string {
+    if (event.type === 'maintenance') {
+      if (event.status === 'in_progress') return 'Service · in progress';
+      return event.status === 'done' ? 'Service done' : 'Service';
+    }
+    if (event.type === 'transfer') return event.site ? `Transfer · ${event.site.name}` : 'Transfer';
+    const site = event.site?.name ?? 'Reservation';
+    return event.status === 'pending' ? `${site} · pending` : site;
   }
   protected open(event: CalendarEvent): void {
     this.dialog.open(CalendarEventDialog, {

@@ -1,8 +1,8 @@
 <app-page-header [title]="site()?.name || 'Site details'">
-  <a mat-button routerLink="/sites">Back to sites</a>
+  <a mat-button routerLink="/sites"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">arrow_back</span>Back to sites</a>
   @if (site()) {
     @if (roles.can('sites.manage')) {
-      <a mat-button [routerLink]="['/sites', id, 'edit']">Edit site</a>
+      <a mat-button [routerLink]="['/sites', id, 'edit']"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">edit</span>Edit site</a>
     }
     @if (roles.can('reservations.request')) {
       <a mat-flat-button routerLink="/reservations/new" [queryParams]="{ site_id: id }">

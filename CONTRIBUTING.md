@@ -66,8 +66,8 @@ Issues labelled **`claude-ui`** (Lane *Design* on the board) are an optional UI 
   Claude Code has the `/impeccable` command. Its product context is `PRODUCT.md` and the recorded design system is
   `DESIGN.md`; don't edit `.claude/skills/` by hand (update with `npx impeccable update`). The optional design hook
   is off; turn it on for yourself with `/impeccable hooks on` if you want edits checked as you go.
-- **The style is decided (#137): "Site Board"** with a fleet network diagram on the dashboard. Read
-  `docs/STYLE_GUIDE.md` §1–§6 and open the reference sketches in `docs/design/`. Every UI issue inherits it: run
+- **The style is decided (#112): "Crisp islands"**, which replaced the earlier "Site Board" direction (#137). Read
+  `docs/STYLE_GUIDE.md` and `docs/design/crisp-islands.md`. Every UI issue inherits it: run
   e.g. `/impeccable critique <page>` first, then the commands the issue lists, then `/impeccable polish <page>`.
 - Start a page area only after its feature issues are merged, so redesign and features don't conflict.
 - Change styles only: tokens and component styles. Don't change behaviour, routes or `data-testid`s; the

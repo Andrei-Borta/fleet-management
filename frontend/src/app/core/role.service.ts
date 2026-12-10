@@ -25,17 +25,19 @@ export interface NavItem {
   path: string;
   label: string;
   icon: string;
+  /** Side-nav section heading. Items keep NAV_ITEMS order; a new heading starts where the group changes. */
+  group?: 'Fleet' | 'Operations' | 'Admin';
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
-  { path: '/equipment', label: 'Equipment', icon: 'construction' },
-  { path: '/sites', label: 'Sites', icon: 'location_city' },
-  { path: '/reservations', label: 'Reservations', icon: 'event_available' },
-  { path: '/calendar', label: 'Calendar', icon: 'calendar_month' },
-  { path: '/maintenance', label: 'Maintenance', icon: 'build' },
-  { path: '/operations', label: 'Operations', icon: 'fact_check' },
-  { path: '/users', label: 'Users', icon: 'manage_accounts' },
+  { path: '/equipment', label: 'Equipment', icon: 'construction', group: 'Fleet' },
+  { path: '/sites', label: 'Sites', icon: 'location_city', group: 'Fleet' },
+  { path: '/reservations', label: 'Reservations', icon: 'event_available', group: 'Operations' },
+  { path: '/calendar', label: 'Calendar', icon: 'calendar_month', group: 'Operations' },
+  { path: '/maintenance', label: 'Maintenance', icon: 'build', group: 'Operations' },
+  { path: '/operations', label: 'Operations', icon: 'fact_check', group: 'Operations' },
+  { path: '/users', label: 'Users', icon: 'manage_accounts', group: 'Admin' },
 ];
 
 interface RoleProfile {

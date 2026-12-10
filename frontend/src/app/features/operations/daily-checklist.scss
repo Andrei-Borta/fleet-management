@@ -1,21 +1,66 @@
-.checklist-card {
-  max-width: calc(var(--space-8) * 18);
-  margin: 0 auto;
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-h2);
+  }
 }
 
-.checklist-card h2 {
-  margin: 0 0 var(--space-1);
+.panel-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.intro {
-  margin: 0 0 var(--space-5);
-  color: var(--color-text-muted);
+.progress-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--status-pending-bg);
+  color: var(--status-pending-fg);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-pending-dot);
+  }
+
+  &.done {
+    background: var(--status-available-bg);
+    color: var(--status-available-fg);
+  }
+
+  &.done::before {
+    background: var(--status-available-dot);
+  }
+}
+
+mat-progress-bar,
+.error-state,
+.empty-state {
+  margin: var(--space-4);
 }
 
 .form-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border-soft);
 }
 
 .form-fields mat-form-field {
@@ -23,58 +68,124 @@
 }
 
 .items-list {
-  border-top: 1px solid var(--color-border);
+  margin: 0;
 }
 
+// One line per item: mark, name and tag on the left, OK / Not OK on the right.
 .check-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  display: flow-root;
+  position: relative;
   min-width: 0;
   margin: 0;
-  padding: var(--space-4) 0;
+  padding: 12px 180px 12px var(--space-4);
   border: 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-soft);
 }
 
 .check-item legend {
   float: left;
-  width: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 28px;
   padding: 0;
-  font-weight: 600;
+  font-weight: 400;
+}
+
+.check-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-text-faint);
+  border-radius: 4px;
+  color: transparent;
+  font-size: 15px;
+  font-variation-settings: 'FILL' 1, 'wght' 600;
+
+  &.ok {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  &.bad {
+    border-color: var(--status-defective-dot);
+    background: var(--status-defective-dot);
+    color: var(--color-surface);
+  }
 }
 
 .critical-label {
-  display: inline-block;
-  margin-left: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-alt);
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--status-defective-bg);
+  color: var(--status-defective-fg);
+  font-size: 11px;
   font-weight: 500;
 }
 
+// OK / Not OK as a split control; the radios stay real (invisible) for keyboards, screen readers and tests.
 .answers {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-4);
-  width: 50%;
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transform: translateY(-50%);
 }
 
 .answers label {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: calc(var(--space-7) + var(--space-1));
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
   cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.answers label + label {
+  border-left: 1px solid var(--color-border);
 }
 
 .answers input {
-  width: 1.125rem;
-  height: 1.125rem;
-  accent-color: var(--color-primary);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.answers label:first-child:has(input:checked) {
+  background: var(--status-available-bg);
+  color: var(--status-available-fg);
+  font-weight: 500;
+}
+
+.answers label:last-child:has(input:checked) {
+  background: var(--status-defective-bg);
+  color: var(--status-defective-fg);
+  font-weight: 500;
+}
+
+.answers label:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.answers label:has(input:disabled) {
+  cursor: default;
 }
 
 .warning-banner,
@@ -82,7 +193,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin: var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-md);
 }
@@ -128,7 +239,10 @@
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
 }
 
 @media (max-width: 600px) {
@@ -137,19 +251,13 @@
     gap: 0;
   }
 
+  // Phones keep OK / Not OK on the item's line, with larger touch targets.
   .check-item {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--space-2);
+    padding-right: 136px;
   }
 
-  .check-item legend,
-  .answers {
-    float: none;
-    width: 100%;
-  }
-
-  .answers {
-    justify-content: flex-start;
+  .answers label {
+    min-height: 36px;
+    padding: 0 10px;
   }
 }
