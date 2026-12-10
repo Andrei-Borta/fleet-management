@@ -83,12 +83,14 @@ class CalendarSiteRead(BaseModel):
 
 
 class CalendarEventRead(BaseModel):
-    """One block on the central calendar: a reservation or a maintenance job."""
+    """One block on the central calendar: a reservation, a maintenance job or a transfer."""
 
-    type: Literal["reservation", "maintenance"]
-    id: int  # reservation id or service intervention id, depending on `type`
+    type: Literal["reservation", "maintenance", "transfer"]
+    id: int  # reservation, service intervention or transfer id, depending on `type`
     equipment: CalendarEquipmentRead
-    site: CalendarSiteRead | None  # None for maintenance, which belongs to no site
+    # None for maintenance, which belongs to no site. For a transfer: the destination site, or the
+    # site it leaves when it goes to a depot.
+    site: CalendarSiteRead | None
     start: date
     end: date | None  # None: maintenance in progress, no known end yet
     status: str

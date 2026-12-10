@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import Role
 from app.core.errors import ConflictError, InvalidDataError, NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
+from app.modules.logistics.models import Location, Transfer, TransferStatus
 from app.modules.maintenance.models import InterventionStatus, ServiceIntervention
 from app.modules.maintenance.rules import is_service_due
 from app.modules.notifications.service import notify
@@ -253,9 +254,10 @@ def list_calendar_events(
     site_id: int | None = None,
     equipment_id: int | None = None,
 ) -> list[CalendarEventRead]:
-    """Reservations and maintenance that touch the period, ordered by start date.
+    """Reservations, maintenance and approved transfers that touch the period, by start date.
 
     Maintenance belongs to the equipment, not to a site, so it is left out when filtering by site.
+    A transfer shows on its day and matches a site filter when it arrives at or leaves that site.
     """
     _validate_calendar_range(start, end)
 
@@ -326,7 +328,48 @@ def list_calendar_events(
                 )
             )
 
+    events.extend(_transfer_events(db, start, end, site_id, equipment_id))
     events.sort(key=lambda event: (event.start, event.equipment.id, event.type, event.id))
+    return events
+
+
+def _transfer_events(
+    db: Session, start: date, end: date, site_id: int | None, equipment_id: int | None
+) -> list[CalendarEventRead]:
+    query = select(Transfer).where(
+        Transfer.status == TransferStatus.APPROVED,
+        Transfer.transfer_date >= start,
+        Transfer.transfer_date <= end,
+    )
+    if equipment_id is not None:
+        query = query.where(Transfer.equipment_id == equipment_id)
+    if site_id is not None:
+        site_locations = select(Location.id).where(Location.site_id == site_id)
+        query = query.where(
+            or_(
+                Transfer.to_location_id.in_(site_locations),
+                Transfer.from_location_id.in_(site_locations),
+            )
+        )
+    events = []
+    for transfer in db.scalars(query).all():
+        site_id_shown = transfer.to_location.site_id or transfer.from_location.site_id
+        site = db.get(Site, site_id_shown) if site_id_shown is not None else None
+        events.append(
+            CalendarEventRead(
+                type="transfer",
+                id=transfer.id,
+                equipment=CalendarEquipmentRead(
+                    id=transfer.equipment.id,
+                    name=transfer.equipment.name,
+                    type=transfer.equipment.type,
+                ),
+                site=CalendarSiteRead(id=site.id, name=site.name) if site else None,
+                start=transfer.transfer_date,
+                end=transfer.transfer_date,
+                status=transfer.status.value,
+            )
+        )
     return events
 
 

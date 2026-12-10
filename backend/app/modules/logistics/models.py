@@ -1,13 +1,18 @@
-"""Places where machines are kept: the company depot or a construction site."""
+"""Where machines are kept (the depot or a construction site) and transfers between places."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, func
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+
+if TYPE_CHECKING:
+    from app.modules.equipment.models import Equipment
+    from app.modules.users.models import User
 
 
 class LocationKind(StrEnum):
@@ -36,6 +41,52 @@ class Location(Base):
     # Null until coordinates are known; the map shows only located places.
     lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+
+
+class TransferStatus(StrEnum):
+    REQUESTED = "requested"
+    APPROVED = "approved"
+    COMPLETED = "completed"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+
+class Transfer(Base):
+    """Moving a machine from one location to another on a given day."""
+
+    __tablename__ = "transfers"
+    __table_args__ = (
+        CheckConstraint(
+            "from_location_id <> to_location_id", name="ck_transfers_different_locations"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    equipment_id: Mapped[int] = mapped_column(ForeignKey("equipment.id"), index=True)
+    # Where the machine was when the transfer was requested.
+    from_location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"), index=True)
+    to_location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"), index=True)
+    transfer_date: Mapped[date]
+    status: Mapped[TransferStatus] = mapped_column(
+        Enum(
+            TransferStatus, values_callable=lambda e: [v.value for v in e], name="transfer_status"
+        ),
+        default=TransferStatus.REQUESTED,
+        server_default=TransferStatus.REQUESTED.value,
+    )
+    # The account is kept for history; the role decides who is notified of the decision.
+    requested_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    requested_by_role: Mapped[str] = mapped_column(String(30))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    from_location: Mapped[Location] = relationship(foreign_keys=[from_location_id])
+    to_location: Mapped[Location] = relationship(foreign_keys=[to_location_id])
+    equipment: Mapped["Equipment"] = relationship()
+    requested_by: Mapped["User | None"] = relationship()
 
 
 class EquipmentPosition(Base):
