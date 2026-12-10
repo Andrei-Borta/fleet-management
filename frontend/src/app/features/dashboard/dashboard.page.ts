@@ -280,7 +280,7 @@ const LOAD_ANIMATION_MS = 600;
     .period-toggle { --mat-button-toggle-height: 30px; }
     .utilization-card { position: relative; }
     .chart-progress { position: absolute; top: 0; left: 0; right: 0; }
-    .utilization-chart { height: calc(var(--space-8) * 7); }
+    .utilization-chart { height: 232px; } /* six bars of about 32px plus the axis */
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .chart-pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
     .pagination-label { display: inline-flex; align-items: center; gap: var(--space-1); }
