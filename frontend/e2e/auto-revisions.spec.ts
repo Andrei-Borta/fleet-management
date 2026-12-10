@@ -4,7 +4,13 @@ import { expect, test } from './support/fixtures';
 import { loginAs } from './support/auth';
 
 async function mockPlanning(page: Page) {
-  const state = { dueCalls: 0, revisions: [] as Record<string, unknown>[], posts: 0 };
+  // The mocked planner plans the revision on the first due call after `planAfter`.
+  const state = {
+    dueCalls: 0,
+    planAfter: 1,
+    revisions: [] as Record<string, unknown>[],
+    posts: 0,
+  };
   const machine = {
     id: 501,
     name: 'Revision test excavator',
@@ -24,7 +30,7 @@ async function mockPlanning(page: Page) {
   await page.route('**/api/v1/maintenance/defects?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/maintenance/due*', async (route) => {
     state.dueCalls++;
-    if (state.dueCalls > 1 && !state.revisions.length) {
+    if (state.dueCalls > state.planAfter && !state.revisions.length) {
       state.revisions.push({
         id: 90,
         equipment_id: 501,
@@ -52,24 +58,37 @@ async function mockPlanning(page: Page) {
 }
 
 for (const role of ['fleet_manager', 'mechanic'] as const) {
-  test(role + ' can plan a due revision and reuse it on repeated clicks', async ({ page }) => {
+  test(role + ' can plan a due revision that the planner skipped', async ({ page }) => {
     const state = await mockPlanning(page);
+    state.planAfter = Infinity;
     if (role === 'mechanic') await loginAs(page, role);
-    else await page.goto('/maintenance');
+    await page.goto('/maintenance');
     const due = page.getByTestId('service-due-item');
     await expect(due).toContainText('Revision test excavator');
     const initialCalls = state.dueCalls;
+    state.planAfter = initialCalls;
     await due.getByRole('button', { name: 'Plan now for Revision test excavator' }).click();
     await expect(due.getByRole('status')).toContainText('Revision planned for 12 Dec 2026');
     const cards = page.getByTestId('column-planned').getByTestId('intervention-card');
     await expect(cards).toHaveCount(1);
     await expect(cards.getByTestId('auto-planned')).toHaveText('Auto');
-    await due.getByRole('button', { name: 'Plan now for Revision test excavator' }).click();
-    await expect.poll(() => state.dueCalls).toBe(initialCalls + 2);
-    await expect(cards).toHaveCount(1);
+    // Once a revision is planned the row shows it instead of offering to plan another.
+    await expect(due.getByTestId('plan-revision')).toHaveCount(0);
+    expect(state.dueCalls).toBe(initialCalls + 1);
     expect(state.posts).toBe(0);
   });
 }
+
+test('a due machine with a planned revision shows it without a Plan now button', async ({
+  page,
+}) => {
+  const state = await mockPlanning(page);
+  state.dueCalls = 1;
+  await page.goto('/maintenance');
+  const due = page.getByTestId('service-due-item');
+  await expect(due.getByRole('status')).toHaveText('Revision planned for 12 Dec 2026');
+  await expect(due.getByTestId('plan-revision')).toHaveCount(0);
+});
 
 test('operator can read auto revisions but cannot plan', async ({ page }) => {
   const state = await mockPlanning(page);
@@ -144,14 +163,15 @@ test('planned maintenance is displayed in week and month calendar views', async 
   );
   await page.goto('/calendar');
   const event = page.getByTestId('calendar-event');
-  await expect(event).toContainText('Maintenance');
-  await expect(event.getByText('Planned')).toBeVisible();
+  await expect(event).toContainText('Service');
+  await expect(event).toHaveAttribute('aria-label', /^maintenance 90 /);
   await event.click();
+  await expect(page.getByRole('dialog')).toContainText('Maintenance');
   await expect(page.getByRole('dialog')).toContainText('10 Dec 2026');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('combobox', { name: 'View', exact: true }).click();
   await page.getByRole('option', { name: 'Month', exact: true }).click();
-  await expect(event).toContainText('Planned');
+  await expect(event).toContainText('Service');
 });
 
 test('real planner creates one revision and makes it visible on the board and calendar', async ({
@@ -172,16 +192,18 @@ test('real planner creates one revision and makes it visible on the board and ca
   });
   expect(response.status()).toBe(201);
   const machine = await response.json();
+  // Opening the page runs the planner, so the row already shows the revision it planned.
   await page.goto('/maintenance');
   const row = page.getByTestId('service-due-item').filter({ hasText: name });
-  await expect(row).toBeVisible();
-  await row.getByRole('button', { name: 'Plan now for ' + name, exact: true }).click();
+  await expect(row.getByRole('status')).toContainText('Revision planned for');
+  await expect(row.getByTestId('plan-revision')).toHaveCount(0);
   const card = page
     .getByTestId('column-planned')
     .getByTestId('intervention-card')
     .filter({ hasText: name });
   await expect(card.getByTestId('auto-planned')).toBeVisible();
-  await row.getByRole('button', { name: 'Plan now for ' + name, exact: true }).click();
+  await page.reload();
+  await expect(row.getByRole('status')).toContainText('Revision planned for');
   const history = await request.get('/api/v1/maintenance/interventions?equipment_id=' + machine.id);
   const revisions = (await history.json()).filter(
     (item: { kind: string; status: string }) => item.kind === 'revision' && item.status !== 'done',
@@ -191,5 +213,5 @@ test('real planner creates one revision and makes it visible on the board and ca
   await page.goto('/calendar');
   await page.getByRole('combobox', { name: 'Equipment type' }).click();
   await page.getByRole('option', { name, exact: true }).click();
-  await expect(page.getByTestId('calendar-event').first()).toContainText('Planned');
+  await expect(page.getByTestId('calendar-event').first()).toContainText('Service');
 });

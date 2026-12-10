@@ -9,18 +9,18 @@ related_targets: ["frontend/src/app/app.html"]
 The whole Fleet Manager app (shell plus every page), starting with the Dashboard. Mode: Operate. Audience: fleet manager at a desk, site managers and operators on phones outdoors, mechanics in the workshop.
 
 ## Direction contract
-THESIS: Sites and machines are presented like the legal site identification board on every Romanian construction site: official labelled fields and big numbers readable from across a yard. Refuses the generic SaaS card grid with grey icon tiles and a donut.
+THESIS: The fleet's state and the machine that needs attention are readable at a glance, in a calm, professional B2B look: white islands on a grey canvas, one card recipe, a big picture of the equipment. Refuses loud UI: filled amber blocks, saturated status blocks, gradients and card descriptions that repeat the content.
 
-OWN-WORLD: Regulatory blue (#0B3D91) owns the shell and board bands; white boards on a light steel ground; near-black ink rules; amber (#E0A100) only for the primary action, active navigation and the "needs you" accent; status colours only through the status badge. Archivo, with wide bold numerals for figures. Square 4px corners, 2px framed boards, no soft shadows.
+OWN-WORLD: Crisp islands (DESIGN.md). White islands 2px apart on a light grey canvas, 1px borders, 8px island and 6px card corners, no shadows on cards. Amber (#E0A100) is the action colour, drawn as an outlined button, the active nav fill and icon, the tab underline and the notification count. Status is a dot plus a label in a neutral pill; stat tiles carry a soft tinted icon chip beside a neutral figure. Geist for text, Outfit for titles and big figures, Geist Mono for codes; every number tabular. Equipment renders (one per type, light and dark) in the hero and in table and list thumbnails.
 
-STORY: The fleet manager sees what needs action first (approvals, overdue service, defects, sites over budget), then where the fleet is, then what it costs; everyone else lands on their own work.
+STORY: The fleet manager sees the top-priority machine first (critical defect, then defective, in workshop, most overdue service) with its one action, beside the four fleet KPIs; then service due and fleet status; then utilization and pending requests; then site budgets. Everyone else lands on their own work.
 
-FIRST VIEWPORT: Shell with blue navigation, a "Needs your action" board first, the fleet board with large numerals beside it, then the fleet network (depot and sites as stations, transfers on lines) and the site boards with budget meters. Primary action "New reservation" top right.
+FIRST VIEWPORT: Island shell (white grouped sidebar, top bar with "Dashboard / Fleet overview", "Site costs" and the one primary action "New reservation"). The equipment hero carousel: machine render, "Top priority" and status badge, name, the open problem with "Plan repair", location, engine hours and service facts, and a 2×2 stat grid: "Total equipment" (neutral chip), "Available", "Reserved", "In workshop" (defective chip only while a machine is defective, otherwise the service chip). Stat labels wrap, top-aligned with the chip, never clipped. Below: service due (7 columns) beside fleet status (5 columns: % ready to work, split bar, one cell per machine by type, status counts).
 
-FORM: Site Board (pinned by the user) with the Fleet Lines network diagram adopted as the dashboard's map element, redrawn in Site Board's palette. seed: none (pinned) "I like a combo between Site Board and Fleet lines (as in i want the map somewhere on the dashboard)"
+FORM: Crisp islands, approved by the project lead on 10 Dec 2026 (#112), replacing the Site Board direction from #137. References: island layout, big vehicle photo, outlined accent buttons and tinted stat chips from a fleet dashboard reference; ruled card headers, share-bar lists, tabular mono numbers and the Geist / Geist Mono / Outfit fonts from a component-block reference. The approved record is the screenshots in PR #160.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance. The equipment images are generated renders of unbranded machines, recorded in DESIGN.md and its sidecar.
 
 ## Unresolved decisions
-- Whether the blue band moves to the top bar (as in the sketch) or stays on the side navigation: decided in #138 (shell).
-- Network diagram data needs locations and transfers (#114, #119).
+- Resolved: where the shell's band lives. The Site Board blue band is gone; the shell is the island layout (white sidebar islands, top bar island carrying the page title and actions), decided in #138 and shipped with #160.
+- Resolved: the network diagram dependency. Locations and transfers exist (#159). The Site Board fleet-network map was removed with that direction; transfers show on the calendar as white bars with a solid amber edge.

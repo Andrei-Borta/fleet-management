@@ -37,54 +37,62 @@ textarea {
   scrollbar-color: var(--color-border) transparent;
 }
 
-// Type scale (STYLE_GUIDE §4). Headings use Archivo slightly wide; numbers wider and heavier.
+// Type scale (STYLE_GUIDE §4). Outfit for headings and big figures, Geist for text.
 h1,
 .text-h1 {
+  font-family: var(--font-heading);
   font-size: var(--text-h1);
-  font-weight: 800;
-  font-stretch: var(--font-stretch-display);
-  line-height: 1.1;
+  font-weight: 500;
+  line-height: 1.3;
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
 }
 h2,
 .text-h2 {
+  font-family: var(--font-heading);
   font-size: var(--text-h2);
-  font-weight: 700;
-  font-stretch: var(--font-stretch-heading);
+  font-weight: 500;
   line-height: 1.3;
   margin: 0 0 var(--space-4);
+  letter-spacing: -0.005em;
 }
 h3,
 .text-h3 {
+  font-family: var(--font-heading);
   font-size: var(--text-h3);
-  font-weight: 700;
+  font-weight: 500;
   margin: 0 0 var(--space-3);
 }
 .text-display {
+  font-family: var(--font-heading);
   font-size: var(--text-display);
-  font-weight: 800;
-  font-stretch: var(--font-stretch-display);
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  font-variant-numeric: normal;
 }
 .text-caption {
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--color-text-muted);
 }
 .text-label {
   font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.09em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
 }
 .text-muted {
   color: var(--color-text-muted);
 }
 .num {
   font-variant-numeric: tabular-nums;
+}
+.mono,
+code {
+  font-family: var(--font-mono);
+  font-size: 0.93em;
 }
 
 a {
@@ -95,94 +103,64 @@ a {
   color: var(--color-info);
 }
 
-// Focus: a 2px ring that passes 3:1 everywhere; amber on the blue shell.
+// Focus: a 2px ring that passes 3:1 everywhere.
 :focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
-.sidenav :focus-visible,
-.site-board-band :focus-visible {
-  outline-color: var(--color-focus-ring-on-brand);
-}
 
 // Layout building blocks (see STYLE_GUIDE §5–6)
+// Card: the one container recipe. White surface, 1px border, no shadow. A header (`.card-header`, or a
+// first `h2`) sits over a soft rule.
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-1);
-  padding: var(--space-5);
+  padding: var(--space-4);
+  min-width: 0;
 }
 .card + .card {
-  margin-top: var(--space-5);
+  margin-top: var(--space-3);
 }
-
-// Board: the signature container for facts that matter most (fleet, sites, needs-your-action).
-// A 2px brand frame, a brand band with the title, then labelled fields over an ink rule.
-.site-board {
-  display: flex;
-  flex-direction: column;
-  background: var(--color-surface);
-  border: var(--border-frame) solid var(--color-frame);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.site-board-band {
+.card > h2:first-of-type,
+.card-header {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: var(--band-height);
-  padding: 0 var(--space-4);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  gap: var(--space-2);
+  min-height: 48px;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+  font-size: var(--text-h2);
+}
+.card-header h2 {
+  margin: 0;
+}
+.card-header .spacer {
+  flex: 1;
+}
+// Quiet link at the right of a card header ("All machines ›").
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
 
-  h2,
-  h3 {
-    margin: 0;
-    font-size: var(--text-h3);
-    font-weight: 700;
-    font-stretch: var(--font-stretch-heading);
-    color: inherit;
+  .material-symbols-rounded {
+    font-size: 18px;
   }
-  .text-caption,
-  .text-label {
-    color: var(--color-on-brand-muted);
-  }
-}
-.site-board-body {
-  padding: var(--space-4);
-}
-.site-board-fields {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  border-top: var(--border-frame) solid var(--color-rule);
 
-  > div {
-    padding: var(--space-2) var(--space-4);
-    border-right: 1px solid var(--color-border);
-  }
-  > div:last-child {
-    border-right: 0;
-  }
-  dt {
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-  dd {
-    margin: var(--space-1) 0 0;
-    font-weight: 700;
+  &:hover {
+    color: var(--color-text);
   }
 }
-.site-board-num {
-  font-weight: 800;
-  font-stretch: var(--font-stretch-display);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: -0.01em;
+.card-icon {
+  font-size: 18px;
+  color: var(--color-text-faint);
 }
 
 .filters-bar {
@@ -191,7 +169,7 @@ a {
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -199,7 +177,7 @@ a {
 
 .grid {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
@@ -215,12 +193,73 @@ a {
 .kpi {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
-  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
+}
+
+// Soft tinted icon chip in a status colour (stat tiles, KPI icons). Add a tone class.
+// Doubled class so it wins over the generic `.material-symbols-rounded` sizing below.
+.icon-chip.icon-chip {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: 18px;
+
+  &.tone-available,
+  &.tone-reserved,
+  &.tone-service,
+  &.tone-defective,
+  &.tone-pending {
+    background: color-mix(in srgb, var(--chip-dot) 11%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--chip-dot) 18%, transparent);
+    color: var(--chip-fg);
+  }
+  &.tone-available { --chip-dot: var(--status-available-dot); --chip-fg: var(--status-available-fg); }
+  &.tone-reserved { --chip-dot: var(--status-reserved-dot); --chip-fg: var(--status-reserved-fg); }
+  &.tone-service { --chip-dot: var(--status-service-dot); --chip-fg: var(--status-service-fg); }
+  &.tone-defective { --chip-dot: var(--status-defective-dot); --chip-fg: var(--status-defective-fg); }
+  &.tone-pending { --chip-dot: var(--status-pending-dot); --chip-fg: var(--status-pending-fg); }
+}
+
+// Primary action: an outlined amber button (Material's filled button, restyled; STYLE_GUIDE §6.3).
+.mat-mdc-unelevated-button:not(:disabled):not(.danger) {
+  border: 1px solid var(--color-primary-outline);
+  .material-symbols-rounded,
+  .mat-icon {
+    color: var(--color-primary);
+  }
+  &:hover {
+    --mat-button-filled-container-color: var(--color-primary-wash);
+    border-color: var(--color-primary);
+  }
+}
+.mat-mdc-unelevated-button:disabled {
+  border: 1px solid var(--color-border);
+}
+.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-outline-color: var(--color-border);
+  &:hover {
+    background: var(--color-surface-hover);
+  }
+}
+// Glove-size targets on small screens.
+@media (max-width: 767px) {
+  html {
+    --mat-button-filled-container-height: var(--target-min);
+    --mat-button-outlined-container-height: var(--target-min);
+    --mat-button-text-container-height: var(--target-min);
+    --mat-button-toggle-height: var(--target-min);
+  }
 }
 
 .empty-state {
@@ -272,4 +311,402 @@ a {
     transition: none !important;
     animation: none !important;
   }
+}
+
+// Tables: quiet header, soft row rules, hover tint (STYLE_GUIDE §6.4).
+.mat-mdc-table {
+  width: 100%;
+  --mat-table-background-color: var(--color-surface);
+  --mat-table-header-headline-color: var(--color-text-muted);
+  --mat-table-header-headline-size: var(--text-caption);
+  --mat-table-header-headline-weight: 400;
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 52px;
+  --mat-table-row-item-outline-color: var(--color-border-soft);
+  --mat-table-row-item-label-text-size: var(--text-body);
+
+  .mat-mdc-header-row {
+    background: var(--color-surface-alt);
+  }
+  .mat-mdc-row:hover {
+    background: var(--color-surface-hover);
+  }
+
+  // Rows with a photo get breathing room so the thumbnail never touches the row lines.
+  .mat-mdc-cell {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    vertical-align: middle;
+  }
+}
+
+// Stat tile: label with a soft icon chip over one figure (hero panels, dashboard KPIs; STYLE_GUIDE §6.5).
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+
+  .stat-label {
+    display: flex;
+    // Top-aligned so a label that wraps (the hero's stats column is narrow on laptops) shares its first
+    // line with the single-line labels next to it; it wraps rather than clips.
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-2);
+    min-width: 0;
+    line-height: 1.25;
+    text-wrap: balance;
+    .kpi-label {
+      padding-top: 6px; // centres one line of text on the 30px icon chip
+    }
+  }
+  .stat-value {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .stat-value .text-display {
+    font-size: clamp(22px, 2vw, var(--text-display));
+  }
+  .stat-unit {
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+  }
+}
+
+// Stat tiles in a 2×2 grid; inside the hero it becomes one row of four on medium screens.
+// Projected into <app-equipment-hero>, so the hero's own styles can't size it: fill the stats column.
+app-equipment-hero .stats > * {
+  flex: 1;
+  min-width: 0;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  height: 100%;
+}
+@media (max-width: 1320px) {
+  app-equipment-hero .stat-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  app-equipment-hero .stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+// A fact in a hero row: icon, small label, value; facts are split by a thin rule.
+.hero-fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: var(--space-3);
+  margin-right: var(--space-3);
+  border-right: 1px solid var(--color-border);
+
+  &:last-child,
+  &:has(+ .carousel-controls) {
+    border-right: 0;
+    margin-right: 0;
+  }
+  > .material-symbols-rounded {
+    font-size: 20px;
+    color: var(--color-text-faint);
+  }
+  .fact-label {
+    display: block;
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+  }
+  .fact-value {
+    display: block;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}
+
+// Icons inside buttons (`matButtonIcon`): Material spaces them; keep them at the button's text size.
+.mat-mdc-button-base [matButtonIcon].material-symbols-rounded {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 18px;
+}
+
+// Rows of machines in a card (service due, defects): thumbnail, name over a muted line, badge, when.
+// The list bleeds to the card edges; each row is a 56px band with a soft rule.
+.row-list {
+  list-style: none;
+  margin: calc(-1 * var(--space-4));
+  margin-top: calc(-1 * var(--space-4));
+  padding: 0;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--color-border-soft);
+    transition: background var(--transition);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover {
+      background: var(--color-surface-hover);
+    }
+  }
+
+  .row-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .row-link {
+    color: var(--color-text);
+    font-weight: 500;
+    text-decoration: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .row-when {
+    min-width: 72px;
+    text-align: right;
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .row-action {
+    flex: none;
+  }
+
+  @media (max-width: 599px) {
+    > li {
+      flex-wrap: wrap;
+    }
+
+    app-status-badge {
+      display: none;
+    }
+  }
+}
+
+.row-sub {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// "Overdue" and other late markers: neutral text with a red dot, never a red word.
+.late {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-2);
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-defective-dot);
+  }
+}
+
+// Small count next to a title or tab ("Planned 4").
+.count-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: 500 11px var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+// Table card: no padding; tabs, a toolbar and the table run edge to edge.
+.table-card {
+  padding: 0;
+  overflow: hidden;
+
+  > .empty-state {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
+// Tabs at the top of a card: quiet labels, amber underline, small counts.
+.card-tabs {
+  --mat-tab-header-active-label-text-color: var(--color-text);
+  --mat-tab-header-active-focus-label-text-color: var(--color-text);
+  --mat-tab-header-active-hover-label-text-color: var(--color-text);
+  --mat-tab-header-inactive-label-text-color: var(--color-text-muted);
+  --mat-tab-header-active-ripple-color: transparent;
+  --mat-tab-header-inactive-ripple-color: transparent;
+  --mat-tab-header-active-indicator-color: var(--color-primary);
+  --mat-tab-header-active-focus-indicator-color: var(--color-primary);
+  --mat-tab-header-active-hover-indicator-color: var(--color-primary);
+  --mat-tab-header-label-text-weight: 500;
+  --mat-tab-header-label-text-tracking: 0;
+  --mat-tab-header-divider-color: var(--color-border);
+  --mat-tab-header-divider-height: 1px;
+  --mat-tab-container-height: 44px;
+
+  // Inset only the tab strip; the tab content runs to the card edges.
+  .mat-mdc-tab-header {
+    padding: 0 var(--space-2);
+  }
+
+  .count-tag {
+    margin-left: 6px;
+  }
+}
+
+// Filter row inside a card, between the tabs and the table.
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+
+  .spacer {
+    flex: 1;
+  }
+}
+
+// Compact outlined field for toolbars (36px, no reserved hint line).
+.compact-field {
+  --mat-form-field-container-height: 36px;
+  --mat-form-field-container-vertical-padding: 6px;
+  --mat-form-field-outlined-label-text-populated-size: 12px;
+  width: 220px;
+  font-size: 13.5px;
+
+  // At this height the resting label overlaps the select; let clicks pass through it.
+  .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mdc-floating-label {
+    pointer-events: none;
+  }
+}
+
+// Small buttons for row actions.
+.mat-mdc-button-base.compact {
+  --mat-button-outlined-container-height: 30px;
+  --mat-button-filled-container-height: 30px;
+  --mat-button-outlined-horizontal-padding: 10px;
+  --mat-button-filled-horizontal-padding: 10px;
+  font-size: 12.5px;
+}
+
+// Phones: tables drop secondary columns (.hide-phone) and show their facts under the name (.phone-only).
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .mat-mdc-table .hide-phone {
+    display: none;
+  }
+
+  .phone-only {
+    display: block;
+  }
+
+  .mat-mdc-table .row-sub,
+  .mat-mdc-table .machine-name {
+    white-space: normal;
+  }
+}
+
+// Machine cell: thumbnail, name and serial.
+.machine-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+
+  .machine-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .machine-name {
+    font-weight: 500;
+    color: var(--color-text);
+  }
+
+  .serial {
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+}
+
+// Compact menus (account, row actions): smaller items and a tighter panel.
+html {
+  --mat-menu-item-label-text-size: 13.5px;
+  --mat-menu-item-label-text-weight: 400;
+  --mat-menu-item-leading-spacing: 12px;
+  --mat-menu-item-trailing-spacing: 16px;
+  --mat-menu-item-icon-size: 18px;
+  --mat-menu-item-spacing: 10px;
+  --mat-menu-container-shape: var(--radius-sm);
+  --mat-menu-item-label-text-color: var(--color-text);
+  --mat-menu-item-icon-color: var(--color-text-muted);
+}
+
+.mat-mdc-menu-panel.mat-mdc-menu-panel {
+  min-width: 140px;
+  border: 1px solid var(--color-border);
+}
+
+.mat-mdc-menu-content.mat-mdc-menu-content {
+  padding: 4px;
+}
+
+.mat-mdc-menu-item.mat-mdc-menu-item {
+  min-height: 32px;
+  border-radius: 4px;
+
+  .material-symbols-rounded {
+    margin-right: 10px;
+    font-size: 18px;
+    color: var(--color-text-muted);
+  }
+}
+
+// Material draws its strong focus ring on any focus. Menus focus their first item on open and tabs keep
+// focus after a click: show the ring only when the keyboard put focus there.
+.mat-mdc-menu-item.mat-focus-indicator:not(.cdk-keyboard-focused)::before,
+.mat-focus-indicator.cdk-mouse-focused::before {
+  display: none;
 }

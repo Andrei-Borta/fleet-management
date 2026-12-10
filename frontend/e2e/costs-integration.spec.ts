@@ -48,13 +48,17 @@ test('real API: shows logged usage costs against the site budget', async ({ page
   try {
     await page.goto('/dashboard');
     const widget = page.getByRole('region', { name: 'Operating costs', exact: true });
-    await expect(widget.getByRole('table')).toBeVisible();
+    await expect(widget.getByRole('list', { name: 'Budget used by site' })).toBeVisible();
     const siteLink = widget.getByRole('link', {
       name: `Cost breakdown for ${unique}`,
       exact: true,
     });
+    // Wait for each page to render before looking again, so the loop never reads a stale page.
+    const pageCounter = widget.getByText(/^\d+ \/ \d+$/);
     while ((await siteLink.count()) === 0) {
+      const before = await pageCounter.textContent();
       await widget.getByRole('button', { name: 'Next page', exact: true }).click();
+      await expect(pageCounter).not.toHaveText(before ?? '');
     }
     await siteLink.click();
     await expect(page).toHaveURL(new RegExp(`/dashboard/costs\\?site_id=${site.id}$`));

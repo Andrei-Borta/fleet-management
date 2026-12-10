@@ -1,72 +1,381 @@
+.cal-card {
+  position: relative;
+
+  mat-progress-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+}
+
+.cal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.period-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  h2 {
+    margin: 0 0 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.nav-btn {
+  --mat-button-outlined-container-height: 32px;
+  --mat-button-outlined-horizontal-padding: 8px;
+  min-width: 32px;
+
+  .material-symbols-rounded {
+    font-size: 18px;
+  }
+}
+
+.today-btn {
+  --mat-button-outlined-horizontal-padding: 12px;
+}
+
+.cal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .compact-field {
+    width: 170px;
+  }
+
+  .view-field {
+    width: 110px;
+  }
+}
+
+.cal-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
 .timeline {
   overflow-x: auto;
   max-width: 100%;
 }
+
 table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  width: 100%;
 }
-caption {
-  text-align: left;
-  padding: var(--space-3);
+
+.timeline.month table {
+  min-width: calc(220px + 31 * 44px);
 }
+
 th,
 td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: top;
+  padding: 0;
+  border-bottom: 1px solid var(--color-border-soft);
 }
-.mat-mdc-header-cell {
-  white-space: nowrap;
-  background: var(--color-surface-alt);
-}
-th:first-child {
+
+.machine-head {
   position: sticky;
   left: 0;
-  z-index: 1;
+  z-index: 3;
+  width: 220px;
+  padding: 0 var(--space-3);
   background: var(--color-surface);
-  min-width: 140px;
-  max-width: 180px;
   text-align: left;
+  font-weight: 400;
+  border-right: 1px solid var(--color-border-soft);
 }
-th .text-caption {
-  display: block;
-}
-td {
-  min-width: 150px;
-  border-left: 1px solid var(--color-border);
-}
-.event {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  width: 100%;
-  margin-bottom: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-left: var(--space-1) solid var(--chart-3);
-  border-radius: var(--radius-sm);
+
+th.mat-mdc-header-cell {
+  height: 52px;
   background: var(--color-surface-alt);
-  color: var(--color-text);
-  font: inherit;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.day-head {
+  padding: 6px 10px;
+  border-left: 1px solid var(--color-border-soft);
   text-align: left;
-  cursor: pointer;
-}
-.event:hover {
-  background: var(--color-primary-soft);
-}
-.event.maintenance {
-  border-left: var(--space-1) dashed var(--color-primary);
+  vertical-align: middle;
+
+  .dow {
+    display: block;
+  }
+
+  b {
+    display: block;
+    color: var(--color-text);
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  &.today {
+    background: var(--color-primary-soft);
+
+    b {
+      color: var(--color-primary-text, var(--color-text));
+    }
+  }
 }
 
 tr.mat-mdc-row {
-  height: 52px;
+  height: 48px;
 }
-tr.mat-mdc-row:hover {
-  background: var(--color-surface-alt);
+
+.machine-cell {
+  gap: var(--space-2);
 }
+
+.machine-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.serial {
+  text-transform: capitalize;
+}
+
+.day-cell {
+  position: relative;
+  overflow: visible;
+  padding: 7px 0;
+  border-left: 1px solid var(--color-border-soft);
+  vertical-align: middle;
+
+  &.today {
+    background: color-mix(in srgb, var(--color-primary-soft) 45%, transparent);
+  }
+
+  &.weekend {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      color-mix(in srgb, var(--color-border) 35%, transparent) 6px 7px
+    );
+  }
+}
+
+// Keeps a lane's height on days where that lane has no event, so bars stay on one line.
+.lane-gap {
+  display: block;
+  height: 30px;
+  margin: 2px 0;
+}
+
+// An event is one segment per day; segments join into a bar with rounded ends.
+.event {
+  --tone-bg: var(--status-reserved-bg);
+  --tone-fg: var(--status-reserved-fg);
+  --tone-line: color-mix(in srgb, var(--status-reserved-dot) 35%, transparent);
+  display: flex;
+  align-items: center;
+  width: calc(100% + 1px);
+  height: 30px;
+  margin: 2px 0 2px -1px;
+  padding: 0;
+  border: 1px solid var(--tone-line);
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  font: 500 12px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+
+  &.first {
+    width: calc(100% - 4px);
+    margin-left: 4px;
+    border-left-width: 1px;
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+  }
+
+  &.last {
+    width: calc(100% - 4px);
+    border-right-width: 1px;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+  }
+
+  &.first.last {
+    width: calc(100% - 8px);
+  }
+
+  &:not(.first) {
+    margin-left: -1px;
+  }
+
+  &:hover {
+    filter: brightness(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+    position: relative;
+    z-index: 2;
+  }
+
+  &.pending {
+    --tone-bg: var(--status-pending-bg);
+    --tone-fg: var(--status-pending-fg);
+    --tone-line: var(--status-pending-dot);
+    border-style: dashed;
+  }
+
+  &.service {
+    --tone-bg: var(--status-service-bg);
+    --tone-fg: var(--status-service-fg);
+    --tone-line: color-mix(in srgb, var(--status-service-dot) 35%, transparent);
+  }
+
+  // A machine on the move: white with a solid amber edge, so it reads apart from a pending request
+  // (amber tint, dashed) and from finished maintenance (grey).
+  &.transfer {
+    --tone-bg: var(--color-surface);
+    --tone-fg: var(--color-primary-text);
+    --tone-line: var(--network-transfer);
+  }
+
+  &.done {
+    --tone-bg: var(--color-surface-alt);
+    --tone-fg: var(--color-text-muted);
+    --tone-line: var(--color-border);
+  }
+}
+
+// The label sits in the first segment and runs over the rest of the bar.
+.event-label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  width: calc(var(--span, 1) * 100% - 8px);
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+
+  .material-symbols-rounded {
+    flex: none;
+    font-size: 15px;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--color-border);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hint {
+    margin-left: auto;
+  }
+}
+
+.sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+
+  &.reserved {
+    background: var(--status-reserved-bg);
+    border: 1px solid var(--status-reserved-dot);
+  }
+
+  &.pending {
+    background: var(--status-pending-bg);
+    border: 1px dashed var(--status-pending-dot);
+  }
+
+  &.service {
+    background: var(--status-service-bg);
+    border: 1px solid color-mix(in srgb, var(--status-service-dot) 35%, transparent);
+  }
+
+  &.transfer {
+    background: var(--color-surface);
+    border: 1px solid var(--network-transfer);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .empty-state > .material-symbols-rounded {
   font-size: var(--space-8);
+}
+
+@media (max-width: 599px) {
+  .cal-filters,
+  .cal-filters .compact-field {
+    width: 100%;
+  }
+
+  .cal-filters .compact-field {
+    flex: 1 1 140px;
+  }
+
+  .machine-head {
+    width: 116px;
+    padding: 0 var(--space-2);
+  }
+
+  .machine-head app-equipment-image {
+    display: none;
+  }
+
+  .period-nav {
+    flex-wrap: wrap;
+
+    h2 {
+      flex-basis: 100%;
+      margin: 4px 0 0;
+    }
+  }
+
+  table {
+    min-width: calc(116px + 7 * 64px);
+  }
+
+  .legend .hint {
+    margin-left: 0;
+  }
 }

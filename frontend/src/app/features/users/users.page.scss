@@ -37,3 +37,10 @@ td.mat-column-email {
 .empty-state > .material-symbols-rounded {
   font-size: var(--space-8);
 }
+
+// Phones hide the secondary columns, so the table can fit the screen.
+@media (max-width: 599px) {
+  table {
+    min-width: 0;
+  }
+}

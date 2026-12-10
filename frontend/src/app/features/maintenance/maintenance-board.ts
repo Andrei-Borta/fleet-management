@@ -12,16 +12,16 @@ import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
 import { toLocalIsoDate } from '../../shared/date-utils';
-import { StatusBadge } from '../../shared/status-badge/status-badge';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { EquipmentService } from '../equipment/equipment.service';
 import { InterventionDialog, InterventionDialogData } from './intervention-dialog';
 import { MaintenanceService } from './maintenance.service';
 import { Defect, Intervention, InterventionStatus } from './maintenance.models';
 
-const COLUMNS: { status: InterventionStatus; title: string }[] = [
-  { status: 'planned', title: 'Planned' },
-  { status: 'in_progress', title: 'In progress' },
-  { status: 'done', title: 'Done' },
+const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
+  { status: 'planned', title: 'Planned', tone: 'reserved' },
+  { status: 'in_progress', title: 'In progress', tone: 'service' },
+  { status: 'done', title: 'Done', tone: 'available' },
 ];
 
 /** Open defects waiting for a repair, and interventions by status (mechanic view). */
@@ -33,16 +33,16 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
     MatButtonModule,
     MatProgressBarModule,
     RouterLink,
-    StatusBadge,
+    EquipmentImage,
     TitleCasePipe,
   ],
   template: `
     @if (loading()) {
-      <section class="card">
+      <section class="card full">
         <mat-progress-bar mode="indeterminate" aria-label="Loading maintenance" />
       </section>
     } @else if (failed()) {
-      <section class="card">
+      <section class="card full">
         <div class="empty-state">
           <span class="material-symbols-rounded" aria-hidden="true">error</span>
           <p>Maintenance could not be loaded.</p>
@@ -50,30 +50,41 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
         </div>
       </section>
     } @else {
-      <section class="card" aria-labelledby="defects-title">
-        <h2 id="defects-title">Open defects</h2>
+      <section class="card list-card defects-card" aria-labelledby="defects-title">
+        <div class="card-header">
+          <span class="card-icon material-symbols-rounded" aria-hidden="true">report</span>
+          <h2 id="defects-title">Open defects</h2>
+          <span class="spacer"></span>
+          @if (unplannedDefects().length) {
+            <span class="count-tag num">{{ unplannedDefects().length }}</span>
+          }
+        </div>
         @if (unplannedDefects().length === 0) {
           <div class="empty-state">
             <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
             <p>No open defects need a repair.</p>
           </div>
         } @else {
-          <ul class="defects">
+          <ul class="row-list">
             @for (defect of unplannedDefects(); track defect.id) {
               <li data-testid="open-defect">
-                <div>
-                  <a [routerLink]="['/equipment', defect.equipment_id]">{{
+                <app-equipment-image [type]="equipmentType(defect.equipment_id)" />
+                <span class="row-main">
+                  <a class="row-link" [routerLink]="['/equipment', defect.equipment_id]">{{
                     equipmentName(defect.equipment_id)
                   }}</a>
-                  <span class="text-caption"
-                    >{{ defect.severity | titlecase }} · reported
-                    {{ defect.reported_at | date: 'dd MMM yyyy' }}</span
+                  <span class="description">{{ defect.description }}</span>
+                  <span class="row-sub"
+                    ><span [class]="'severity sev-' + defect.severity">{{
+                      defect.severity | titlecase
+                    }}</span>
+                    · reported {{ defect.reported_at | date: 'dd MMM yyyy' }}</span
                   >
-                  <p>{{ defect.description }}</p>
-                </div>
+                </span>
                 @if (canManage()) {
                   <button
                     mat-stroked-button
+                    class="row-action compact"
                     [disabled]="busy()"
                     (click)="planRepair(defect)"
                     [attr.aria-label]="'Plan repair for defect ' + defect.id"
@@ -90,39 +101,42 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
       <div class="board">
         @for (column of columns; track column.status) {
           <section
-            class="card column"
+            class="column"
             [attr.aria-labelledby]="'column-' + column.status"
             [attr.data-testid]="'column-' + column.status"
           >
             <h2 [id]="'column-' + column.status">
+              <span class="dot" [class]="'dot tone-' + column.tone" aria-hidden="true"></span>
               {{ column.title }}
-              <span class="text-caption">{{ byStatus()[column.status].length }}</span>
+              <span class="count-tag num">{{ byStatus()[column.status].length }}</span>
             </h2>
             @for (item of byStatus()[column.status]; track item.id) {
               <article class="item" data-testid="intervention-card">
                 <header>
-                  <a [routerLink]="['/equipment', item.equipment_id]">{{
-                    equipmentName(item.equipment_id)
-                  }}</a>
-                  <app-status-badge [status]="item.status" />
+                  <app-equipment-image [type]="equipmentType(item.equipment_id)" />
+                  <span class="item-title">
+                    <a [routerLink]="['/equipment', item.equipment_id]">{{
+                      equipmentName(item.equipment_id)
+                    }}</a>
+                    <span class="row-sub"
+                      >{{ item.kind === 'repair' ? 'Repair' : 'Revision' }} ·
+                      {{ item.scheduled_date | date: 'dd MMM yyyy' }}</span
+                    >
+                  </span>
+                  @if (item.kind === 'revision' && item.auto_planned) {
+                    <span
+                      class="count-tag auto-tag"
+                      data-testid="auto-planned"
+                      title="Planned automatically from the service interval"
+                      >Auto</span
+                    >
+                  }
                 </header>
-                <span class="text-caption"
-                  >{{ item.kind === 'repair' ? 'Repair' : 'Revision' }} ·
-                  {{ item.scheduled_date | date: 'dd MMM yyyy' }}</span
-                >
-                @if (item.kind === 'revision' && item.auto_planned) {
-                  <span
-                    class="auto-badge"
-                    data-testid="auto-planned"
-                    aria-label="Automatically planned revision"
-                    >Auto</span
-                  >
-                }
                 @if (item.description) {
-                  <p>{{ item.description }}</p>
+                  <p class="description">{{ item.description }}</p>
                 }
                 <p class="cost">
-                  <span class="text-caption"
+                  <span class="row-sub"
                     >{{ item.parts.length }} {{ item.parts.length === 1 ? 'part' : 'parts' }} ·
                     {{ item.labor_hours }} h labour</span
                   >
@@ -168,101 +182,176 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
     }
   `,
   styles: `
-    .auto-badge {
-      display: inline-block;
-      align-self: flex-start;
-      padding: var(--space-1) var(--space-2);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      background: var(--color-brand-soft);
-      color: var(--color-text);
-      font-size: var(--text-caption);
+    // Host is display: contents so the defects card and the board sit in the page grid.
+    :host {
+      display: contents;
     }
-    .defects {
-      list-style: none;
-      margin: var(--space-3) 0 0;
-      padding: 0;
-      li {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-4);
-        padding: var(--space-3) 0;
-        border-top: 1px solid var(--color-border);
-      }
-      li div {
-        display: flex;
-        flex-direction: column;
-      }
-      p {
-        margin: var(--space-1) 0 0;
-      }
+    .full {
+      grid-column: 1 / -1;
+    }
+    .defects-card {
+      grid-column: span 5;
+    }
+    .board {
+      grid-column: 1 / -1;
+    }
+    .severity {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--color-text-2);
+      font-weight: 500;
+    }
+    .defects-card .description {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: 13px;
+      color: var(--color-text-2);
+    }
+    .defects-card li {
+      align-items: flex-start;
+    }
+    .defects-card app-equipment-image,
+    .defects-card .row-action {
+      margin-top: 2px;
+    }
+    .compact {
+      --mat-button-outlined-container-height: 30px;
+      --mat-button-outlined-horizontal-padding: 10px;
+      font-size: 12.5px;
+    }
+    .severity::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sev);
+    }
+    .sev-critical {
+      --sev: var(--status-defective-dot);
+    }
+    .sev-medium {
+      --sev: var(--status-service-dot);
+    }
+    .sev-low {
+      --sev: var(--status-available-dot);
     }
     .board {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-5);
-      margin-top: var(--space-5);
+      gap: var(--space-3);
     }
     .column {
       display: flex;
       flex-direction: column;
-      gap: var(--space-3);
-      margin: 0;
+      gap: var(--space-2);
+      min-height: 220px;
+      padding: 10px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface-alt);
       h2 {
         display: flex;
-        align-items: baseline;
-        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2);
         margin: 0;
+        padding: 2px 4px 4px;
+        font-size: var(--text-h2);
       }
+      .count-tag {
+        margin-left: auto;
+      }
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot.tone-reserved {
+      background: var(--status-reserved-dot);
+    }
+    .dot.tone-service {
+      background: var(--status-service-dot);
+    }
+    .dot.tone-available {
+      background: var(--status-available-dot);
     }
     .item {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
-      padding: var(--space-3);
+      gap: var(--space-2);
+      padding: 10px var(--space-3);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-sm);
-      background: var(--color-surface-alt);
+      background: var(--color-surface);
       header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: var(--space-2);
+        gap: 10px;
+      }
+      .item-title {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.3;
+      }
+      .item-title a {
+        color: var(--color-text);
+        font-weight: 500;
+        text-decoration: none;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .item-title a:hover {
+        text-decoration: underline;
+      }
+      // Neutral, like the other small tags: a planned revision is routine, not a warning.
+      .auto-tag {
+        align-self: flex-start;
+        font-family: var(--font-sans);
       }
       p {
         margin: 0;
+      }
+      .description {
+        font-size: 13px;
+        color: var(--color-text-2);
       }
     }
     .cost {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      font-weight: 600;
+      font-weight: 500;
     }
     .actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: var(--space-2);
-      margin-top: var(--space-2);
     }
     .empty {
-      margin: 0;
+      margin: var(--space-2) 4px;
+      font-size: 13px;
     }
-    @media (max-width: 959px) {
-      .board {
-        grid-template-columns: 1fr;
+    @media (max-width: 1100px) {
+      .defects-card {
+        grid-column: 1 / -1;
       }
-      .defects li {
-        flex-direction: column;
-        align-items: flex-start;
+    }
+    @media (max-width: 899px) {
+      .board {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   `,
 })
 export class MaintenanceBoard {
-  private loadRequest?: Subscription;
+  private request?: Subscription;
   private readonly api = inject(MaintenanceService);
   private readonly equipment = inject(EquipmentService);
   private readonly notifications = inject(NotificationService);
@@ -279,6 +368,7 @@ export class MaintenanceBoard {
   protected readonly interventions = signal<Intervention[]>([]);
   protected readonly defects = signal<Defect[]>([]);
   private readonly names = signal(new Map<number, string>());
+  private readonly types = signal(new Map<number, string>());
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
@@ -307,11 +397,12 @@ export class MaintenanceBoard {
     this.load();
   }
 
-  load(): void {
-    this.loadRequest?.unsubscribe();
-    this.loading.set(true);
+  /** Loads the board; `quiet` keeps the current cards on screen while it refreshes. */
+  load(quiet = false): void {
+    this.request?.unsubscribe();
+    if (!quiet) this.loading.set(true);
     this.failed.set(false);
-    this.loadRequest = forkJoin({
+    this.request = forkJoin({
       interventions: this.api.interventions(),
       defects: this.api.openDefects(),
       equipment: this.equipment.list(),
@@ -325,9 +416,14 @@ export class MaintenanceBoard {
           this.interventions.set(interventions);
           this.defects.set(defects);
           this.names.set(new Map(equipment.map((item) => [item.id, item.name])));
+          this.types.set(new Map(equipment.map((item) => [item.id, item.type])));
         },
         error: () => this.failed.set(true),
       });
+  }
+
+  protected equipmentType(id: number): string {
+    return this.types().get(id) ?? 'generic';
   }
 
   protected equipmentName(id: number): string {

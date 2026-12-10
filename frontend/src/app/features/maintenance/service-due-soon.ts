@@ -1,26 +1,51 @@
-import { formatDate } from '@angular/common';
-import { Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { DatePipe, TitleCasePipe } from '@angular/common';
+import { Component, computed, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { finalize, switchMap } from 'rxjs';
+import { catchError, finalize, map, of, switchMap } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
-import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { MaintenanceService } from './maintenance.service';
-import { DueEquipment } from './maintenance.models';
+import { DueEquipment, Intervention } from './maintenance.models';
 import { serviceDueRemaining } from './service-due';
 
-/** "Service due soon" section of the maintenance page, from `GET /maintenance/due`. */
+/**
+ * "Service due" section of the maintenance page, from `GET /maintenance/due`.
+ *
+ * That request also runs the backend planner, which plans a revision for every due machine that
+ * has none. Each row therefore shows its open revision; "Plan now" only appears when a machine
+ * still has none (the planner skips a machine another request is updating) and runs it again.
+ */
 @Component({
   selector: 'app-service-due-soon',
-  imports: [MatButtonModule, MatProgressBarModule, RouterLink, StatusBadge],
+  imports: [
+    DatePipe,
+    EquipmentImage,
+    MatButtonModule,
+    MatProgressBarModule,
+    RouterLink,
+    StatusBadge,
+    TitleCasePipe,
+  ],
   template: `
-    <section class="card" aria-labelledby="service-due-title" [attr.aria-busy]="loading()">
-      <h2 id="service-due-title">Service due soon</h2>
+    <section
+      class="card list-card"
+      aria-labelledby="service-due-title"
+      [attr.aria-busy]="loading()"
+    >
+      <div class="card-header">
+        <span class="card-icon material-symbols-rounded" aria-hidden="true">schedule</span>
+        <h2 id="service-due-title">Service due</h2>
+        <span class="spacer"></span>
+        @if (!loading() && !failed() && items().length) {
+          <span class="count-tag num">{{ items().length }}</span>
+        }
+      </div>
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" aria-label="Loading service due" />
       } @else if (failed()) {
@@ -35,33 +60,51 @@ import { serviceDueRemaining } from './service-due';
           <p>No machine needs service in the next 7 days or 50 engine hours.</p>
         </div>
       } @else {
-        <ul class="due-list">
+        <ul class="row-list">
           @for (item of items(); track item.equipment_id) {
             <li [class.overdue]="item.overdue" data-testid="service-due-item">
-              <div>
-                <a [routerLink]="['/equipment', item.equipment_id]">{{ item.name }}</a>
-                <span class="text-caption">{{ item.type }}</span>
-              </div>
-              <span class="num">{{ remaining(item) }}</span>
-              @if (item.overdue) {
-                <span class="text-caption overdue-label">Overdue</span>
-              }
+              <app-equipment-image [type]="item.type" />
+              <span class="row-main">
+                <a class="row-link" [routerLink]="['/equipment', item.equipment_id]">{{
+                  item.name
+                }}</a>
+                <span class="row-sub"
+                  >{{ item.type | titlecase }} ·
+                  <span class="num">{{ remaining(item) }}</span></span
+                >
+                @let revision = revisions()[item.equipment_id];
+                @let error = errors()[item.equipment_id];
+                @if (error || revision) {
+                  <span class="row-plan" role="status">
+                    @if (error) {
+                      {{ error }}
+                    } @else if (revision?.status === 'in_progress') {
+                      Revision in progress
+                    } @else {
+                      Revision planned for {{ revision?.scheduled_date | date: 'dd MMM yyyy' }}
+                    }
+                  </span>
+                }
+              </span>
               <app-status-badge [status]="item.status" />
-              @if (roles.can('maintenance.manage')) {
-                <div class="planning">
-                  <button
-                    mat-stroked-button
-                    [disabled]="planning() !== null"
-                    [attr.aria-label]="'Plan now for ' + item.name"
-                    data-testid="plan-revision"
-                    (click)="plan(item)"
-                  >
-                    {{ planning() === item.equipment_id ? 'Planning…' : 'Plan now' }}
-                  </button>
-                  @if (messages()[item.equipment_id]; as message) {
-                    <span class="text-caption" role="status">{{ message }}</span>
-                  }
-                </div>
+              <span class="row-when">
+                @if (item.overdue) {
+                  <span class="late">Overdue</span>
+                } @else {
+                  Due soon
+                }
+              </span>
+              @if (!revision && roles.can('maintenance.manage')) {
+                <button
+                  mat-stroked-button
+                  class="row-action compact"
+                  data-testid="plan-revision"
+                  [disabled]="planning()"
+                  [attr.aria-label]="'Plan now for ' + item.name"
+                  (click)="plan(item)"
+                >
+                  {{ planning() ? 'Planning…' : 'Plan now' }}
+                </button>
               }
             </li>
           }
@@ -70,58 +113,43 @@ import { serviceDueRemaining } from './service-due';
     </section>
   `,
   styles: `
-    .due-list {
-      list-style: none;
-      margin: var(--space-3) 0 0;
-      padding: 0;
-    }
-    li {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-      align-items: center;
-      gap: var(--space-3);
-      padding: var(--space-3) 0;
-      border-top: 1px solid var(--color-border);
-    }
-    li div {
+    :host {
       display: flex;
-      flex-direction: column;
     }
-    .overdue-label {
-      color: var(--color-danger);
-      font-weight: 600;
+    .list-card {
+      flex: 1;
     }
-    .planning {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-1);
-      align-items: flex-start;
-    }
-    app-status-badge {
-      justify-self: start;
-    }
-    @media (max-width: 700px) {
-      li {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      li div {
-        overflow-wrap: anywhere;
-      }
+    .row-plan {
+      font-size: var(--text-caption);
+      color: var(--color-text-2);
     }
   `,
 })
 export class ServiceDueSoon {
   private readonly api = inject(MaintenanceService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly notifications = inject(NotificationService);
   protected readonly roles = inject(RoleService);
+  /** The open revisions changed (the planner added one, or one was finished): the board should refresh. */
   readonly revisionsPlanned = output<void>();
-  protected readonly planning = signal<number | null>(null);
-  protected readonly messages = signal<Record<number, string>>({});
 
   protected readonly items = signal<DueEquipment[]>([]);
+  private readonly interventions = signal<Intervention[]>([]);
+  private knownRevisions: string | null = null;
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
+  protected readonly planning = signal(false);
+  protected readonly errors = signal<Record<number, string>>({});
+
+  /** Each machine's open revision (planned or in progress), the earliest first. */
+  protected readonly revisions = computed(() => {
+    const open: Record<number, Intervention> = {};
+    for (const item of this.interventions()) {
+      if (item.kind !== 'revision' || item.status === 'done') continue;
+      const current = open[item.equipment_id];
+      if (!current || item.scheduled_date < current.scheduled_date) open[item.equipment_id] = item;
+    }
+    return open;
+  });
 
   constructor() {
     this.load();
@@ -130,60 +158,67 @@ export class ServiceDueSoon {
   load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    this.api
-      .due()
+    this.refresh()
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (items) => {
-          this.items.set(items);
-          // GET /maintenance/due may auto-plan revisions. Refresh the board after it commits.
-          this.revisionsPlanned.emit();
-        },
+        next: () => this.announceChanges(),
         error: () => this.failed.set(true),
       });
   }
 
   protected plan(item: DueEquipment): void {
-    if (this.planning() !== null || !this.roles.can('maintenance.manage')) return;
-    this.planning.set(item.equipment_id);
-    this.messages.update((messages) => ({ ...messages, [item.equipment_id]: '' }));
-    // The existing due endpoint runs the booking-aware, idempotent planner. Reuse it so
-    // repeated clicks reuse an open revision instead of creating duplicate interventions.
-    this.api
-      .due()
+    if (this.planning()) return;
+    this.planning.set(true);
+    this.errors.update((errors) => ({ ...errors, [item.equipment_id]: '' }));
+    this.refresh()
       .pipe(
-        switchMap((items) => {
-          this.items.set(items);
-          return this.api.interventions();
-        }),
+        finalize(() => this.planning.set(false)),
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.planning.set(null)),
       )
       .subscribe({
-        next: (interventions) => {
-          const revision = interventions.find(
-            (revision) =>
-              revision.equipment_id === item.equipment_id &&
-              revision.kind === 'revision' &&
-              revision.status !== 'done',
-          );
-          const message = revision
-            ? `Revision ${revision.status === 'in_progress' ? 'in progress' : 'planned for ' + formatDate(revision.scheduled_date, 'dd MMM yyyy', 'en')}`
-            : 'A revision could not be planned. Try again.';
-          this.messages.update((messages) => ({ ...messages, [item.equipment_id]: message }));
-          if (revision) this.notifications.success(message);
-          this.revisionsPlanned.emit();
+        next: () => {
+          if (!this.revisions()[item.equipment_id]) {
+            this.errors.update((errors) => ({
+              ...errors,
+              [item.equipment_id]: 'A revision could not be planned yet. Try again.',
+            }));
+          }
+          this.announceChanges();
         },
         error: (error: unknown) =>
-          this.messages.update((messages) => ({
-            ...messages,
+          this.errors.update((errors) => ({
+            ...errors,
             [item.equipment_id]:
-              asConflict(error)?.detail ?? 'Revision could not be planned. Try again.',
+              asConflict(error)?.detail ?? 'A revision could not be planned. Try again.',
           })),
       });
+  }
+
+  /** Tells the board to refresh, but only when the set of open revisions changed. */
+  private announceChanges(): void {
+    const ids = Object.values(this.revisions())
+      .map((revision) => revision.id)
+      .sort((a, b) => a - b)
+      .join(',');
+    if (ids === this.knownRevisions) return;
+    // The first refresh always announces: the board may have loaded before the planner committed.
+    this.knownRevisions = ids;
+    this.revisionsPlanned.emit();
+  }
+
+  /** Runs the planner (through the due list), then reads the revisions it left. */
+  private refresh() {
+    return this.api.due().pipe(
+      switchMap((items) => {
+        this.items.set(items);
+        // The board reports its own load errors; without the list, rows just show no revision.
+        return this.api.interventions().pipe(catchError(() => of(this.interventions())));
+      }),
+      map((interventions) => this.interventions.set(interventions)),
+    );
   }
 
   protected readonly remaining = serviceDueRemaining;

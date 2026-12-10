@@ -85,7 +85,7 @@ test('dashboard cost card links to the selected site breakdown', async ({ page }
   await page.route('**/api/v1/dashboard/costs', (route) => route.fulfill({ json: { sites } }));
   await page.goto('/dashboard');
   const widget = page.getByRole('region', { name: 'Operating costs', exact: true });
-  await expect(widget.getByRole('cell', { name: '1.250,00 RON', exact: true })).toBeVisible();
+  await expect(widget.getByText(/^1\.250,00 RON of /)).toBeVisible();
   await expect(widget.getByText('Over budget', { exact: false })).toBeVisible();
   await widget.getByRole('link', { name: 'Cost breakdown for Bridge', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/costs\?site_id=1$/);
@@ -131,9 +131,14 @@ test('cost card paginates without dropping sites', async ({ page }) => {
   );
   await page.goto('/dashboard');
   const widget = page.getByRole('region', { name: 'Operating costs', exact: true });
-  await expect(widget.getByRole('row')).toHaveCount(21);
-  await widget.getByRole('button', { name: 'Next page', exact: true }).click();
-  await expect(widget.getByRole('row')).toHaveCount(2);
+  const list = widget.getByRole('list', { name: 'Budget used by site' });
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+  await expect(widget.getByText('1 / 4', { exact: true })).toBeVisible();
+  for (let page = 1; page < 4; page++) {
+    await widget.getByRole('button', { name: 'Next page', exact: true }).click();
+  }
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(widget.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled();
   await expect(
     widget.getByRole('link', { name: 'Cost breakdown for Site 21', exact: true }),
   ).toBeVisible();
