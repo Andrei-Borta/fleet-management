@@ -1,10 +1,14 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 
+import { asConflict } from '../../core/api-error';
+import { NotificationService } from '../../core/notification.service';
+import { RoleService } from '../../core/role.service';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { MaintenanceService } from './maintenance.service';
 import { DueEquipment } from './maintenance.models';
@@ -43,6 +47,22 @@ import { serviceDueRemaining } from './service-due';
                 <span class="text-caption overdue-label">Overdue</span>
               }
               <app-status-badge [status]="item.status" />
+              @if (roles.can('maintenance.manage')) {
+                <div class="planning">
+                  <button
+                    mat-stroked-button
+                    [disabled]="planning() !== null"
+                    [attr.aria-label]="'Plan now for ' + item.name"
+                    data-testid="plan-revision"
+                    (click)="plan(item)"
+                  >
+                    {{ planning() === item.equipment_id ? 'Planning…' : 'Plan now' }}
+                  </button>
+                  @if (messages()[item.equipment_id]; as message) {
+                    <span class="text-caption" role="status">{{ message }}</span>
+                  }
+                </div>
+              }
             </li>
           }
         </ul>
@@ -57,7 +77,7 @@ import { serviceDueRemaining } from './service-due';
     }
     li {
       display: grid;
-      grid-template-columns: 1fr auto auto auto;
+      grid-template-columns: minmax(0, 1fr) auto auto auto auto;
       align-items: center;
       gap: var(--space-3);
       padding: var(--space-3) 0;
@@ -71,11 +91,33 @@ import { serviceDueRemaining } from './service-due';
       color: var(--color-danger);
       font-weight: 600;
     }
+    .planning {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      align-items: flex-start;
+    }
+    app-status-badge {
+      justify-self: start;
+    }
+    @media (max-width: 700px) {
+      li {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      li div {
+        overflow-wrap: anywhere;
+      }
+    }
   `,
 })
 export class ServiceDueSoon {
   private readonly api = inject(MaintenanceService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly notifications = inject(NotificationService);
+  protected readonly roles = inject(RoleService);
+  readonly revisionsPlanned = output<void>();
+  protected readonly planning = signal<number | null>(null);
+  protected readonly messages = signal<Record<number, string>>({});
 
   protected readonly items = signal<DueEquipment[]>([]);
   protected readonly loading = signal(false);
@@ -95,8 +137,52 @@ export class ServiceDueSoon {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (items) => this.items.set(items),
+        next: (items) => {
+          this.items.set(items);
+          // GET /maintenance/due may auto-plan revisions. Refresh the board after it commits.
+          this.revisionsPlanned.emit();
+        },
         error: () => this.failed.set(true),
+      });
+  }
+
+  protected plan(item: DueEquipment): void {
+    if (this.planning() !== null || !this.roles.can('maintenance.manage')) return;
+    this.planning.set(item.equipment_id);
+    this.messages.update((messages) => ({ ...messages, [item.equipment_id]: '' }));
+    // The existing due endpoint runs the booking-aware, idempotent planner. Reuse it so
+    // repeated clicks reuse an open revision instead of creating duplicate interventions.
+    this.api
+      .due()
+      .pipe(
+        switchMap((items) => {
+          this.items.set(items);
+          return this.api.interventions();
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.planning.set(null)),
+      )
+      .subscribe({
+        next: (interventions) => {
+          const revision = interventions.find(
+            (revision) =>
+              revision.equipment_id === item.equipment_id &&
+              revision.kind === 'revision' &&
+              revision.status !== 'done',
+          );
+          const message = revision
+            ? `Revision ${revision.status === 'in_progress' ? 'in progress' : 'planned for ' + formatDate(revision.scheduled_date, 'dd MMM yyyy', 'en')}`
+            : 'A revision could not be planned. Try again.';
+          this.messages.update((messages) => ({ ...messages, [item.equipment_id]: message }));
+          if (revision) this.notifications.success(message);
+          this.revisionsPlanned.emit();
+        },
+        error: (error: unknown) =>
+          this.messages.update((messages) => ({
+            ...messages,
+            [item.equipment_id]:
+              asConflict(error)?.detail ?? 'Revision could not be planned. Try again.',
+          })),
       });
   }
 

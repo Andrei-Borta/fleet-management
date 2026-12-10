@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
@@ -110,6 +110,14 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
                   >{{ item.kind === 'repair' ? 'Repair' : 'Revision' }} ·
                   {{ item.scheduled_date | date: 'dd MMM yyyy' }}</span
                 >
+                @if (item.kind === 'revision' && item.auto_planned) {
+                  <span
+                    class="auto-badge"
+                    data-testid="auto-planned"
+                    aria-label="Automatically planned revision"
+                    >Auto</span
+                  >
+                }
                 @if (item.description) {
                   <p>{{ item.description }}</p>
                 }
@@ -160,6 +168,16 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
     }
   `,
   styles: `
+    .auto-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: var(--space-1) var(--space-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-brand-soft);
+      color: var(--color-text);
+      font-size: var(--text-caption);
+    }
     .defects {
       list-style: none;
       margin: var(--space-3) 0 0;
@@ -244,6 +262,7 @@ const COLUMNS: { status: InterventionStatus; title: string }[] = [
   `,
 })
 export class MaintenanceBoard {
+  private loadRequest?: Subscription;
   private readonly api = inject(MaintenanceService);
   private readonly equipment = inject(EquipmentService);
   private readonly notifications = inject(NotificationService);
@@ -289,9 +308,10 @@ export class MaintenanceBoard {
   }
 
   load(): void {
+    this.loadRequest?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
-    forkJoin({
+    this.loadRequest = forkJoin({
       interventions: this.api.interventions(),
       defects: this.api.openDefects(),
       equipment: this.equipment.list(),
