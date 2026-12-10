@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
@@ -70,9 +70,16 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
               <li data-testid="open-defect">
                 <app-equipment-image [type]="equipmentType(defect.equipment_id)" />
                 <span class="row-main">
-                  <a class="row-link" [routerLink]="['/equipment', defect.equipment_id]">{{ equipmentName(defect.equipment_id) }}</a>
+                  <a class="row-link" [routerLink]="['/equipment', defect.equipment_id]">{{
+                    equipmentName(defect.equipment_id)
+                  }}</a>
                   <span class="description">{{ defect.description }}</span>
-                  <span class="row-sub"><span [class]="'severity sev-' + defect.severity">{{ defect.severity | titlecase }}</span> · reported {{ defect.reported_at | date: 'dd MMM yyyy' }}</span>
+                  <span class="row-sub"
+                    ><span [class]="'severity sev-' + defect.severity">{{
+                      defect.severity | titlecase
+                    }}</span>
+                    · reported {{ defect.reported_at | date: 'dd MMM yyyy' }}</span
+                  >
                 </span>
                 @if (canManage()) {
                   <button
@@ -108,10 +115,22 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
                 <header>
                   <app-equipment-image [type]="equipmentType(item.equipment_id)" />
                   <span class="item-title">
-                    <a [routerLink]="['/equipment', item.equipment_id]">{{ equipmentName(item.equipment_id) }}</a>
-                    <span class="row-sub">{{ item.kind === 'repair' ? 'Repair' : 'Revision' }} ·
-                      {{ item.scheduled_date | date: 'dd MMM yyyy' }}</span>
+                    <a [routerLink]="['/equipment', item.equipment_id]">{{
+                      equipmentName(item.equipment_id)
+                    }}</a>
+                    <span class="row-sub"
+                      >{{ item.kind === 'repair' ? 'Repair' : 'Revision' }} ·
+                      {{ item.scheduled_date | date: 'dd MMM yyyy' }}</span
+                    >
                   </span>
+                  @if (item.kind === 'revision' && item.auto_planned) {
+                    <span
+                      class="count-tag auto-tag"
+                      data-testid="auto-planned"
+                      title="Planned automatically from the service interval"
+                      >Auto</span
+                    >
+                  }
                 </header>
                 @if (item.description) {
                   <p class="description">{{ item.description }}</p>
@@ -164,10 +183,18 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
   `,
   styles: `
     // Host is display: contents so the defects card and the board sit in the page grid.
-    :host { display: contents; }
-    .full { grid-column: 1 / -1; }
-    .defects-card { grid-column: span 5; }
-    .board { grid-column: 1 / -1; }
+    :host {
+      display: contents;
+    }
+    .full {
+      grid-column: 1 / -1;
+    }
+    .defects-card {
+      grid-column: span 5;
+    }
+    .board {
+      grid-column: 1 / -1;
+    }
     .severity {
       display: inline-flex;
       align-items: center;
@@ -183,13 +210,34 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
       font-size: 13px;
       color: var(--color-text-2);
     }
-    .defects-card li { align-items: flex-start; }
-    .defects-card app-equipment-image, .defects-card .row-action { margin-top: 2px; }
-    .compact { --mat-button-outlined-container-height: 30px; --mat-button-outlined-horizontal-padding: 10px; font-size: 12.5px; }
-    .severity::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--sev); }
-    .sev-critical { --sev: var(--status-defective-dot); }
-    .sev-medium { --sev: var(--status-service-dot); }
-    .sev-low { --sev: var(--status-available-dot); }
+    .defects-card li {
+      align-items: flex-start;
+    }
+    .defects-card app-equipment-image,
+    .defects-card .row-action {
+      margin-top: 2px;
+    }
+    .compact {
+      --mat-button-outlined-container-height: 30px;
+      --mat-button-outlined-horizontal-padding: 10px;
+      font-size: 12.5px;
+    }
+    .severity::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sev);
+    }
+    .sev-critical {
+      --sev: var(--status-defective-dot);
+    }
+    .sev-medium {
+      --sev: var(--status-service-dot);
+    }
+    .sev-low {
+      --sev: var(--status-available-dot);
+    }
     .board {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -212,12 +260,24 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
         padding: 2px 4px 4px;
         font-size: var(--text-h2);
       }
-      .count-tag { margin-left: auto; }
+      .count-tag {
+        margin-left: auto;
+      }
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .dot.tone-reserved { background: var(--status-reserved-dot); }
-    .dot.tone-service { background: var(--status-service-dot); }
-    .dot.tone-available { background: var(--status-available-dot); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot.tone-reserved {
+      background: var(--status-reserved-dot);
+    }
+    .dot.tone-service {
+      background: var(--status-service-dot);
+    }
+    .dot.tone-available {
+      background: var(--status-available-dot);
+    }
     .item {
       display: flex;
       flex-direction: column;
@@ -246,9 +306,21 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
         white-space: nowrap;
         text-overflow: ellipsis;
       }
-      .item-title a:hover { text-decoration: underline; }
-      p { margin: 0; }
-      .description { font-size: 13px; color: var(--color-text-2); }
+      .item-title a:hover {
+        text-decoration: underline;
+      }
+      // Neutral, like the other small tags: a planned revision is routine, not a warning.
+      .auto-tag {
+        align-self: flex-start;
+        font-family: var(--font-sans);
+      }
+      p {
+        margin: 0;
+      }
+      .description {
+        font-size: 13px;
+        color: var(--color-text-2);
+      }
     }
     .cost {
       display: flex;
@@ -262,16 +334,24 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
       justify-content: flex-end;
       gap: var(--space-2);
     }
-    .empty { margin: var(--space-2) 4px; font-size: 13px; }
+    .empty {
+      margin: var(--space-2) 4px;
+      font-size: 13px;
+    }
     @media (max-width: 1100px) {
-      .defects-card { grid-column: 1 / -1; }
+      .defects-card {
+        grid-column: 1 / -1;
+      }
     }
     @media (max-width: 899px) {
-      .board { grid-template-columns: minmax(0, 1fr); }
+      .board {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   `,
 })
 export class MaintenanceBoard {
+  private request?: Subscription;
   private readonly api = inject(MaintenanceService);
   private readonly equipment = inject(EquipmentService);
   private readonly notifications = inject(NotificationService);
@@ -317,10 +397,12 @@ export class MaintenanceBoard {
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
+  /** Loads the board; `quiet` keeps the current cards on screen while it refreshes. */
+  load(quiet = false): void {
+    this.request?.unsubscribe();
+    if (!quiet) this.loading.set(true);
     this.failed.set(false);
-    forkJoin({
+    this.request = forkJoin({
       interventions: this.api.interventions(),
       defects: this.api.openDefects(),
       equipment: this.equipment.list(),
