@@ -289,8 +289,8 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .type-row { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: var(--space-3); }
     .type-name { font-size: 13px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .type-count { text-align: right; font-size: var(--text-caption); color: var(--color-text-muted); }
-    .cells { display: grid; grid-template-columns: repeat(auto-fill, 16px); gap: 3px; }
-    .cell { height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); transition: box-shadow var(--transition); }
+    .cells { display: grid; grid-template-columns: repeat(auto-fill, 13px); gap: 3px; }
+    .cell { height: 13px; border-radius: 2px; background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); transition: box-shadow var(--transition); }
     .cell:hover, .cell:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--cell); }
     .cell.tone-available { --cell: var(--status-available-dot); background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); }
     .cell.tone-reserved { --cell: var(--status-reserved-dot); }
