@@ -115,7 +115,7 @@ test('shows pending requests and opens the pending reservations tab', async ({ p
   await expect(page.getByRole('cell', { name: 'Bridge' })).toBeVisible();
 });
 
-test('keeps dashboard widgets equal in height with aligned actions', async ({ page }) => {
+test('pairs service due with fleet status in one row, with aligned header links', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route('**/api/v1/dashboard/fleet?*', (route) => route.fulfill({ json: fleet }));
   await page.route('**/api/v1/reservations?status=pending', (route) =>
@@ -123,18 +123,21 @@ test('keeps dashboard widgets equal in height with aligned actions', async ({ pa
   );
   await page.goto('/dashboard');
   const due = page.getByRole('region', { name: 'Service due' });
-  const pending = page.getByRole('region', { name: 'Pending requests' });
-  await expect(pending).toContainText('1 request awaiting approval');
+  const status = page.getByRole('region', { name: 'Fleet status' });
+  await expect(page.getByRole('region', { name: 'Pending requests' })).toContainText('1 request awaiting approval');
   const dueBox = await due.boundingBox();
-  const pendingBox = await pending.boundingBox();
-  const dueButton = await due.getByRole('link', { name: 'View maintenance' }).boundingBox();
-  const pendingButton = await pending.getByRole('link', { name: 'View requests' }).boundingBox();
+  const statusBox = await status.boundingBox();
+  const dueLink = await due.getByRole('link', { name: 'View maintenance' }).boundingBox();
+  const statusLink = await status.getByRole('link', { name: 'All machines' }).boundingBox();
   expect(dueBox).not.toBeNull();
-  expect(pendingBox).not.toBeNull();
-  expect(dueButton).not.toBeNull();
-  expect(pendingButton).not.toBeNull();
-  expect(Math.abs(dueBox!.height - pendingBox!.height)).toBeLessThan(2);
-  expect(Math.abs(dueButton!.y - pendingButton!.y)).toBeLessThan(2);
+  expect(statusBox).not.toBeNull();
+  expect(dueLink).not.toBeNull();
+  expect(statusLink).not.toBeNull();
+  // Service due on the left, fleet status on the right, same top and height.
+  expect(dueBox!.x).toBeLessThan(statusBox!.x);
+  expect(Math.abs(dueBox!.y - statusBox!.y)).toBeLessThan(2);
+  expect(Math.abs(dueBox!.height - statusBox!.height)).toBeLessThan(2);
+  expect(Math.abs(dueLink!.y - statusLink!.y)).toBeLessThan(2);
 });
 
 test('shows an empty state for pending requests', async ({ page }) => {
@@ -349,7 +352,7 @@ test('pages through utilization without dropping equipment', async ({ page }) =>
   await page.route('**/api/v1/dashboard/fleet?*', (route) => route.fulfill({ json: { ...fleet, utilization } }));
   await page.goto('/dashboard');
   const list = page.getByRole('list', { name: 'Equipment utilization' });
-  await expect(list.getByRole('listitem')).toHaveCount(8);
+  await expect(list.getByRole('listitem')).toHaveCount(6);
   await expect(list.getByRole('listitem').first()).toContainText('99.99%');
   const next = page.getByRole('button', { name: 'Next' });
   const nextText = await next.locator('.pagination-label').boundingBox();
@@ -358,8 +361,8 @@ test('pages through utilization without dropping equipment', async ({ page }) =>
   expect(nextIcon).not.toBeNull();
   expect(Math.abs(nextText!.y + nextText!.height / 2 - (nextIcon!.y + nextIcon!.height / 2))).toBeLessThan(2);
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(list.getByRole('listitem')).toHaveCount(1);
-  await expect(list.getByRole('listitem').first()).toContainText('Machine 9');
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(list.getByRole('listitem').first()).toContainText('Machine 7');
   await expect(list.getByRole('listitem').first()).toContainText('99.99%');
   await page.getByRole('button', { name: 'Previous' }).click();
   await expect(list.getByText('Machine 1', { exact: true })).toHaveCount(1);
@@ -455,12 +458,14 @@ for (const width of [375, 1440]) {
     expect(title).not.toBeNull();
     expect(toggle).not.toBeNull();
     if (width === 1440) {
-      const statusCard = await page.getByRole('region', { name: 'Fleet status' }).boundingBox();
+      // Utilization on the left, pending requests on the right, same top and height.
       const utilizationCard = await page.getByRole('region', { name: 'Utilization per equipment' }).boundingBox();
-      expect(statusCard).not.toBeNull();
+      const pendingCard = await page.getByRole('region', { name: 'Pending requests' }).boundingBox();
       expect(utilizationCard).not.toBeNull();
-      expect(Math.abs(statusCard!.y - utilizationCard!.y)).toBeLessThan(2);
-      expect(Math.abs(statusCard!.height - utilizationCard!.height)).toBeLessThan(2);
+      expect(pendingCard).not.toBeNull();
+      expect(utilizationCard!.x).toBeLessThan(pendingCard!.x);
+      expect(Math.abs(utilizationCard!.y - pendingCard!.y)).toBeLessThan(2);
+      expect(Math.abs(utilizationCard!.height - pendingCard!.height)).toBeLessThan(2);
       expect(toggle!.x).toBeGreaterThan(title!.x + title!.width);
       expect(Math.abs(toggle!.y + toggle!.height / 2 - (title!.y + title!.height / 2))).toBeLessThan(3);
     }
