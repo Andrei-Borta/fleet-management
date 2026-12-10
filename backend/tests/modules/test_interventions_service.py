@@ -173,7 +173,7 @@ def test_approved_reservations_block_scheduling_and_start(
     )
     db.add(reservation)
     db.commit()
-    with pytest.raises(ConflictError, match="scheduled date"):
+    with pytest.raises(ConflictError, match="revision window"):
         service.create_intervention(db, intervention_data)
     reservation.status = ReservationStatus.CANCELLED
     db.commit()

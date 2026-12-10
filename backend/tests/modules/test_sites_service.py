@@ -116,11 +116,15 @@ def test_update_rejects_dates_excluding_approved_reservation(
     assert updated.end_date == date(2026, 5, 20)
 
 
-def test_delete_unreferenced_site(db: Session, site_data: SiteCreate) -> None:
+def test_delete_unreferenced_site_archives_it(db: Session, site_data: SiteCreate) -> None:
     site = service.create_site(db, site_data)
     site_id = site.id
     service.delete_site(db, site_id)
-    assert db.get(Site, site_id) is None
+    archived = db.get(Site, site_id)
+    assert archived is not None
+    assert archived.archived is True
+    assert site_id not in [item.id for item in service.list_sites(db)]
+    assert site_id in [item.id for item in service.list_sites(db, include_archived=True)]
 
 
 @pytest.mark.parametrize(
@@ -133,7 +137,7 @@ def test_delete_unreferenced_site(db: Session, site_data: SiteCreate) -> None:
         (ReservationStatus.CANCELLED, 1, 2),
     ],
 )
-def test_delete_site_with_reservations_preserves_history(
+def test_delete_site_with_reservations_archives_and_preserves_history(
     db: Session,
     site_data: SiteCreate,
     reservation_status: ReservationStatus,
@@ -156,9 +160,10 @@ def test_delete_site_with_reservations_preserves_history(
     )
     db.add(reservation)
     db.commit()
-    with pytest.raises(ConflictError, match="reservations"):
-        service.delete_site(db, site_id)
-    assert db.get(Site, site_id) is not None
+    service.delete_site(db, site_id)
+    archived = db.get(Site, site_id)
+    assert archived is not None
+    assert archived.archived is True
     assert db.scalar(select(Reservation).where(Reservation.site_id == site_id)) is not None
 
 
@@ -232,23 +237,26 @@ def test_site_without_location_has_no_coordinates(db: Session) -> None:
     assert (site.location_id, site.lat, site.lng) == (None, None, None)
 
 
-def test_delete_site_removes_its_location(db: Session, site_data: SiteCreate) -> None:
+def test_archive_site_keeps_its_location_and_history(db: Session, site_data: SiteCreate) -> None:
     site = service.create_site(db, site_data)
     location_id = site.location_id
 
     service.delete_site(db, site.id)
 
-    assert db.get(Location, location_id) is None
+    assert db.get(Site, site.id).archived is True
+    assert db.get(Location, location_id) is not None
 
 
-def test_delete_site_refuses_while_machines_are_there(db: Session, site_data: SiteCreate) -> None:
+def test_archive_site_allowed_even_when_machines_are_there(
+    db: Session, site_data: SiteCreate
+) -> None:
     site = service.create_site(db, site_data)
     location = site_location(db, site.id)
     make_equipment(db, location)
 
-    with pytest.raises(ConflictError, match="machines are located"):
-        service.delete_site(db, site.id)
-    assert db.get(Site, site.id) is not None
+    service.archive_site(db, site.id)
+
+    assert db.get(Site, site.id).archived is True
 
 
 @pytest.mark.parametrize("coordinates", [{"lat": Decimal("44")}, {"lng": Decimal("26")}])

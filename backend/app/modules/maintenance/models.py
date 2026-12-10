@@ -82,7 +82,7 @@ class ServiceIntervention(Base):
         server_default=InterventionStatus.PLANNED.value,
     )
     auto_planned: Mapped[bool] = mapped_column(default=False, server_default="false")
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     labor_hours: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     labor_rate: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0")

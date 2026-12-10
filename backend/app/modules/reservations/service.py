@@ -407,4 +407,6 @@ def cancel_reservation(db: Session, reservation_id: int) -> Reservation:
     reservation = _lock_reservation(db, reservation_id)
     if reservation.status not in (ReservationStatus.PENDING, ReservationStatus.APPROVED):
         raise ConflictError("Only pending or approved reservations can be cancelled")
+    if reservation.status == ReservationStatus.APPROVED and reservation.start_date <= date.today():
+        raise ConflictError("Approved reservations can only be cancelled before their start date")
     return _set_status(db, reservation, ReservationStatus.CANCELLED)

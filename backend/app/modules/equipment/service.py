@@ -5,7 +5,7 @@ Every public function here MUST have pytest tests (see AGENTS.md).
 
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,9 +13,11 @@ from app.core.errors import ConflictError, InvalidDataError, NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.equipment.schemas import EquipmentCreate, EquipmentUpdate
 from app.modules.logistics.service import default_depot, get_location
+from app.modules.maintenance.models import InterventionStatus, ServiceIntervention
+from app.modules.maintenance.rules import is_service_due
+from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.reservations.service import (
     BLOCKED_STATUSES,
-    find_conflicts,
     has_upcoming_approved_reservation,
 )
 
@@ -28,13 +30,6 @@ FOREIGN_KEY_VIOLATION = "23503"
 
 def _sqlstate(exc: IntegrityError) -> str | None:
     return getattr(exc.orig, "sqlstate", None)
-
-
-def _is_free(db: Session, equipment: Equipment, start: date, end: date) -> bool:
-    """Not blocked, with no approved reservation or open maintenance in the period."""
-    if equipment.status in BLOCKED_STATUSES:
-        return False
-    return not find_conflicts(db, equipment.id, start, end)
 
 
 def list_equipment(
@@ -58,10 +53,32 @@ def list_equipment(
         query = query.where(Equipment.status == status)
     if location_id is not None:
         query = query.where(Equipment.location_id == location_id)
-    items = list(db.scalars(query).all())
+
     if available_from is not None and available_to is not None:
-        items = [item for item in items if _is_free(db, item, available_from, available_to)]
-    return items
+        reservation_conflict = select(Reservation.id).where(
+            Reservation.equipment_id == Equipment.id,
+            Reservation.status == ReservationStatus.APPROVED,
+            Reservation.start_date <= available_to,
+            Reservation.end_date >= available_from,
+        )
+        maintenance_conflict = select(ServiceIntervention.id).where(
+            ServiceIntervention.equipment_id == Equipment.id,
+            ServiceIntervention.status != InterventionStatus.DONE,
+            ServiceIntervention.scheduled_date <= available_to,
+            or_(
+                ServiceIntervention.status == InterventionStatus.IN_PROGRESS,
+                ServiceIntervention.scheduled_date >= available_from,
+            ),
+        )
+        query = query.where(
+            Equipment.status.not_in(BLOCKED_STATUSES),
+            ~exists(reservation_conflict),
+            ~exists(maintenance_conflict),
+        )
+        items = list(db.scalars(query).all())
+        return [item for item in items if not is_service_due(item, available_from)]
+
+    return list(db.scalars(query).all())
 
 
 def get_equipment(db: Session, equipment_id: int, *, for_update: bool = False) -> Equipment:

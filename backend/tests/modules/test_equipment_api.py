@@ -167,7 +167,7 @@ def test_retire_with_approved_reservation_returns_409(
         json={
             "equipment_id": equipment_id,
             "site_id": site_id,
-            "start_date": today.isoformat(),
+            "start_date": (today + timedelta(days=1)).isoformat(),
             "end_date": (today + timedelta(days=3)).isoformat(),
         },
     ).json()

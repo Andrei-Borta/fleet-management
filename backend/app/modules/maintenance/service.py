@@ -38,7 +38,9 @@ from app.modules.maintenance.schemas import (
     PartRead,
 )
 from app.modules.notifications.service import notify
+from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.reservations.service import find_conflicts
+from app.modules.sites.models import Site
 
 DEFAULT_WITHIN_DAYS = 7
 DEFAULT_WITHIN_HOURS = Decimal(50)
@@ -110,6 +112,7 @@ def recompute_status(db: Session, equipment_id: int) -> Equipment:
     equipment = equipment_service.get_equipment(db, equipment_id, for_update=True)
     if equipment.status == EquipmentStatus.RETIRED:
         return equipment
+    previous = equipment.status
     if _has_in_progress_intervention(db, equipment_id):
         equipment.status = EquipmentStatus.IN_SERVICE
     elif _has_open_critical_defect(db, equipment_id):
@@ -117,6 +120,8 @@ def recompute_status(db: Session, equipment_id: int) -> Equipment:
     else:
         equipment.status = EquipmentStatus.AVAILABLE
     db.flush()
+    if equipment.status == EquipmentStatus.DEFECTIVE and previous != EquipmentStatus.DEFECTIVE:
+        _notify_future_bookings_for_defective_equipment(db, equipment_id)
     return equipment
 
 
@@ -155,6 +160,20 @@ def report_defect(db: Session, data: DefectCreate) -> Defect:
     db.flush()
     recompute_status(db, data.equipment_id)
     announce_defect(db, defect)
+    db.commit()
+    db.refresh(defect)
+    return defect
+
+
+def resolve_defect(db: Session, defect_id: int) -> Defect:
+    """Resolve a defect as a false alarm, without creating a repair intervention."""
+    defect = _get_defect(db, defect_id, lock=True)
+    get_equipment(db, defect.equipment_id, for_update=True)
+    if defect.status != DefectStatus.RESOLVED:
+        defect.status = DefectStatus.RESOLVED
+        defect.resolved_at = datetime.now(UTC)
+        db.flush()
+        recompute_status(db, defect.equipment_id)
     db.commit()
     db.refresh(defect)
     return defect
@@ -319,6 +338,41 @@ def _get(db: Session, intervention_id: int, *, lock: bool = False) -> ServiceInt
     return intervention
 
 
+def _get_defect(db: Session, defect_id: int, *, lock: bool = False) -> Defect:
+    defect = db.get(Defect, defect_id, with_for_update=lock)
+    if defect is None:
+        raise NotFoundError("Defect not found")
+    return defect
+
+
+def _notify_future_bookings_for_defective_equipment(db: Session, equipment_id: int) -> None:
+    equipment = db.get(Equipment, equipment_id)
+    if equipment is None:
+        return
+    today = date.today()
+    reservations = db.scalars(
+        select(Reservation)
+        .where(
+            Reservation.equipment_id == equipment_id,
+            Reservation.status == ReservationStatus.APPROVED,
+            Reservation.end_date >= today,
+        )
+        .order_by(Reservation.start_date, Reservation.id)
+    ).all()
+    for reservation in reservations:
+        site = db.get(Site, reservation.site_id)
+        site_name = site.name if site else f"site #{reservation.site_id}"
+        notify(
+            db,
+            Role.FLEET_MANAGER,
+            f"Defective equipment has upcoming booking: {equipment.name}",
+            f"{equipment.name} is defective and has an approved booking at {site_name} "
+            f"({reservation.start_date:%d %b %Y} – {reservation.end_date:%d %b %Y}).",
+            f"/reservations/{reservation.id}",
+            key=f"defect-booking:{equipment_id}:{reservation.id}",
+        )
+
+
 def list_interventions(
     db: Session, equipment_id: int | None = None, status: InterventionStatus | None = None
 ) -> list[InterventionRead]:
@@ -344,10 +398,20 @@ def create_intervention(db: Session, data: InterventionCreate) -> InterventionRe
         if defect.equipment_id != data.equipment_id:
             raise ConflictError("Defect belongs to different equipment")
     if data.kind == InterventionKind.REVISION:
-        conflicts = find_conflicts(db, data.equipment_id, data.scheduled_date, data.scheduled_date)
+        window_days = 1
+        if data.labor_hours and data.labor_hours > 0:
+            window_days = max(
+                1,
+                int((data.labor_hours / Decimal(8)).to_integral_value(rounding=ROUND_HALF_UP)),
+            )
+        end_date = data.scheduled_date + timedelta(days=window_days - 1)
+        conflicts = find_conflicts(db, data.equipment_id, data.scheduled_date, end_date)
         if any(item.kind == "reservation" for item in conflicts):
-            raise ConflictError("Equipment has an approved reservation on the scheduled date")
-    intervention = ServiceIntervention(**data.model_dump())
+            raise ConflictError("Equipment has an approved reservation during the revision window")
+    payload = data.model_dump()
+    intervention = ServiceIntervention(**payload)
+    if intervention.status == InterventionStatus.PLANNED:
+        intervention.started_at = None
     db.add(intervention)
     db.commit()
     db.refresh(intervention)

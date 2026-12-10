@@ -479,13 +479,41 @@ def test_reject_reservation_rejects_a_pending_request(db):
     assert rejected.status == ReservationStatus.REJECTED
 
 
-@pytest.mark.parametrize("status", [ReservationStatus.PENDING, ReservationStatus.APPROVED])
-def test_cancel_reservation_cancels_active_requests(db, status):
-    reservation = make_reservation(db, make_equipment(db), status=status)
+def test_cancel_pending_reservation_cancels_it(db):
+    reservation = make_reservation(db, make_equipment(db), status=ReservationStatus.PENDING)
 
     cancelled = cancel_reservation(db, reservation.id)
 
     assert cancelled.status == ReservationStatus.CANCELLED
+
+
+def test_cancel_approved_reservation_before_start(db):
+    reservation = make_reservation(
+        db,
+        make_equipment(db),
+        start=D(2099, 11, 10),
+        end=D(2099, 11, 20),
+        status=ReservationStatus.APPROVED,
+    )
+
+    cancelled = cancel_reservation(db, reservation.id)
+
+    assert cancelled.status == ReservationStatus.CANCELLED
+
+
+def test_cancel_approved_reservation_on_or_after_start_is_rejected(db):
+    reservation = make_reservation(
+        db,
+        make_equipment(db),
+        start=D(2026, 11, 10),
+        end=D(2026, 11, 20),
+        status=ReservationStatus.APPROVED,
+    )
+
+    with pytest.raises(ConflictError, match="before their start date"):
+        cancel_reservation(db, reservation.id)
+
+    assert reservation.status == ReservationStatus.APPROVED
 
 
 @pytest.mark.parametrize("status", [ReservationStatus.REJECTED, ReservationStatus.CANCELLED])
@@ -498,11 +526,13 @@ def test_cancel_reservation_rejects_finished_requests(db, status):
 
 def test_cancelling_frees_the_period(db):
     equipment = make_equipment(db)
-    reservation = make_reservation(db, equipment)
+    reservation = make_reservation(
+        db, equipment, start=D(2099, 11, 10), end=D(2099, 11, 20), status=ReservationStatus.APPROVED
+    )
 
     cancel_reservation(db, reservation.id)
 
-    assert find_conflicts(db, equipment.id, BOOKED_START, BOOKED_END) == []
+    assert find_conflicts(db, equipment.id, D(2099, 11, 10), D(2099, 11, 20)) == []
 
 
 @pytest.mark.parametrize("action", [approve_reservation, reject_reservation, cancel_reservation])

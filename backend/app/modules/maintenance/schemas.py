@@ -104,7 +104,7 @@ class InterventionRead(BaseModel):
     scheduled_date: date
     status: InterventionStatus
     auto_planned: bool
-    started_at: datetime
+    started_at: datetime | None
     completed_at: datetime | None
     labor_hours: Decimal
     labor_rate: Decimal

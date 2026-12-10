@@ -1,18 +1,20 @@
 """Business logic for construction sites."""
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, InvalidDataError, NotFoundError
-from app.modules.logistics.service import has_equipment, site_location, sync_site_location
+from app.modules.logistics.service import sync_site_location
 from app.modules.reservations.service import has_approved_outside_site_dates
 from app.modules.sites.models import Site
 from app.modules.sites.schemas import SiteCreate, SiteUpdate
 
 
-def list_sites(db: Session) -> list[Site]:
-    return list(db.scalars(select(Site).order_by(Site.id)).all())
+def list_sites(db: Session, include_archived: bool = False) -> list[Site]:
+    query = select(Site).order_by(Site.id)
+    if not include_archived:
+        query = query.where(Site.archived.is_(False))
+    return list(db.scalars(query).all())
 
 
 def get_site(db: Session, site_id: int, *, for_update: bool = False) -> Site:
@@ -55,16 +57,15 @@ def update_site(db: Session, site_id: int, data: SiteUpdate) -> Site:
     return site
 
 
-def delete_site(db: Session, site_id: int) -> None:
+def archive_site(db: Session, site_id: int) -> Site:
+    """Archive a site (soft delete) so its history remains."""
     site = get_site(db, site_id)
-    location = site_location(db, site_id)
-    if location is not None and has_equipment(db, location.id):
-        raise ConflictError("Cannot delete a site where machines are located; move them first")
-    db.delete(site)
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        if getattr(exc.orig, "sqlstate", None) == "23503":
-            raise ConflictError("Cannot delete a site with reservations") from exc
-        raise
+    site.archived = True
+    db.commit()
+    db.refresh(site)
+    return site
+
+
+def delete_site(db: Session, site_id: int) -> None:
+    """Backward-compatible alias: archiving is used instead of hard delete."""
+    archive_site(db, site_id)
