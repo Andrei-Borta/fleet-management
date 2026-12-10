@@ -52,9 +52,10 @@ def calendar(
 
 
 @router.get("/alternatives", response_model=list[AlternativeRead])
-def alternatives(db: DbSession, equipment_id: int, start: date, end: date) -> list[AlternativeRead]:
-    equipment = service.find_alternatives(db, equipment_id, start, end)
-    return [AlternativeRead.model_validate(e) for e in equipment]
+def alternatives(
+    db: DbSession, equipment_id: int, start: date, end: date, site_id: int | None = None
+) -> list[AlternativeRead]:
+    return service.ranked_alternatives(db, equipment_id, start, end, site_id)
 
 
 @router.post(

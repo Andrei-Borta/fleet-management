@@ -10,10 +10,17 @@
   `{kind, id, start_date, end_date, status}`. `kind` is `reservation` or `maintenance`; `end_date`
   is `null` for maintenance in progress. It is empty when the equipment itself is blocked.
 - `"alternatives"` in `409` lists other equipment of the same type that can be reserved for
-  the period, as `{id, name, type, status, hourly_cost}`, cheapest first (ties by `id`). It skips
+  the period, as `{id, name, type, status, hourly_cost, score, reason}`, best first. `score` (0–100) adds
+  low use over the last 30 days (40), low hourly cost (30) and short distance to the booking's site (30, half
+  when unknown); `reason` explains it in words. Ties go to the cheaper, then the lower `id`. It skips
   defective, in service or retired equipment and anything booked or in maintenance then. It may be empty.
-- `GET /reservations/alternatives?equipment_id=&start=&end=` returns the same list on demand. All three
-  are required and the dates are inclusive (`422` when `end` is before `start`, `404` for unknown equipment).
+- `GET /reservations/alternatives?equipment_id=&start=&end=[&site_id=]` returns the same list on demand. The
+  first three are required and the dates are inclusive (`422` when `end` is before `start`, `404` for unknown
+  equipment). Without a known site with coordinates, distance does not change the order.
+- `GET /recommendations/maintenance` predicts each non-retired machine's next service, soonest first:
+  `{equipment_id, equipment_name, avg_daily_hours, predicted_by_days, predicted_by_hours,
+  predicted_service_date, basis}`. Hours are averaged over the last 30 days; `basis` is `days` or `hours`,
+  and the dates and `basis` are `null` when they cannot be predicted.
 - Authentication: `POST /auth/login` takes `{email, password}` and returns `{access_token, token_type}`.
   Send the token as `Authorization: Bearer <access_token>`; `GET /auth/me` returns the current user.
   All `/api/v1` endpoints except login require a valid token. Missing, invalid, expired or inactive

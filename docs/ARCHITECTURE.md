@@ -31,6 +31,7 @@ frontend/e2e/<feature>.spec.ts   Playwright specs (required)
 | maintenance | maintenance | Defects, interventions, parts, auto-block |
 | operations | operations | Checklists, usage and fuel logs |
 | dashboard | dashboard | Read-only aggregates |
+| recommendations | (maintenance, reservations) | Service forecasts and alternative scoring, read-only |
 | notifications | (top bar bell) | In-app notifications |
 
 ## Core data relationships
