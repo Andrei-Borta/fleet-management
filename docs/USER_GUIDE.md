@@ -62,9 +62,11 @@ You own the fleet, approve requests and watch costs.
   refused with the reason.
 - **Calendar**: a week or month timeline per machine with bookings and maintenance. Filter by site
   or equipment type and click an entry for its details.
-- **Dashboard → Site costs**: each site's budget, committed cost (bookings plus attributed repairs),
-  remaining budget and percentage used. Sites over budget are marked in red. Use the breakdown
-  button to split equipment and maintenance costs.
+- **Dashboard → Site costs**: each site's budget, what has been spent (hours and fuel logged at the
+  site plus attributed repairs), remaining budget and percentage used. Booked days without logged
+  usage cost nothing. Sites over budget are marked in red. The breakdown splits the total into hours
+  worked, fuel and maintenance. The **Operating costs** card on the dashboard lists every site's
+  spending against its budget; click a site to open its breakdown.
 
 ## Operator
 

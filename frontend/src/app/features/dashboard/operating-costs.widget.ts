@@ -45,7 +45,7 @@ import { CostsService } from './costs.service';
               </td>
             </ng-container>
             <ng-container matColumnDef="total">
-              <th mat-header-cell *matHeaderCellDef class="num text-caption">Committed</th>
+              <th mat-header-cell *matHeaderCellDef class="num text-caption">Spent</th>
               <td mat-cell *matCellDef="let site" class="num">{{ money(site.spent) }}</td>
             </ng-container>
             <ng-container matColumnDef="budget">
