@@ -404,7 +404,8 @@ a {
   margin-right: var(--space-3);
   border-right: 1px solid var(--color-border);
 
-  &:last-child {
+  &:last-child,
+  &:has(+ .carousel-controls) {
     border-right: 0;
     margin-right: 0;
   }

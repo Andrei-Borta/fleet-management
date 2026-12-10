@@ -101,20 +101,9 @@ const CAROUSEL_INTERVAL_MS = 7000;
           <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Top priorities"
             (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
             (focusin)="paused.set(true)" (focusout)="paused.set(false)">
-          @if (spotlights().length > 1) {
-            <div class="carousel-controls">
-              <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (click)="step(-1)">
-                <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
-              </button>
-              <span class="carousel-count num" aria-live="polite">{{ spotIndex() + 1 }} / {{ spotlights().length }}</span>
-              <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (click)="step(1)">
-                <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
-              </button>
-            </div>
-          }
-          @for (current of [spot]; track current.equipment.id) {
           <app-equipment-hero
-            class="hero slide"
+            class="hero"
+            [class.slide]="sliding()"
             [class.back]="slideBack()"
             data-testid="dashboard-spotlight"
             [type]="spot.equipment.type"
@@ -152,9 +141,19 @@ const CAROUSEL_INTERVAL_MS = 7000;
                 <span><span class="fact-label">Service</span><span class="fact-value">{{ daysText(spot.serviceDays) }}</span></span>
               </div>
             }
+            @if (spotlights().length > 1) {
+              <div heroFacts class="carousel-controls">
+                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (click)="step(-1)">
+                  <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                </button>
+                <span class="carousel-count num" aria-live="polite">{{ spotIndex() + 1 }} / {{ spotlights().length }}</span>
+                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (click)="step(1)">
+                  <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                </button>
+              </div>
+            }
             <div heroStats><ng-container [ngTemplateOutlet]="kpiTiles" /></div>
           </app-equipment-hero>
-          }
           </div>
         } @else {
           <div class="hero-fallback"><ng-container [ngTemplateOutlet]="kpiTiles" /></div>
@@ -260,7 +259,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     :host > section { display: block; margin-bottom: var(--space-3); }
     .hero-fallback { display: block; margin-bottom: var(--space-3); }
     .hero-carousel { position: relative; display: block; overflow: hidden; border-radius: var(--radius-md); }
-    .carousel-controls { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; display: flex; align-items: center; gap: 6px; }
+    .carousel-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-left: var(--space-3); }
     .carousel-arrow { --mat-button-outlined-container-height: 30px; --mat-button-outlined-horizontal-padding: 4px; min-width: 30px; background: var(--color-surface); }
     .carousel-arrow .material-symbols-rounded { font-size: 18px; }
     .carousel-count { min-width: 36px; text-align: center; font-size: var(--text-caption); color: var(--color-text-muted); }
@@ -444,6 +443,8 @@ export class DashboardPage {
   protected readonly spotlight = computed(() => this.spotlights()[this.spotIndex()] ?? null);
   protected readonly paused = signal(false);
   protected readonly slideBack = signal(false);
+  /** Re-applied on every step so the slide-in animation restarts without re-creating the hero. */
+  protected readonly sliding = signal(false);
   protected readonly readyPercent = computed(() => {
     const total = this.fleet()?.total_equipment ?? 0;
     return total ? Math.round((this.statusCount('available') / total) * 100) : 0;
@@ -580,7 +581,9 @@ export class DashboardPage {
     const count = this.spotlights().length;
     if (count < 2) return;
     this.slideBack.set(direction < 0);
+    this.sliding.set(false);
     this.spotIndex.update((index) => (index + direction + count) % count);
+    requestAnimationFrame(() => this.sliding.set(true));
   }
 
   private startCarousel(): void {
