@@ -198,7 +198,7 @@
       <span class="topbar-divider" aria-hidden="true"></span>
     }
     <mat-menu #userMenu="matMenu" [yPosition]="wide() ? 'above' : 'below'">
-      <button mat-menu-item (click)="auth.logout()">Log out</button>
+      <button mat-menu-item (click)="auth.logout()"><span class="material-symbols-rounded" aria-hidden="true">logout</span>Log out</button>
     </mat-menu>
     <button
       mat-icon-button
