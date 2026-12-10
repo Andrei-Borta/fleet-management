@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment, EquipmentStatus
-from app.modules.logistics.models import Location, LocationKind
+from app.modules.logistics.models import Location, LocationKind, Transfer, TransferStatus
 from app.modules.maintenance.models import (
     InterventionPart,
     InterventionStatus,
@@ -29,6 +29,7 @@ EXPECTED = {
     "locations": 5,
     "equipment": 20,
     "reservations": 15,
+    "transfers": 3,
     "defects": 3,
     "interventions": 3,
     "parts": 4,
@@ -233,3 +234,37 @@ def test_seed_places_every_machine_where_it_works_today(db: Session) -> None:
         select(func.count()).select_from(Equipment).where(Equipment.location_id != depot.id)
     )
     assert at_sites == 5
+
+
+def test_seed_transfers_fit_where_machines_are(db: Session) -> None:
+    run_date = ANCHOR + timedelta(days=3)
+    seed(db, reset=True, today=run_date)
+
+    transfers = {t.status: t for t in db.scalars(select(Transfer)).all()}
+    assert set(transfers) == {
+        TransferStatus.COMPLETED,
+        TransferStatus.APPROVED,
+        TransferStatus.REQUESTED,
+    }
+
+    done = transfers[TransferStatus.COMPLETED]
+    assert done.completed_at is not None
+    assert done.transfer_date < run_date
+    # A completed transfer left the machine at its destination.
+    assert done.equipment.location_id == done.to_location_id
+
+    for status in (TransferStatus.APPROVED, TransferStatus.REQUESTED):
+        open_transfer = transfers[status]
+        assert open_transfer.transfer_date > run_date
+        assert open_transfer.completed_at is None
+        # Still where it starts from, and booked at the destination the next day.
+        assert open_transfer.equipment.location_id == open_transfer.from_location_id
+        booking = db.scalars(
+            select(Reservation).where(
+                Reservation.equipment_id == open_transfer.equipment_id,
+                Reservation.status == ReservationStatus.APPROVED,
+                Reservation.start_date == open_transfer.transfer_date + timedelta(days=1),
+            )
+        ).one()
+        assert booking.site_id == open_transfer.to_location.site_id
+        assert open_transfer.requested_by.email == "site@demo.ro"
