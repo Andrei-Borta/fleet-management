@@ -11,11 +11,14 @@ import { ServiceDueSoon } from './service-due-soon';
   imports: [MaintenanceBoard, MatButtonModule, PageHeader, RouterLink, ServiceDueSoon],
   template: `
     <app-page-header title="Maintenance" subtitle="Defects, interventions, parts and costs">
-      <a mat-flat-button routerLink="/maintenance/report"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">report</span>Report defect</a>
+      <a mat-flat-button routerLink="/maintenance/report"
+        ><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">report</span>Report
+        defect</a
+      >
     </app-page-header>
     <div class="maintenance-grid">
-      <app-service-due-soon #due />
-      <app-maintenance-board (statusChanged)="due.load()" />
+      <app-service-due-soon #due (revisionsPlanned)="board.load(true)" />
+      <app-maintenance-board #board (statusChanged)="due.load()" />
     </div>
   `,
   styles: `
@@ -25,9 +28,13 @@ import { ServiceDueSoon } from './service-due-soon';
       gap: var(--space-3);
       align-items: stretch;
     }
-    app-service-due-soon { grid-column: span 7; }
+    app-service-due-soon {
+      grid-column: span 7;
+    }
     @media (max-width: 1100px) {
-      app-service-due-soon { grid-column: 1 / -1; }
+      app-service-due-soon {
+        grid-column: 1 / -1;
+      }
     }
   `,
 })
