@@ -172,6 +172,7 @@
   `null` when that interval or its last-service reading is not set. Overdue rows come first. This only
   reports: it does not change the equipment status.
 - `POST /operations/checklists` records an operator daily safety checklist (`equipment_id`, `date`, `items: [{name, ok, critical}]`). If any critical item fails (`ok` is `false` and `critical` is `true`), an open critical defect is created and the equipment is auto-blocked to `defective` (unless retired or in service). `GET /operations/checklists?equipment_id=&date=` lists checklists with optional equipment and date filters.
+- `POST /operations/usage` records equipment usage as `{equipment_id, site_id, date, hours, fuel_liters}` and returns the saved log. Fleet managers and operators may submit logs; hours and fuel litres cannot be negative (`422`), and missing equipment or site returns `404`. Logging usage increments engine hours and triggers automatic revision planning. `GET /operations/usage?equipment_id=&site_id=` returns `{items, total_hours, total_fuel_liters}`; both filters are optional and totals cover the returned items.
 - `GET /notifications?unread=` lists the feed of the current role, newest first (at most 50);
   `unread=true` keeps only unread ones. Each item is `{id, role, title, body, link, created_at, read_at}`;
   `link` is an app route to open on click and `read_at` is `null` while unread. Notifications are created

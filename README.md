@@ -17,6 +17,17 @@ never get sent to a site.
 
 How to use the app as each role: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
+## Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Fleet manager | `fleet@demo.ro` | `DemoFleet123!` |
+| Site manager | `site@demo.ro` | `DemoFleet123!` |
+| Mechanic | `mechanic@demo.ro` | `DemoFleet123!` |
+| Operator | `operator@demo.ro` | `DemoFleet123!` |
+
+These accounts are for local demonstrations only. See [SETUP.md](SETUP.md#demo-sign-in) for setup.
+
 ## Quick start
 ```bash
 docker compose up -d db
@@ -36,6 +47,7 @@ See the docs below for the full setup.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Repository and module layout |
 | [docs/API_CONVENTIONS.md](docs/API_CONVENTIONS.md) | REST conventions shared by BE and FE |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | How to use the app, one section per role |
+| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Demo scenarios and acceptance checks |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Storyline for the 5-minute demo video |
 | [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md) | UI design system: colours, typography, layout, components |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding agents (also read by humans!) |
@@ -43,5 +55,5 @@ See the docs below for the full setup.
 Original brief (Romanian): [PROJECT_DETAILS.md](PROJECT_DETAILS.md)
 
 ## Task tracking
-[Sprint board](https://github.com/users/Andrei-Borta/projects/1) · user stories (`story`) with task sub-issues · GitHub Issues + the **"Demo – Nov 12"** milestone. Pick an unassigned issue in your lane
+[Sprint 2 board](https://github.com/users/Andrei-Borta/projects/2) · GitHub Issues + the **Demo 2 – Dec 13** milestone. Pick an unassigned issue in your lane
 (`backend` / `frontend` / `qa` / `docs`), **assign it to yourself**, and follow [CONTRIBUTING.md](CONTRIBUTING.md).

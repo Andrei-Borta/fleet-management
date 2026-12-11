@@ -42,10 +42,18 @@ docker compose up -d db      # Postgres 16 on localhost:5432, user/pass/db = fle
 
 ## Demo sign-in
 
-After running `alembic upgrade head` and `python seed.py` from `backend/`, sign in
-with `fleet@demo.ro`, `site@demo.ro`, `mechanic@demo.ro`, or `operator@demo.ro`.
-Each demo account uses the password `DemoFleet123!`. These credentials are for local
-demonstrations only. Existing accounts are not overwritten when the seed is rerun.
+After running `alembic upgrade head` and `python seed.py` from `backend/`, sign in with one of
+these local demo accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| Fleet manager | `fleet@demo.ro` | `DemoFleet123!` |
+| Site manager | `site@demo.ro` | `DemoFleet123!` |
+| Mechanic | `mechanic@demo.ro` | `DemoFleet123!` |
+| Operator | `operator@demo.ro` | `DemoFleet123!` |
+
+These credentials are for local demonstrations only. Existing accounts are not overwritten when
+the seed is rerun.
 
 Copy `backend/.env.example` to `backend/.env` if you have not already done so, and
 set `JWT_SECRET` to a strong, unique secret outside local development. The example
