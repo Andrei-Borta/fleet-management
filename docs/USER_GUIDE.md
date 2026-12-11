@@ -23,7 +23,7 @@ Statuses used everywhere:
 |---|---|
 | Available | Can be reserved |
 | Reserved | On an approved booking today |
-| In service | A repair or revision is in progress |
+| In workshop | A repair or revision is in progress |
 | Defective | Has an open critical defect; it cannot be reserved |
 | Retired | Out of the fleet |
 
@@ -48,6 +48,13 @@ or **Edit request** to change the dates.
 
 Your site page lists every booking for the site with its status.
 
+**Moving a machine.** To bring a machine to your site (or send it back to the depot), open it from
+**Equipment** and select **Request transfer**. Choose the destination and a date, today or later.
+The fleet manager approves it, and the machine's location changes only when it is marked arrived.
+See [Locations, transfers and the map](#locations-transfers-and-the-map).
+
+**Map** shows where every machine was last seen; filter it by location, type or status.
+
 ## Fleet manager
 
 You own the fleet, approve requests and watch costs.
@@ -71,13 +78,9 @@ You own the fleet, approve requests and watch costs.
 - **Dashboard → Site costs**: each site's budget and spending from logged operating hours, fuel and
   attributed maintenance. Equipment cost is logged hours × hourly cost plus logged fuel litres ×
   the configured fuel price. A booked day without a usage log costs nothing. The breakdown shows
-  hours, fuel and maintenance; sites over budget are marked in red.
+  hours, fuel and maintenance; sites over budget are marked in red. The **Operating costs** card on
+  the dashboard lists every site's spending against its budget; click a site to open its breakdown.
 - **Users**: create and update user accounts. Only the fleet manager can manage users.
-
-Site managers can request a transfer from an equipment details page. Choose a destination and a
-transfer date (today or later); the request must be approved by a fleet manager before the machine
-is moved. A transfer is completed when the fleet manager marks it as arrived. Equipment does not
-change location just because a transfer was requested or approved.
 
 ## Operator
 
@@ -124,11 +127,15 @@ locations follow the corresponding site's name and address. Site coordinates are
 site details.
 
 The **Map** page shows machines with recorded positions. Filter by location, equipment type or
-status. Select a machine marker to open its equipment details. Positions refresh every 30 seconds.
+status. Select a marker to see the machine and its status, then **View details** to open it.
+Positions refresh every 30 seconds.
 The map uses the latest recorded machine position; a machine without a recorded position has no
 marker.
 
 To request a transfer, open the equipment details, select **Request transfer**, choose a
 destination and date, and submit. The fleet manager reviews requests in the **Transfers** tab on
 the Reservations page. A machine moves to the destination only after an approved transfer is
-marked **Arrived**.
+marked **Arrived**; requesting or approving it does not move the machine.
+
+A transfer is *Requested* until the fleet manager decides, then *Approved* or *Rejected*. It is
+*Completed* once the machine has arrived, or *Cancelled* if it is called off.

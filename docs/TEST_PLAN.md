@@ -1,7 +1,7 @@
 # Demo test plan
 
 This document defines what "works" means for each demo scene and is the
-acceptance checklist for a daily manual run.
+acceptance checklist for the daily manual run on `main`.
 
 ## Test setup
 
@@ -46,8 +46,8 @@ scenario changes data, reset and reseed before rerunning it.
 
 Run this sequence in order for the Demo 2 manual flow:
 
-- [ ] Fleet manager sees the dashboard and equipment list.
 - [ ] Fleet manager signs in; the site manager signs in and can request but not decide transfers.
+- [ ] Fleet manager sees the dashboard and equipment list.
 - [ ] Fleet manager adds an excavator.
 - [ ] Fleet manager adds or checks a depot and opens the fleet map; the map shows available position markers.
 - [ ] A site manager requests a transfer; the fleet manager approves and marks it arrived.
@@ -64,7 +64,7 @@ Run this sequence in order for the Demo 2 manual flow:
 
 ## Daily run record
 
-Run the full flow on the demo branch/build every day. Add a row to the team's QA tracking:
+Run the full flow on `main` every day. Add a row to the team's QA tracking:
 
 | Date | Commit | Scenarios | Result | Bug issue |
 |---|---|---|---|---|

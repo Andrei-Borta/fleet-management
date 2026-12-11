@@ -19,14 +19,9 @@ How to use the app as each role: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ## Demo accounts
 
-| Role | Email | Password |
-|---|---|---|
-| Fleet manager | `fleet@demo.ro` | `DemoFleet123!` |
-| Site manager | `site@demo.ro` | `DemoFleet123!` |
-| Mechanic | `mechanic@demo.ro` | `DemoFleet123!` |
-| Operator | `operator@demo.ro` | `DemoFleet123!` |
-
-These accounts are for local demonstrations only. See [SETUP.md](SETUP.md#demo-sign-in) for setup.
+The seed creates one local demo account per role; their emails and password are in
+[SETUP.md](SETUP.md#demo-sign-in). In a development build (`npm start`), the sign-in page also has
+**Demo accounts** buttons that sign in as each role with one click.
 
 ## Quick start
 ```bash
