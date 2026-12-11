@@ -3,6 +3,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,6 +15,8 @@ import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Intervention } from '../maintenance/maintenance.models';
 import { Reservation } from '../reservations/reservations.models';
+import { TransferRequestDialog } from '../transfers/transfer-request-dialog';
+import { Transfer } from '../transfers/transfers.models';
 import { Equipment } from './equipment.models';
 import { EquipmentService } from './equipment.service';
 import { serviceDueInDays } from './service-due-days';
@@ -82,6 +85,7 @@ import { serviceDueInDays } from './service-due-days';
 })
 export class EquipmentDetailPage {
   private readonly service = inject(EquipmentService);
+  private readonly dialog = inject(MatDialog);
   protected readonly roles = inject(RoleService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
@@ -98,6 +102,9 @@ export class EquipmentDetailPage {
   protected readonly interventions = signal<Intervention[] | null>(null);
   protected readonly loadingInterventions = signal(false);
   protected readonly interventionsError = signal('');
+  protected readonly transfers = signal<Transfer[] | null>(null);
+  protected readonly loadingTransfers = signal(false);
+  protected readonly transfersFailed = signal(false);
 
   constructor() {
     this.load();
@@ -116,7 +123,9 @@ export class EquipmentDetailPage {
   }
 
   protected hoursSinceService(item: Equipment): number | null {
-    return item.last_service_hours === null ? null : Math.max(0, item.engine_hours - item.last_service_hours);
+    return item.last_service_hours === null
+      ? null
+      : Math.max(0, item.engine_hours - item.last_service_hours);
   }
 
   protected load(): void {
@@ -141,6 +150,39 @@ export class EquipmentDetailPage {
     if (index === 2 && this.interventions() === null && !this.loadingInterventions()) {
       this.loadInterventions();
     }
+    if (index === 3 && this.transfers() === null && !this.loadingTransfers()) {
+      this.loadTransfers();
+    }
+  }
+
+  protected requestTransfer(): void {
+    const equipment = this.equipment();
+    if (!equipment) return;
+    this.dialog
+      .open(TransferRequestDialog, {
+        data: { equipment },
+        width: '560px',
+        maxWidth: 'calc(100vw - 32px)',
+      })
+      .afterClosed()
+      .subscribe((transfer) => {
+        if (transfer) this.loadTransfers();
+      });
+  }
+
+  protected loadTransfers(): void {
+    this.loadingTransfers.set(true);
+    this.transfersFailed.set(false);
+    this.service
+      .transfers(this.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingTransfers.set(false)),
+      )
+      .subscribe({
+        next: (transfers) => this.transfers.set(transfers),
+        error: () => this.transfersFailed.set(true),
+      });
   }
 
   protected loadReservations(): void {
