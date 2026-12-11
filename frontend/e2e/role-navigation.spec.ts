@@ -24,6 +24,7 @@ test('fleet manager lands on the dashboard and sees every section', async ({ pag
     'Equipment',
     'Sites',
     'Locations',
+    'Map',
     'Reservations',
     'Calendar',
     'Maintenance',
@@ -60,7 +61,7 @@ test('site manager stays on the dashboard and only sees request actions', async 
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('link', { name: 'New reservation' })).toBeVisible();
-  await expectNav(page, ['Dashboard', 'Equipment', 'Sites', 'Reservations', 'Calendar']);
+  await expectNav(page, ['Dashboard', 'Equipment', 'Sites', 'Map', 'Reservations', 'Calendar']);
 
   await navLinks(page).filter({ hasText: 'Reservations' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Reservations' })).toBeVisible();
@@ -158,6 +159,7 @@ for (const profile of [
       'Equipment',
       'Sites',
       'Locations',
+      'Map',
       'Reservations',
       'Calendar',
       'Maintenance',
@@ -171,7 +173,7 @@ for (const profile of [
     home: '/dashboard',
     manage: false,
     request: true,
-    nav: ['Dashboard', 'Equipment', 'Sites', 'Reservations', 'Calendar'],
+    nav: ['Dashboard', 'Equipment', 'Sites', 'Map', 'Reservations', 'Calendar'],
   },
   {
     role: 'mechanic',
