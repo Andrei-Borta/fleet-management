@@ -1,20 +1,21 @@
 # User guide
 
-Fleet Management keeps construction equipment, site bookings, repairs and costs in one place.
-There is no login in the MVP: pick your role from the **Role** menu in the top bar. The browser
-remembers the role after a reload.
+Fleet Management keeps construction equipment, site bookings, transfers, maintenance and costs
+in one place. Sign in with a demo account to use the application; the signed-in role controls
+which pages and actions are available. The API also enforces permissions, so changing a role in
+the browser or sending an `X-Role` header does not grant access.
 
-Each role sees only its own pages in the side menu and starts on its own page:
+See [SETUP.md](../SETUP.md#demo-sign-in) for the demo accounts and passwords.
 
-| Role | Starts on | Side menu |
+| Role | Starts on | Main pages |
 |---|---|---|
-| Fleet manager | Dashboard | Everything |
-| Site manager | Dashboard | Dashboard, Equipment, Sites, Reservations, Calendar |
+| Fleet manager | Dashboard | Dashboard, Equipment, Sites, Locations, Map, Reservations, Calendar, Maintenance, Operations, Users |
+| Site manager | Dashboard | Dashboard, Equipment, Sites, Map, Reservations, Calendar |
 | Operator | Operations | Equipment, Reservations, Calendar, Maintenance (read-only), Operations |
 | Mechanic | Maintenance | Equipment, Calendar, Maintenance |
 
-Opening a page your role can't use (for example a bookmarked *Add site* link) takes you to your
-start page. Roles only shape the screens in the MVP; there is no permission check on the server.
+Opening a page your role cannot use redirects you to your role's start page. Some actions, such
+as editing equipment or approving transfers, are restricted even when the page itself is visible.
 
 Statuses used everywhere:
 
@@ -22,7 +23,7 @@ Statuses used everywhere:
 |---|---|
 | Available | Can be reserved |
 | Reserved | On an approved booking today |
-| In service | A repair or revision is in progress |
+| In workshop | A repair or revision is in progress |
 | Defective | Has an open critical defect; it cannot be reserved |
 | Retired | Out of the fleet |
 
@@ -47,6 +48,13 @@ or **Edit request** to change the dates.
 
 Your site page lists every booking for the site with its status.
 
+**Moving a machine.** To bring a machine to your site (or send it back to the depot), open it from
+**Equipment** and select **Request transfer**. Choose the destination and a date, today or later.
+The fleet manager approves it, and the machine's location changes only when it is marked arrived.
+See [Locations, transfers and the map](#locations-transfers-and-the-map).
+
+**Map** shows where every machine was last seen; filter it by location, type or status.
+
 ## Fleet manager
 
 You own the fleet, approve requests and watch costs.
@@ -57,16 +65,22 @@ You own the fleet, approve requests and watch costs.
   **Add equipment** or **Edit equipment** (name, type, serial number, engine hours,
   hourly cost, service interval).
 - **Sites**: add or edit sites with their address, budget and dates.
+- **Locations**: add, edit or delete depots. Site locations are managed through **Sites**.
+- **Map**: view the latest recorded position of each machine and filter by location, equipment
+  type or status.
 - **Reservations**: the *Pending* tab is your inbox. Use the approve or reject buttons on each row.
   Approval is checked again, so a request that now overlaps a booking or a blocked machine is
   refused with the reason.
+- **Reservations → Transfers**: review transfer requests, approve or reject them, and mark an
+  approved transfer as arrived when the machine reaches its destination.
 - **Calendar**: a week or month timeline per machine with bookings and maintenance. Filter by site
   or equipment type and click an entry for its details.
-- **Dashboard → Site costs**: each site's budget, what has been spent (hours and fuel logged at the
-  site plus attributed repairs), remaining budget and percentage used. Booked days without logged
-  usage cost nothing. Sites over budget are marked in red. The breakdown splits the total into hours
-  worked, fuel and maintenance. The **Operating costs** card on the dashboard lists every site's
-  spending against its budget; click a site to open its breakdown.
+- **Dashboard → Site costs**: each site's budget and spending from logged operating hours, fuel and
+  attributed maintenance. Equipment cost is logged hours × hourly cost plus logged fuel litres ×
+  the configured fuel price. A booked day without a usage log costs nothing. The breakdown shows
+  hours, fuel and maintenance; sites over budget are marked in red. The **Operating costs** card on
+  the dashboard lists every site's spending against its budget; click a site to open its breakdown.
+- **Users**: create and update user accounts. Only the fleet manager can manage users.
 
 ## Operator
 
@@ -80,7 +94,9 @@ A **critical** defect blocks the machine straight away: it becomes *Defective* a
 reserved until the repair is closed.
 
 You can follow repairs on **Maintenance**, but only a mechanic or the fleet manager can change them.
-The daily safety checklist and the hours and fuel log are coming in **Operations**.
+In **Operations**, submit the daily safety checklist and log the machine's working hours and fuel.
+A failed critical checklist item creates a defect and blocks the machine. Usage logs update engine
+hours and can trigger automatic revision planning.
 
 ## Mechanic
 
@@ -98,3 +114,28 @@ with the columns *Planned*, *In progress* and *Done*.
 
 The repair cost is charged to the site that had the machine booked on the repair date.
 The fleet manager can use the board too.
+
+When a machine is due for service within 7 days or 50 engine hours, the system automatically plans
+a revision. Planning is checked at application startup, when due equipment is requested, and when
+usage is logged. Only one planned or in-progress revision is created for a service cycle; its date
+is moved past conflicting approved reservations where needed.
+
+## Locations, transfers and the map
+
+The **Locations** page lists depots and site locations. Fleet managers manage depots there; site
+locations follow the corresponding site's name and address. Site coordinates are edited with the
+site details.
+
+The **Map** page shows machines with recorded positions. Filter by location, equipment type or
+status. Select a marker to see the machine and its status, then **View details** to open it.
+Positions refresh every 30 seconds.
+The map uses the latest recorded machine position; a machine without a recorded position has no
+marker.
+
+To request a transfer, open the equipment details, select **Request transfer**, choose a
+destination and date, and submit. The fleet manager reviews requests in the **Transfers** tab on
+the Reservations page. A machine moves to the destination only after an approved transfer is
+marked **Arrived**; requesting or approving it does not move the machine.
+
+A transfer is *Requested* until the fleet manager decides, then *Approved* or *Rejected*. It is
+*Completed* once the machine has arrived, or *Cancelled* if it is called off.
