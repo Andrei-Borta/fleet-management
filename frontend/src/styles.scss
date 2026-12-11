@@ -564,19 +564,19 @@ app-equipment-hero .stats > * {
 
 // Tabs at the top of a card: quiet labels, amber underline, small counts.
 .card-tabs {
-  --mat-tab-header-active-label-text-color: var(--color-text);
-  --mat-tab-header-active-focus-label-text-color: var(--color-text);
-  --mat-tab-header-active-hover-label-text-color: var(--color-text);
-  --mat-tab-header-inactive-label-text-color: var(--color-text-muted);
-  --mat-tab-header-active-ripple-color: transparent;
-  --mat-tab-header-inactive-ripple-color: transparent;
-  --mat-tab-header-active-indicator-color: var(--color-primary);
-  --mat-tab-header-active-focus-indicator-color: var(--color-primary);
-  --mat-tab-header-active-hover-indicator-color: var(--color-primary);
-  --mat-tab-header-label-text-weight: 500;
-  --mat-tab-header-label-text-tracking: 0;
-  --mat-tab-header-divider-color: var(--color-border);
-  --mat-tab-header-divider-height: 1px;
+  --mat-tab-active-label-text-color: var(--color-text);
+  --mat-tab-active-focus-label-text-color: var(--color-text);
+  --mat-tab-active-hover-label-text-color: var(--color-text);
+  --mat-tab-inactive-label-text-color: var(--color-text-muted);
+  --mat-tab-active-ripple-color: transparent;
+  --mat-tab-inactive-ripple-color: transparent;
+  --mat-tab-active-indicator-color: var(--color-primary);
+  --mat-tab-active-focus-indicator-color: var(--color-primary);
+  --mat-tab-active-hover-indicator-color: var(--color-primary);
+  --mat-tab-label-text-weight: 500;
+  --mat-tab-label-text-tracking: 0;
+  --mat-tab-divider-color: var(--color-border);
+  --mat-tab-divider-height: 1px;
   --mat-tab-container-height: 44px;
 
   // Inset only the tab strip; the tab content runs to the card edges.
@@ -586,6 +586,20 @@ app-equipment-hero .stats > * {
 
   .count-tag {
     margin-left: 6px;
+  }
+}
+
+// Second tab level under card tabs (Reservations > Pending): shorter, on the muted surface, with a
+// neutral underline, so amber marks only the top level.
+.card-tabs.sub-tabs {
+  --mat-tab-active-indicator-color: var(--color-text-2);
+  --mat-tab-active-focus-indicator-color: var(--color-text-2);
+  --mat-tab-active-hover-indicator-color: var(--color-text-2);
+  --mat-tab-container-height: 38px;
+  --mat-tab-label-text-size: var(--text-caption);
+
+  .mat-mdc-tab-header {
+    background: var(--color-surface-alt);
   }
 }
 

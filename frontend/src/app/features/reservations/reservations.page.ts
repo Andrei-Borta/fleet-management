@@ -20,6 +20,7 @@ import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
+import { TransfersInbox } from '../transfers/transfers-inbox';
 import { Reservation } from './reservations.models';
 import { ReservationsService } from './reservations.service';
 
@@ -39,6 +40,7 @@ import { ReservationsService } from './reservations.service';
     RouterLink,
     PageHeader,
     StatusBadge,
+    TransfersInbox,
   ],
   templateUrl: './reservations.page.html',
   styleUrl: './reservations.page.scss',
@@ -48,6 +50,7 @@ export class ReservationsPage {
   private readonly feedback = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
   protected readonly roles = inject(RoleService);
+  protected readonly outerTab = signal(0);
   protected readonly items = signal<Reservation[]>([]);
   protected readonly sites = signal<Site[]>([]);
   protected readonly equipment = signal<Equipment[]>([]);
@@ -94,7 +97,8 @@ export class ReservationsPage {
   /** Tab counts follow the site filter. */
   protected countOf(status: Reservation['status']): number {
     const site = this.site();
-    return this.items().filter((r) => r.status === status && (site === null || r.site_id === site)).length;
+    return this.items().filter((r) => r.status === status && (site === null || r.site_id === site))
+      .length;
   }
   protected readonly dateRange = formatDateRange;
   protected equipmentOf(id: number): Equipment | undefined {

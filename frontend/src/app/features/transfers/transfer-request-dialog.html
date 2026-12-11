@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>Request transfer</h2>
+<form [formGroup]="form" (ngSubmit)="save()" data-testid="transfer-request-form">
+  <mat-dialog-content>
+    @if (loading() || saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading transfer form" />
+    }
+    @if (failed()) {
+      <div class="empty-state">
+        <p>Destinations could not be loaded.</p>
+        <button mat-stroked-button type="button" (click)="load()">Retry</button>
+      </div>
+    } @else if (!loading()) {
+      <p>
+        {{ data.equipment.name }}, currently at
+        {{ data.equipment.location?.name ?? 'an unknown location' }}.
+      </p>
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Destination</mat-label>
+          <mat-select formControlName="to_location_id" required>
+            @for (location of destinations(); track location.id) {
+              <mat-option [value]="location.id">{{ location.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Choose a destination.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Transfer date</mat-label>
+          <input matInput type="date" formControlName="transfer_date" [min]="todayIso" required />
+          <mat-error>Choose a date, today or later.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="note-field">
+          <mat-label>Note (optional)</mat-label>
+          <textarea matInput formControlName="note" maxlength="1000" rows="2"></textarea>
+        </mat-form-field>
+      </div>
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [disabled]="saving()" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="loading() || failed() || saving()">
+      Request transfer
+    </button>
+  </mat-dialog-actions>
+</form>
