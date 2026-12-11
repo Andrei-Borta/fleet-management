@@ -5,6 +5,7 @@ import { API_URL } from '../../core/api';
 import { SKIP_ERROR_NOTIFICATION } from '../../core/error.interceptor';
 import { Intervention } from '../maintenance/maintenance.models';
 import { Reservation } from '../reservations/reservations.models';
+import { Transfer } from '../transfers/transfers.models';
 import { Equipment, EquipmentCreate, EquipmentUpdate } from './equipment.models';
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +31,12 @@ export class EquipmentService {
 
   reservations(id: string) {
     return this.http.get<Reservation[]>(API_URL + '/reservations', {
+      params: { equipment_id: id },
+    });
+  }
+
+  transfers(id: string) {
+    return this.http.get<Transfer[]>(API_URL + '/transfers', {
       params: { equipment_id: id },
     });
   }

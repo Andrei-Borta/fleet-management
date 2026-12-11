@@ -20,6 +20,8 @@ export type Permission =
   | 'locations.manage'
   | 'reservations.request'
   | 'reservations.decide'
+  | 'transfers.request'
+  | 'transfers.decide'
   | 'maintenance.manage';
 
 export interface NavItem {
@@ -61,13 +63,15 @@ const PROFILES: Record<Role, RoleProfile> = {
       'locations.manage',
       'reservations.request',
       'reservations.decide',
+      'transfers.request',
+      'transfers.decide',
       'maintenance.manage',
     ],
   },
   site_manager: {
     home: '/dashboard',
     nav: ['/dashboard', '/equipment', '/sites', '/map', '/reservations', '/calendar'],
-    permissions: ['reservations.request'],
+    permissions: ['reservations.request', 'transfers.request'],
   },
   mechanic: {
     home: '/maintenance',
