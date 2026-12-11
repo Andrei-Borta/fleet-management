@@ -16,7 +16,8 @@ export type Status =
   | 'active'
   | 'inactive'
   | 'requested'
-  | 'completed';
+  | 'completed'
+  | 'archived';
 
 const TONE: Record<Status, string> = {
   planned: 'pending',
@@ -35,6 +36,7 @@ const TONE: Record<Status, string> = {
   inactive: 'retired',
   requested: 'pending',
   completed: 'available',
+  archived: 'retired',
 };
 
 /** The tone (`--status-<tone>-dot` etc.) behind a status, for places that cannot use `<app-status-badge>` directly. */

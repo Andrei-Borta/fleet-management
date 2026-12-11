@@ -34,7 +34,7 @@ test('operator logs equipment hours and fuel and sees per-site totals in history
   }[] = [];
 
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [equipment] }));
-  await page.route('**/api/v1/sites', (route) => route.fulfill({ json: [site] }));
+  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) => route.fulfill({ json: [site] }));
   await page.route('**/api/v1/operations/usage', async (route) => {
     if (route.request().method() === 'POST') {
       const payload = route.request().postDataJSON() as Omit<(typeof usage)[number], 'id'>;
@@ -101,7 +101,7 @@ test('rejects more than 24 hours a day and keeps the values after a failed save'
   const site = { id: 3, name: 'North', address: 'Main', budget: 1, start_date: '2099-01-01', end_date: '2099-12-31' };
   let posts = 0;
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [equipment] }));
-  await page.route('**/api/v1/sites', (route) => route.fulfill({ json: [site] }));
+  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) => route.fulfill({ json: [site] }));
   await page.route('**/api/v1/operations/usage', (route) => {
     if (route.request().method() === 'POST') {
       posts += 1;

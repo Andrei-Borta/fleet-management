@@ -82,15 +82,26 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
                   >
                 </span>
                 @if (canManage()) {
-                  <button
-                    mat-stroked-button
-                    class="row-action compact"
-                    [disabled]="busy()"
-                    (click)="planRepair(defect)"
-                    [attr.aria-label]="'Plan repair for defect ' + defect.id"
-                  >
-                    Plan repair
-                  </button>
+                  <span class="row-actions">
+                    <button
+                      mat-button
+                      class="row-action compact"
+                      [disabled]="busy()"
+                      (click)="resolveDefect(defect)"
+                      [attr.aria-label]="'Resolve defect ' + defect.id + ' as a false alarm'"
+                    >
+                      Resolve
+                    </button>
+                    <button
+                      mat-stroked-button
+                      class="row-action compact"
+                      [disabled]="busy()"
+                      (click)="planRepair(defect)"
+                      [attr.aria-label]="'Plan repair for defect ' + defect.id"
+                    >
+                      Plan repair
+                    </button>
+                  </span>
                 }
               </li>
             }
@@ -220,7 +231,16 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
     .compact {
       --mat-button-outlined-container-height: 30px;
       --mat-button-outlined-horizontal-padding: 10px;
+      --mat-button-text-container-height: 30px;
+      --mat-button-text-horizontal-padding: 10px;
       font-size: 12.5px;
+    }
+    .row-actions {
+      display: flex;
+      flex: none;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--space-1);
     }
     .severity::before {
       content: '';
@@ -447,6 +467,39 @@ export class MaintenanceBoard {
           this.notifications.success('Repair planned');
         },
         error: (error: unknown) => this.showConflict(error),
+      });
+  }
+
+  /** A false alarm: close the defect without a repair. */
+  protected resolveDefect(defect: Defect): void {
+    // Busy while the confirm is open, so a double click can't open a second one.
+    this.busy.set(true);
+    this.confirm
+      .confirm({
+        title: 'Resolve defect?',
+        message: `Mark "${defect.description}" on ${this.equipmentName(defect.equipment_id)} as a false alarm. No repair is planned.`,
+        confirmLabel: 'Resolve',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          this.busy.set(false);
+          return;
+        }
+        this.api
+          .resolveDefect(defect.id)
+          .pipe(
+            takeUntilDestroyed(this.destroyRef),
+            finalize(() => this.busy.set(false)),
+          )
+          .subscribe({
+            next: () => {
+              this.defects.update((items) => items.filter((item) => item.id !== defect.id));
+              this.notifications.success('Defect resolved');
+              this.statusChanged.emit();
+            },
+            error: (error: unknown) => this.showConflict(error),
+          });
       });
   }
 

@@ -30,6 +30,7 @@ import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
 import { ServiceDueWidget } from './service-due.widget';
+import { ServiceForecastWidget } from './service-forecast.widget';
 import { OperatingCostsWidget } from './operating-costs.widget';
 import { pickSpotlights, Spotlight } from './spotlight';
 
@@ -59,7 +60,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
   selector: 'app-dashboard-page',
   imports: [
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
-    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget, OperatingCostsWidget,
+    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
   providers: [provideCharts({
@@ -254,6 +255,9 @@ const CAROUSEL_INTERVAL_MS = 7000;
           </section>
       }
       <app-pending-requests-widget class="span-5" />
+      @if (roles.can('maintenance.manage')) {
+        <app-service-forecast-widget class="span-12" />
+      }
     </div>
     <app-operating-costs-widget class="costs-summary" />
   `,
@@ -279,6 +283,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); }
     .span-7 { grid-column: span 7; }
     .span-5 { grid-column: span 5; }
+    .span-12 { grid-column: 1 / -1; }
     .dash-grid > .card + .card { margin-top: 0; }
         .ready { display: flex; align-items: flex-end; gap: var(--space-3); }
     .ready-figure { font-family: var(--font-heading); font-size: 44px; font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }

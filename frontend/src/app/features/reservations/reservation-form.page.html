@@ -44,17 +44,40 @@
       @if (issue.alternatives.length) {
         <h3 class="alternatives-heading">Choose another available machine from below.</h3>
         <ul class="alternatives" aria-label="Alternative equipment">
-          @for (alternative of issue.alternatives; track alternative.id) {
-            <li class="alternative">
-              <span>{{ alternative.name }}</span>
-              <button
-                mat-stroked-button
-                type="button"
-                (click)="chooseAlternative(alternative)"
-                [attr.aria-label]="'Request ' + alternative.name"
-              >
-                Request this
-              </button>
+          @for (alternative of issue.alternatives; track alternative.id; let best = $first) {
+            <li class="alternative" [class.recommended]="best" [attr.data-testid]="best ? 'recommended-alternative' : null">
+              <span class="alternative-text">
+                <span class="alternative-name">
+                  {{ alternative.name }}
+                  @if (best) {
+                    <span class="recommended-tag">
+                      <span class="material-symbols-rounded" aria-hidden="true">star</span>Recommended
+                    </span>
+                  }
+                </span>
+                @if (best && alternative.reason) {
+                  <span class="alternative-reason text-caption" data-testid="recommendation-reason">{{ alternative.reason }}</span>
+                }
+              </span>
+              @if (best) {
+                <button
+                  mat-flat-button
+                  type="button"
+                  (click)="chooseAlternative(alternative)"
+                  [attr.aria-label]="'Request ' + alternative.name"
+                >
+                  Request this
+                </button>
+              } @else {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="chooseAlternative(alternative)"
+                  [attr.aria-label]="'Request ' + alternative.name"
+                >
+                  Request this
+                </button>
+              }
             </li>
           }
         </ul>

@@ -15,8 +15,11 @@ export class ReservationsService {
   create(data: ReservationCreate) {
     return this.http.post<Reservation>(`${API_URL}/reservations`, data);
   }
-  sites() {
-    return this.http.get<Site[]>(`${API_URL}/sites`);
+  /** Active sites; `includeArchived` adds finished ones, so past bookings keep their site name. */
+  sites(includeArchived = false) {
+    return this.http.get<Site[]>(`${API_URL}/sites`, {
+      params: includeArchived ? { include_archived: true } : {},
+    });
   }
   equipment() {
     return this.http.get<Equipment[]>(`${API_URL}/equipment`);

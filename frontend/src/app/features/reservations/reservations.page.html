@@ -64,7 +64,18 @@
           </button>
         </div>
         @if (message()) {
-          <p role="alert">{{ message() }}</p>
+          @if (conflicts().length) {
+            <div class="approval-conflict" role="alert" data-testid="approval-conflict">
+              <p>{{ message() }}</p>
+              <ul aria-label="Conflicting bookings">
+                @for (item of conflicts(); track item.kind + '-' + item.id) {
+                  <li>{{ conflictText(item) }}</li>
+                }
+              </ul>
+            </div>
+          } @else {
+            <p role="alert">{{ message() }}</p>
+          }
         }
         @if (failed()) {
           <div class="empty-state">

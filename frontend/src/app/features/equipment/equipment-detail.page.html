@@ -91,18 +91,21 @@
         >
       </div>
       <div class="stat-tile">
-        @let due = serviceDueInDays(item);
+        @let due = nextServiceInDays(item);
+        @let late = due !== null && due <= 0;
         <span class="stat-label"
           ><span
             class="icon-chip material-symbols-rounded"
-            [class]="due !== null && due < 0 ? 'tone-defective' : 'tone-available'"
+            [class]="late ? 'tone-defective' : 'tone-available'"
             aria-hidden="true"
-            >{{ due !== null && due < 0 ? 'warning' : 'event_upcoming' }}</span
-          >{{ due !== null && due < 0 ? 'Service overdue' : 'Next service' }}</span
+            >{{ late ? 'warning' : 'event_upcoming' }}</span
+          >{{ due !== null && due < 0 ? 'Service overdue' : due === 0 ? 'Service due' : 'Next service' }}</span
         >
-        <span class="stat-value">
+        <span class="stat-value" data-testid="next-service">
           @if (due === null) {
             <span class="text-display">—</span>
+          } @else if (due === 0) {
+            <span class="text-display">Today</span>
           } @else {
             <span class="text-display">{{ due < 0 ? -due : due }}</span
             ><span class="stat-unit">{{ due < 0 ? 'days late' : 'days left' }}</span>
@@ -182,6 +185,18 @@
           <div>
             <dt>Engine hours at last service</dt>
             <dd>{{ (item.last_service_hours | number) ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Predicted next service</dt>
+            <dd data-testid="predicted-service">
+              @let prediction = forecast();
+              @if (prediction?.predicted_service_date && prediction) {
+                {{ prediction.predicted_service_date | date: 'dd MMM yyyy' }}
+                <div class="text-muted text-caption">{{ forecastBasis(prediction) }}</div>
+              } @else {
+                —
+              }
+            </dd>
           </div>
         </dl>
       </mat-tab>

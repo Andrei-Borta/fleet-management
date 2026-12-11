@@ -1,3 +1,8 @@
+// Same segmented toggle as the dashboard's period picker.
+.archived-toggle {
+  --mat-button-toggle-height: 30px;
+}
+
 .table-scroll {
   overflow-x: auto;
 }
@@ -45,6 +50,13 @@ tr.mat-mdc-row {
       text-decoration: underline;
     }
   }
+}
+
+.site-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .muted-cell {

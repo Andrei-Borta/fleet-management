@@ -193,6 +193,54 @@ test('plans a repair from an open defect and moves it through the board', async 
   await expect(page.getByTestId('open-defect')).toHaveCount(0);
 });
 
+test('resolves a false-alarm defect without planning a repair', async ({ page }) => {
+  const state = await mockApi(page);
+  const resolved: number[] = [];
+  await page.route('**/api/v1/maintenance/defects/*/resolve', (route) => {
+    const id = Number(route.request().url().split('/').at(-2));
+    resolved.push(id);
+    const defect = state.defects.find((d) => d.id === id)!;
+    defect.status = 'resolved';
+    return route.fulfill({ json: { ...defect, resolved_at: '2026-11-11T09:00:00Z' } });
+  });
+  await page.goto('/maintenance');
+
+  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Resolve defect?');
+  await expect(dialog).toContainText('Hydraulic leak on boom');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(resolved).toEqual([]);
+  await expect(page.getByTestId('open-defect')).toHaveCount(1);
+
+  const reload = page.waitForRequest('**/api/v1/maintenance/due*', { timeout: 3000 });
+  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
+  await dialog.getByRole('button', { name: 'Resolve', exact: true }).click();
+  await expect(page.getByText('Defect resolved', { exact: true })).toBeVisible();
+  await reload;
+  expect(resolved).toEqual([7]);
+  await expect(page.getByTestId('open-defect')).toHaveCount(0);
+  await expect(page.getByText('No open defects need a repair.')).toBeVisible();
+  // No repair was planned.
+  await expect(column(page, 'planned').getByTestId('intervention-card')).toHaveCount(1);
+});
+
+test('keeps the defect listed and the board usable when resolving fails', async ({ page }) => {
+  await mockApi(page);
+  // The only failures the backend sends here: the defect is gone (404) or the role may not resolve (403).
+  await page.route('**/api/v1/maintenance/defects/*/resolve', (route) =>
+    route.fulfill({ status: 404, json: { detail: 'Defect not found' } }),
+  );
+  await page.goto('/maintenance');
+
+  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Resolve', exact: true }).click();
+  await expect(page.getByText('Defect not found')).toBeVisible();
+  await expect(page.getByText('Defect resolved', { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('open-defect')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toBeEnabled();
+});
+
 test('adds parts and labour and shows the total cost', async ({ page }) => {
   await mockApi(page);
   await page.goto('/maintenance');
@@ -265,6 +313,7 @@ test('operator sees the board read-only', async ({ page }) => {
   await expect(page.getByTestId('open-defect')).toContainText('Hydraulic leak on boom');
   await expect(page.getByRole('link', { name: 'Report defect' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Plan repair for defect 7' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start intervention 10' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();

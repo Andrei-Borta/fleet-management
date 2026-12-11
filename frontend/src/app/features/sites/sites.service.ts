@@ -11,8 +11,11 @@ export class SitesService {
   private readonly http = inject(HttpClient);
   private readonly url = API_URL + '/sites';
 
-  list() {
-    return this.http.get<Site[]>(this.url);
+  /** Archived sites are left out unless `includeArchived` is set. */
+  list(includeArchived = false) {
+    return this.http.get<Site[]>(this.url, {
+      params: includeArchived ? { include_archived: true } : {},
+    });
   }
 
   get(id: string) {
@@ -25,6 +28,11 @@ export class SitesService {
 
   update(id: string, data: SiteUpdate) {
     return this.http.patch<Site>(`${this.url}/${id}`, data);
+  }
+
+  /** 409 while machines, open bookings or transfers are still at the site. */
+  archive(id: string) {
+    return this.update(id, { archived: true });
   }
 
   reservations(id: string) {
