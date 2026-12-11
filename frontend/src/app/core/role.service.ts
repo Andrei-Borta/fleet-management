@@ -35,6 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/equipment', label: 'Equipment', icon: 'construction', group: 'Fleet' },
   { path: '/sites', label: 'Sites', icon: 'location_city', group: 'Fleet' },
   { path: '/locations', label: 'Locations', icon: 'location_on', group: 'Fleet' },
+  { path: '/map', label: 'Map', icon: 'map', group: 'Fleet' },
   { path: '/reservations', label: 'Reservations', icon: 'event_available', group: 'Operations' },
   { path: '/calendar', label: 'Calendar', icon: 'calendar_month', group: 'Operations' },
   { path: '/maintenance', label: 'Maintenance', icon: 'build', group: 'Operations' },
@@ -65,7 +66,7 @@ const PROFILES: Record<Role, RoleProfile> = {
   },
   site_manager: {
     home: '/dashboard',
-    nav: ['/dashboard', '/equipment', '/sites', '/reservations', '/calendar'],
+    nav: ['/dashboard', '/equipment', '/sites', '/map', '/reservations', '/calendar'],
     permissions: ['reservations.request'],
   },
   mechanic: {

@@ -1,0 +1,13 @@
+.map-card {
+  padding: 0;
+  overflow: hidden;
+  height: 480px;
+  // Leaflet's own panes and controls use high z-indexes; isolate them so they can never
+  // stack above the nav drawer or other shell chrome.
+  isolation: isolate;
+}
+
+app-fleet-map {
+  display: block;
+  height: 100%;
+}

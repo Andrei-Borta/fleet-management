@@ -28,6 +28,11 @@ const featureRoutes: Routes = [
     loadComponent: () => import('./features/locations/locations.page').then((m) => m.LocationsPage),
   },
   {
+    path: 'map',
+    title: 'Fleet map',
+    loadComponent: () => import('./features/map/map.page').then((m) => m.MapPage),
+  },
+  {
     path: 'dashboard/costs',
     title: 'Site costs',
     loadComponent: () => import('./features/dashboard/costs.page').then((m) => m.CostsPage),
