@@ -1,151 +1,199 @@
 <app-page-header title="Reservations" subtitle="Review requests and manage fleet bookings">
-  @if (roles.can('reservations.request')) {
-    <a mat-flat-button routerLink="/reservations/new"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">add</span>New reservation</a>
+  @if (roles.can('reservations.request') && outerTab() === 0) {
+    <a mat-flat-button routerLink="/reservations/new"
+      ><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">add</span>New
+      reservation</a
+    >
   }
 </app-page-header>
-<section class="card table-card" [attr.aria-busy]="loading()">
-  @if (loading()) {
-    <mat-progress-bar data-testid="page-loading" mode="indeterminate" />
-  }
+<section class="card table-card">
   <mat-tab-group
     class="card-tabs"
-    [selectedIndex]="tab()"
-    (selectedIndexChange)="tab.set($event); pageIndex.set(0)"
+    [selectedIndex]="outerTab()"
+    (selectedIndexChange)="outerTab.set($event)"
     mat-stretch-tabs="false"
     mat-align-tabs="start"
   >
-    <mat-tab>
-      <ng-template mat-tab-label>Pending<span class="count-tag num" aria-hidden="true">{{ countOf('pending') }}</span></ng-template>
-    </mat-tab>
-    <mat-tab>
-      <ng-template mat-tab-label>Approved<span class="count-tag num" aria-hidden="true">{{ countOf('approved') }}</span></ng-template>
-    </mat-tab>
-    <mat-tab label="All" />
-  </mat-tab-group>
-  <div class="toolbar">
-    <mat-form-field appearance="outline" class="compact-field" subscriptSizing="dynamic"
-      ><mat-label>Site</mat-label>
-      <mat-select
-        data-testid="site-filter"
-        [canSelectNullableOptions]="true"
-        [ngModel]="site()"
-        (ngModelChange)="site.set($event); pageIndex.set(0)"
-      >
-        <mat-option [value]="null">All sites</mat-option>
-        @for (s of sites(); track s.id) {
-          <mat-option [value]="s.id">{{ s.name }}</mat-option>
+    <mat-tab label="Reservations">
+      <div class="tab-panel" [attr.aria-busy]="loading()">
+        @if (loading()) {
+          <mat-progress-bar data-testid="page-loading" mode="indeterminate" />
         }
-      </mat-select>
-    </mat-form-field>
-    <span class="spacer"></span>
-    <button mat-stroked-button (click)="load()" [disabled]="loading() || busy() !== null">
-      <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">refresh</span>Refresh
-    </button>
-  </div>
-  @if (message()) {
-    <p role="alert">{{ message() }}</p>
-  }
-  @if (failed()) {
-    <div class="empty-state">
-      <p>Reservations could not be loaded.</p>
-      <button mat-stroked-button (click)="load()">Retry</button>
-    </div>
-  } @else if (!loading() && filtered().length === 0) {
-    <div class="empty-state">
-      <span class="material-symbols-rounded" aria-hidden="true">event_busy</span>
-      <p>No reservations match these filters.</p>
-    </div>
-  } @else if (!loading()) {
-    <div class="table-scroll">
-      <table mat-table [dataSource]="visible()">
-        <ng-container matColumnDef="equipment"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption">Equipment</th>
-          <td mat-cell *matCellDef="let r">
-            <span class="machine-cell">
-              <app-equipment-image [type]="equipmentOf(r.equipment_id)?.type ?? 'generic'" />
-              <span class="machine-text">
-                <span class="machine-name">{{ equipmentName(r.equipment_id) }}</span>
-                @if (equipmentOf(r.equipment_id)?.serial_no; as serial) {
-                  <span class="mono serial hide-phone">{{ serial }}</span>
-                }
-                <span class="row-sub phone-only">{{ siteName(r.site_id) }} · {{ dateRange(r.start_date, r.end_date) }}</span>
-              </span>
-            </span>
-          </td></ng-container
+        <mat-tab-group
+          class="card-tabs"
+          [selectedIndex]="tab()"
+          (selectedIndexChange)="tab.set($event); pageIndex.set(0)"
+          mat-stretch-tabs="false"
+          mat-align-tabs="start"
         >
-        <ng-container matColumnDef="site"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Site</th>
-          <td mat-cell *matCellDef="let r" class="hide-phone">{{ siteName(r.site_id) }}</td></ng-container
-        >
-        <ng-container matColumnDef="dates"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Dates</th>
-          <td mat-cell *matCellDef="let r" class="hide-phone">
-            {{ dateRange(r.start_date, r.end_date) }}
-            @if (r.note) {
-              <p class="text-caption">{{ r.note }}</p>
-            }
-          </td></ng-container
-        >
-        <ng-container matColumnDef="status"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Status</th>
-          <td mat-cell *matCellDef="let r" class="hide-phone"><app-status-badge [status]="r.status" /></td
-        ></ng-container>
-        <ng-container matColumnDef="actions"
-          ><th mat-header-cell *matHeaderCellDef class="text-caption actions-head">Actions</th>
-          <td mat-cell *matCellDef="let r">
-            <span class="row-actions">
-              @if (roles.can('reservations.decide') && r.status === 'pending') {
-                <button
-                  mat-stroked-button
-                  class="compact"
-                  data-testid="reject-reservation"
-                  [disabled]="busy() !== null"
-                  (click)="act(r, 'reject')"
-                  [attr.aria-label]="'Reject reservation ' + r.id"
-                  matTooltip="Reject reservation"
-                >
-                  <span class="material-symbols-rounded phone-icon" matButtonIcon aria-hidden="true">close</span><span class="action-label">Reject</span>
-                </button>
-                <button
-                  mat-flat-button
-                  class="compact"
-                  data-testid="approve-reservation"
-                  [disabled]="busy() !== null"
-                  (click)="act(r, 'approve')"
-                  [attr.aria-label]="'Approve reservation ' + r.id"
-                  matTooltip="Approve reservation"
-                >
-                  <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">check</span><span class="action-label">Approve</span>
-                </button>
+          <mat-tab>
+            <ng-template mat-tab-label
+              >Pending<span class="count-tag num" aria-hidden="true">{{
+                countOf('pending')
+              }}</span></ng-template
+            >
+          </mat-tab>
+          <mat-tab>
+            <ng-template mat-tab-label
+              >Approved<span class="count-tag num" aria-hidden="true">{{
+                countOf('approved')
+              }}</span></ng-template
+            >
+          </mat-tab>
+          <mat-tab label="All" />
+        </mat-tab-group>
+        <div class="toolbar">
+          <mat-form-field appearance="outline" class="compact-field" subscriptSizing="dynamic"
+            ><mat-label>Site</mat-label>
+            <mat-select
+              data-testid="site-filter"
+              [canSelectNullableOptions]="true"
+              [ngModel]="site()"
+              (ngModelChange)="site.set($event); pageIndex.set(0)"
+            >
+              <mat-option [value]="null">All sites</mat-option>
+              @for (s of sites(); track s.id) {
+                <mat-option [value]="s.id">{{ s.name }}</mat-option>
               }
-              @if (canCancel(r)) {
-                <button
-                  mat-stroked-button
-                  class="compact"
-                  [disabled]="busy() !== null"
-                  data-testid="cancel-reservation"
-                  (click)="act(r, 'cancel')"
-                  [attr.aria-label]="'Cancel reservation ' + r.id"
-                  matTooltip="Cancel reservation"
-                >
-                  <span class="material-symbols-rounded phone-icon" matButtonIcon aria-hidden="true">close</span><span class="action-label">Cancel</span>
-                </button>
-              }
-            </span>
-          </td></ng-container
-        >
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      </table>
-    </div>
-    @if (filtered().length > 20) {
-      <mat-paginator
-        [length]="filtered().length"
-        [pageSize]="pageSize()"
-        [pageIndex]="pageIndex()"
-        [pageSizeOptions]="[20, 50]"
-        (page)="pageIndex.set($event.pageIndex); pageSize.set($event.pageSize)"
-      />
-    }
-  }
+            </mat-select>
+          </mat-form-field>
+          <span class="spacer"></span>
+          <button mat-stroked-button (click)="load()" [disabled]="loading() || busy() !== null">
+            <span class="material-symbols-rounded" matButtonIcon aria-hidden="true">refresh</span
+            >Refresh
+          </button>
+        </div>
+        @if (message()) {
+          <p role="alert">{{ message() }}</p>
+        }
+        @if (failed()) {
+          <div class="empty-state">
+            <p>Reservations could not be loaded.</p>
+            <button mat-stroked-button (click)="load()">Retry</button>
+          </div>
+        } @else if (!loading() && filtered().length === 0) {
+          <div class="empty-state">
+            <span class="material-symbols-rounded" aria-hidden="true">event_busy</span>
+            <p>No reservations match these filters.</p>
+          </div>
+        } @else if (!loading()) {
+          <div class="table-scroll">
+            <table mat-table [dataSource]="visible()">
+              <ng-container matColumnDef="equipment"
+                ><th mat-header-cell *matHeaderCellDef class="text-caption">Equipment</th>
+                <td mat-cell *matCellDef="let r">
+                  <span class="machine-cell">
+                    <app-equipment-image [type]="equipmentOf(r.equipment_id)?.type ?? 'generic'" />
+                    <span class="machine-text">
+                      <span class="machine-name">{{ equipmentName(r.equipment_id) }}</span>
+                      @if (equipmentOf(r.equipment_id)?.serial_no; as serial) {
+                        <span class="mono serial hide-phone">{{ serial }}</span>
+                      }
+                      <span class="row-sub phone-only"
+                        >{{ siteName(r.site_id) }} · {{ dateRange(r.start_date, r.end_date) }}</span
+                      >
+                    </span>
+                  </span>
+                </td></ng-container
+              >
+              <ng-container matColumnDef="site"
+                ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Site</th>
+                <td mat-cell *matCellDef="let r" class="hide-phone">
+                  {{ siteName(r.site_id) }}
+                </td></ng-container
+              >
+              <ng-container matColumnDef="dates"
+                ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Dates</th>
+                <td mat-cell *matCellDef="let r" class="hide-phone">
+                  {{ dateRange(r.start_date, r.end_date) }}
+                  @if (r.note) {
+                    <p class="text-caption">{{ r.note }}</p>
+                  }
+                </td></ng-container
+              >
+              <ng-container matColumnDef="status"
+                ><th mat-header-cell *matHeaderCellDef class="text-caption hide-phone">Status</th>
+                <td mat-cell *matCellDef="let r" class="hide-phone">
+                  <app-status-badge [status]="r.status" /></td
+              ></ng-container>
+              <ng-container matColumnDef="actions"
+                ><th mat-header-cell *matHeaderCellDef class="text-caption actions-head">
+                  Actions
+                </th>
+                <td mat-cell *matCellDef="let r">
+                  <span class="row-actions">
+                    @if (roles.can('reservations.decide') && r.status === 'pending') {
+                      <button
+                        mat-stroked-button
+                        class="compact"
+                        data-testid="reject-reservation"
+                        [disabled]="busy() !== null"
+                        (click)="act(r, 'reject')"
+                        [attr.aria-label]="'Reject reservation ' + r.id"
+                        matTooltip="Reject reservation"
+                      >
+                        <span
+                          class="material-symbols-rounded phone-icon"
+                          matButtonIcon
+                          aria-hidden="true"
+                          >close</span
+                        ><span class="action-label">Reject</span>
+                      </button>
+                      <button
+                        mat-flat-button
+                        class="compact"
+                        data-testid="approve-reservation"
+                        [disabled]="busy() !== null"
+                        (click)="act(r, 'approve')"
+                        [attr.aria-label]="'Approve reservation ' + r.id"
+                        matTooltip="Approve reservation"
+                      >
+                        <span class="material-symbols-rounded" matButtonIcon aria-hidden="true"
+                          >check</span
+                        ><span class="action-label">Approve</span>
+                      </button>
+                    }
+                    @if (canCancel(r)) {
+                      <button
+                        mat-stroked-button
+                        class="compact"
+                        [disabled]="busy() !== null"
+                        data-testid="cancel-reservation"
+                        (click)="act(r, 'cancel')"
+                        [attr.aria-label]="'Cancel reservation ' + r.id"
+                        matTooltip="Cancel reservation"
+                      >
+                        <span
+                          class="material-symbols-rounded phone-icon"
+                          matButtonIcon
+                          aria-hidden="true"
+                          >close</span
+                        ><span class="action-label">Cancel</span>
+                      </button>
+                    }
+                  </span>
+                </td></ng-container
+              >
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+          </div>
+          @if (filtered().length > 20) {
+            <mat-paginator
+              [length]="filtered().length"
+              [pageSize]="pageSize()"
+              [pageIndex]="pageIndex()"
+              [pageSizeOptions]="[20, 50]"
+              (page)="pageIndex.set($event.pageIndex); pageSize.set($event.pageSize)"
+            />
+          }
+        }
+      </div>
+    </mat-tab>
+    <mat-tab label="Transfers">
+      <div class="tab-panel">
+        <app-transfers-inbox />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
 </section>
