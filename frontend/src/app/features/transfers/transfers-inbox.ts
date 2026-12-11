@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -37,6 +38,7 @@ export class TransfersInbox {
   private readonly api = inject(TransfersService);
   private readonly feedback = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly roles = inject(RoleService);
   protected readonly items = signal<Transfer[]>([]);
   protected readonly loading = signal(false);
@@ -68,7 +70,10 @@ export class TransfersInbox {
     this.failed.set(false);
     this.api
       .list()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (items) => {
           this.items.set(items);
@@ -95,6 +100,7 @@ export class TransfersInbox {
         confirmLabel: 'Reject',
         destructive: true,
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed) => {
         if (confirmed) this.submit(t, action);
       });
@@ -106,7 +112,10 @@ export class TransfersInbox {
     this.message.set('');
     this.api
       .act(t.id, action)
-      .pipe(finalize(() => this.busy.set(null)))
+      .pipe(
+        finalize(() => this.busy.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (updated) => {
           this.items.update((items) =>

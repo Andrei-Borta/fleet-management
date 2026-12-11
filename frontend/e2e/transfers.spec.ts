@@ -63,7 +63,13 @@ test.describe('Transfers tab in the approvals inbox', () => {
     );
     await page.goto('/reservations');
     await page.getByRole('tab', { name: 'Transfers', exact: true }).click();
-    await expect(page.getByText('Main depot → North Ring Road').first()).toBeVisible();
+    // The row repeats the route in a phone-only line, so read the Route column.
+    await expect(
+      page
+        .locator('td.mat-column-route')
+        .filter({ hasText: 'Main depot → North Ring Road' })
+        .first(),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Approve transfer 1', exact: true }).click();
     await expect(page.getByText('Transfer approved')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve transfer 1' })).toHaveCount(0);
@@ -111,7 +117,13 @@ test.describe('Transfers tab in the approvals inbox', () => {
     await loginAs(page, 'site_manager');
     await page.goto('/reservations');
     await page.getByRole('tab', { name: 'Transfers', exact: true }).click();
-    await expect(page.getByText('Main depot → North Ring Road').first()).toBeVisible();
+    // The row repeats the route in a phone-only line, so read the Route column.
+    await expect(
+      page
+        .locator('td.mat-column-route')
+        .filter({ hasText: 'Main depot → North Ring Road' })
+        .first(),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve transfer 1' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Reject transfer 1' })).toHaveCount(0);
   });
