@@ -105,6 +105,8 @@ export class MapPage {
       )
       .subscribe({
         next: ({ positions, equipment }) => {
+          // A refresh that works after a failed first load replaces the error with the map.
+          this.failed.set(false);
           const types = new Map(equipment.map((item) => [item.id, item.type]));
           this.items.set(
             positions.map((position) => ({

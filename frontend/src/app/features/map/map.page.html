@@ -2,13 +2,13 @@
 
 <section class="filters-bar" aria-label="Map filters">
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label>Site</mat-label>
+    <mat-label>Location</mat-label>
     <mat-select
       data-testid="map-location-filter"
       [ngModel]="location()"
       (ngModelChange)="location.set($event)"
     >
-      <mat-option value="">All sites</mat-option>
+      <mat-option value="">All locations</mat-option>
       @for (item of locations(); track item.id) {
         <mat-option [value]="'' + item.id">{{ item.name }}</mat-option>
       }

@@ -1,8 +1,9 @@
-import { Component, ElementRef, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, viewChild } from '@angular/core';
 import * as L from 'leaflet';
 
-import { EquipmentStatus } from '../equipment/equipment.models';
+import { ThemeService } from '../../core/theme.service';
 import { statusTone } from '../../shared/status-badge/status-badge';
+import { EquipmentStatus } from '../equipment/equipment.models';
 
 /** One machine placed on the fleet map. */
 export interface FleetMapMarker {
@@ -48,6 +49,7 @@ export class FleetMap {
   private readonly container = viewChild.required<ElementRef<HTMLDivElement>>('container');
   readonly markers = input<FleetMapMarker[]>([]);
   readonly viewDetails = output<number>();
+  private readonly theme = inject(ThemeService);
 
   private map?: L.Map;
   private markerLayer?: L.LayerGroup;
@@ -67,7 +69,11 @@ export class FleetMap {
       this.map = map;
       onCleanup(() => map.remove());
     });
-    effect(() => this.renderMarkers(this.markers()));
+    // Reading the theme redraws the markers when it changes, so their colours follow the tokens.
+    effect(() => {
+      this.theme.theme();
+      this.renderMarkers(this.markers());
+    });
   }
 
   private renderMarkers(markers: FleetMapMarker[]): void {
@@ -78,7 +84,7 @@ export class FleetMap {
       L.circleMarker([marker.lat, marker.lng], {
         radius: 7,
         weight: 2,
-        color: '#ffffff',
+        color: this.token('--color-surface'),
         fillColor: this.dotColor(marker.status),
         fillOpacity: 1,
       })
@@ -98,50 +104,31 @@ export class FleetMap {
 
   /** The resolved colour of the status dot, read live so light and dark tokens both work. */
   private dotColor(status: EquipmentStatus): string {
-    const tone = statusTone(status);
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(`--status-${tone}-dot`)
-      .trim();
+    return this.token(`--status-${statusTone(status)}-dot`);
+  }
+
+  private token(name: string): string {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
   private popup(marker: FleetMapMarker): HTMLElement {
-    // Built with raw DOM, not an Angular template: Leaflet appends this outside the component's
-    // view, so it is styled inline instead of through component or global styles.
+    // Built with raw DOM, not an Angular template: Leaflet appends it outside this component's
+    // view. Its look comes from the global `.fleet-popup` styles in styles.scss.
     const root = document.createElement('div');
-    root.style.display = 'flex';
-    root.style.flexDirection = 'column';
-    root.style.gap = '6px';
-    root.style.fontFamily = 'var(--font-sans)';
+    root.className = 'fleet-popup';
     const title = document.createElement('p');
-    title.style.margin = '0';
-    title.style.fontWeight = '500';
-    title.style.color = 'var(--color-text)';
+    title.className = 'fleet-popup-name';
     title.textContent = marker.name;
     const status = document.createElement('p');
-    status.style.margin = '0';
-    status.style.display = 'flex';
-    status.style.alignItems = 'center';
-    status.style.gap = '6px';
-    status.style.fontSize = '12.5px';
-    status.style.color = 'var(--color-text-2)';
+    status.className = 'fleet-popup-status';
     const dot = document.createElement('span');
-    dot.style.width = '6px';
-    dot.style.height = '6px';
-    dot.style.borderRadius = '50%';
-    dot.style.background = this.dotColor(marker.status);
+    dot.className = `fleet-popup-dot tone-${statusTone(marker.status)}`;
     status.append(dot, document.createTextNode(STATUS_LABEL[marker.status]));
     const link = document.createElement('button');
     link.type = 'button';
+    link.className = 'fleet-popup-link';
     link.textContent = 'View details';
     link.dataset['testid'] = 'map-popup-view-details';
-    link.style.alignSelf = 'flex-start';
-    link.style.border = 'none';
-    link.style.background = 'none';
-    link.style.padding = '0';
-    link.style.font = 'inherit';
-    link.style.fontWeight = '500';
-    link.style.color = 'var(--color-primary-text)';
-    link.style.cursor = 'pointer';
     link.addEventListener('click', () => this.viewDetails.emit(marker.equipmentId));
     root.append(title, status, link);
     return root;

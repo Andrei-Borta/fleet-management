@@ -710,3 +710,101 @@ html {
 .mat-focus-indicator.cdk-mouse-focused::before {
   display: none;
 }
+
+// Leaflet popups on the fleet map (features/map/fleet-map.ts): an island like the rest of the app,
+// in light and dark. Leaflet draws them outside Angular views, so the styles are global.
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+// Two classes, like Leaflet's own rules (`.leaflet-touch .leaflet-bar`), which load earlier.
+.leaflet-container .leaflet-bar {
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+
+  a,
+  a:hover {
+    background: var(--color-surface);
+    border-bottom-color: var(--color-border);
+    color: var(--color-text);
+  }
+
+  a:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+
+  a {
+    color: var(--color-primary-text);
+  }
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-2);
+}
+
+.leaflet-popup-content-wrapper {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.leaflet-popup-content {
+  margin: var(--space-3) var(--space-4);
+}
+
+.fleet-popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  p {
+    margin: 0;
+  }
+}
+
+.fleet-popup-name {
+  font-weight: 500;
+}
+
+.fleet-popup-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-text-2);
+}
+
+.fleet-popup-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+
+  &.tone-available { background: var(--status-available-dot); }
+  &.tone-reserved { background: var(--status-reserved-dot); }
+  &.tone-service { background: var(--status-service-dot); }
+  &.tone-defective { background: var(--status-defective-dot); }
+  &.tone-retired { background: var(--status-retired-dot); }
+}
+
+.fleet-popup-link {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

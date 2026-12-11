@@ -60,13 +60,13 @@ test('map shows a coloured marker per machine and filters by site, type and stat
   await expect(page.getByTestId('map-marker-1')).toBeVisible();
   await expect(page.getByTestId('map-marker-2')).toBeVisible();
 
-  await page.getByRole('combobox', { name: 'Site' }).click();
+  await page.getByRole('combobox', { name: 'Location' }).click();
   await page.getByRole('option', { name: 'Bridge site', exact: true }).click();
   await expect(page.getByTestId('map-marker-1')).toBeHidden();
   await expect(page.getByTestId('map-marker-2')).toBeVisible();
 
-  await page.getByRole('combobox', { name: 'Site' }).click();
-  await page.getByRole('option', { name: 'All sites', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Location' }).click();
+  await page.getByRole('option', { name: 'All locations', exact: true }).click();
   await page.getByRole('combobox', { name: 'Type' }).click();
   await page.getByRole('option', { name: 'crane', exact: true }).click();
   await expect(page.getByTestId('map-marker-1')).toBeHidden();
