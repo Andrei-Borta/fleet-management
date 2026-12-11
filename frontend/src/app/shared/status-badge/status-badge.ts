@@ -37,6 +37,11 @@ const TONE: Record<Status, string> = {
   completed: 'available',
 };
 
+/** The tone (`--status-<tone>-dot` etc.) behind a status, for places that cannot use `<app-status-badge>` directly. */
+export function statusTone(status: Status): string {
+  return TONE[status];
+}
+
 /** The ONLY way to render a status (docs/STYLE_GUIDE.md §3.3). */
 @Component({
   selector: 'app-status-badge',
@@ -71,7 +76,7 @@ const TONE: Record<Status, string> = {
 })
 export class StatusBadge {
   readonly status = input.required<Status>();
-  protected readonly tone = computed(() => TONE[this.status()]);
+  protected readonly tone = computed(() => statusTone(this.status()));
   protected readonly label = computed(() => {
     // On site "in service" means "working", so a machine at the mechanic reads "In workshop" (STYLE_GUIDE §3.4).
     if (this.status() === 'in_service') return 'In workshop';

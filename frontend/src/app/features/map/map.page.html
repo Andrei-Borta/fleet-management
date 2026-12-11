@@ -1,0 +1,65 @@
+<app-page-header title="Fleet map" subtitle="Last known position of every machine" />
+
+<section class="filters-bar" aria-label="Map filters">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Location</mat-label>
+    <mat-select
+      data-testid="map-location-filter"
+      [ngModel]="location()"
+      (ngModelChange)="location.set($event)"
+    >
+      <mat-option value="">All locations</mat-option>
+      @for (item of locations(); track item.id) {
+        <mat-option [value]="'' + item.id">{{ item.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Type</mat-label>
+    <mat-select data-testid="map-type-filter" [ngModel]="type()" (ngModelChange)="type.set($event)">
+      <mat-option value="">All types</mat-option>
+      @for (item of types(); track item) {
+        <mat-option [value]="item">{{ item }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select
+      data-testid="map-status-filter"
+      [ngModel]="status()"
+      (ngModelChange)="status.set($event)"
+    >
+      <mat-option value="">All statuses</mat-option>
+      <mat-option value="available">Available</mat-option>
+      <mat-option value="reserved">Reserved</mat-option>
+      <mat-option value="in_service">In workshop</mat-option>
+      <mat-option value="defective">Defective</mat-option>
+      <mat-option value="retired">Retired</mat-option>
+    </mat-select>
+  </mat-form-field>
+</section>
+
+<section class="card map-card" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading fleet map" />
+  } @else if (failed()) {
+    <div class="empty-state">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <p>The fleet map could not be loaded.</p>
+      <button mat-stroked-button (click)="load(true)">Retry</button>
+    </div>
+  } @else if (!filtered().length) {
+    <div class="empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">location_off</span>
+      @if (items().length) {
+        <p>No machines match these filters.</p>
+        <button mat-stroked-button (click)="clearFilters()">Clear filters</button>
+      } @else {
+        <p>No machines have a recorded position yet.</p>
+      }
+    </div>
+  } @else {
+    <app-fleet-map [markers]="markers()" (viewDetails)="goToEquipment($event)" />
+  }
+</section>

@@ -1,0 +1,126 @@
+import { expect, test } from './support/fixtures';
+
+const TILE_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'base64',
+);
+
+const depot = { id: 1, name: 'Main depot', kind: 'depot' };
+const site = { id: 2, name: 'Bridge site', kind: 'site' };
+
+const positions = [
+  {
+    equipment_id: 1,
+    equipment_name: 'Excavator 1',
+    equipment_status: 'available',
+    location: depot,
+    lat: 44.4268,
+    lng: 26.1025,
+    recorded_at: '2026-12-10T08:00:00Z',
+  },
+  {
+    equipment_id: 2,
+    equipment_name: 'Crane 2',
+    equipment_status: 'defective',
+    location: site,
+    lat: 44.5,
+    lng: 26.2,
+    recorded_at: '2026-12-10T08:05:00Z',
+  },
+];
+
+const equipment = [
+  { id: 1, name: 'Excavator 1', type: 'excavator', location: depot },
+  { id: 2, name: 'Crane 2', type: 'crane', location: site },
+];
+
+async function mockMap(
+  page: import('@playwright/test').Page,
+  overrides: { positions?: unknown[] } = {},
+) {
+  let positionCalls = 0;
+  await page.route('**/tile.openstreetmap.org/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: TILE_PNG }),
+  );
+  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => {
+    positionCalls++;
+    return route.fulfill({ json: overrides.positions ?? positions });
+  });
+  return () => positionCalls;
+}
+
+test('map shows a coloured marker per machine and filters by site, type and status', async ({
+  page,
+}) => {
+  await mockMap(page);
+  await page.goto('/map');
+  const map = page.getByTestId('fleet-map');
+  await expect(map).toBeVisible();
+  await expect(page.getByTestId('map-marker-1')).toBeVisible();
+  await expect(page.getByTestId('map-marker-2')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Location' }).click();
+  await page.getByRole('option', { name: 'Bridge site', exact: true }).click();
+  await expect(page.getByTestId('map-marker-1')).toBeHidden();
+  await expect(page.getByTestId('map-marker-2')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Location' }).click();
+  await page.getByRole('option', { name: 'All locations', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: 'crane', exact: true }).click();
+  await expect(page.getByTestId('map-marker-1')).toBeHidden();
+  await expect(page.getByTestId('map-marker-2')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: 'All types', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Status' }).click();
+  await page.getByRole('option', { name: 'Defective', exact: true }).click();
+  await expect(page.getByTestId('map-marker-1')).toBeHidden();
+  await expect(page.getByTestId('map-marker-2')).toBeVisible();
+});
+
+test('clicking a marker opens a popup that navigates to the equipment detail page', async ({
+  page,
+}) => {
+  await mockMap(page);
+  await page.goto('/map');
+  await page.getByTestId('map-marker-1').click();
+  await page.getByTestId('map-popup-view-details').click();
+  await expect(page).toHaveURL('/equipment/1');
+});
+
+test('shows an empty state when no machine has a recorded position', async ({ page }) => {
+  await mockMap(page, { positions: [] });
+  await page.goto('/map');
+  await expect(page.getByText('No machines have a recorded position yet.')).toBeVisible();
+});
+
+test('shows an error state with retry when the positions request fails', async ({ page }) => {
+  await page.route('**/tile.openstreetmap.org/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: TILE_PNG }),
+  );
+  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
+  let failFirst = true;
+  await page.route('**/api/v1/logistics/positions/latest', (route) => {
+    if (failFirst) {
+      failFirst = false;
+      return route.fulfill({ status: 500, json: { detail: 'boom' } });
+    }
+    return route.fulfill({ json: positions });
+  });
+  await page.goto('/map');
+  await expect(page.getByText('The fleet map could not be loaded.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByTestId('map-marker-1')).toBeVisible();
+});
+
+test('refreshes positions every 30 seconds', async ({ page }) => {
+  const getPositionCalls = await mockMap(page);
+  await page.clock.install();
+  await page.goto('/map');
+  await expect(page.getByTestId('map-marker-1')).toBeVisible();
+  expect(getPositionCalls()).toBe(1);
+  await page.clock.fastForward(30_000);
+  await expect.poll(() => getPositionCalls()).toBe(2);
+});
