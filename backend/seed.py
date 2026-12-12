@@ -13,6 +13,7 @@ the seed runs.
 """
 
 import argparse
+import math
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -44,8 +45,11 @@ from app.modules.operations.models import Checklist, ChecklistItem, UsageLog
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
 from app.modules.users.models import User
+from seed_geo import DEPOT_YARD, SITE_AREAS, depot_bay
 
 SERIAL_PREFIX = "DEMO-"
+# Password of the four demo accounts; the GPS simulator signs in with it too.
+DEMO_PASSWORD = "DemoFleet123!"
 
 # "Today" in the data below. Every date is moved by (run date - ANCHOR).
 ANCHOR = date(2026, 11, 11)
@@ -348,7 +352,45 @@ EQUIPMENT = [
         "1200.00",
         EquipmentStatus.RETIRED,
     ),
+    # On the sites for months (see SITE_CREWS): real models, matched to each site's work.
+    *[
+        (
+            name,
+            kind,
+            suffix,
+            hours,
+            cost,
+            180,
+            "500.00",
+            _dt(2026, 11, 1),
+            last,
+            EquipmentStatus.AVAILABLE,
+        )
+        for name, kind, suffix, hours, cost, last in (
+            ("CAT 336 Excavator", "excavator", "EXC-06", "640.00", "210.00", "520.00"),
+            ("Liebherr LTM 1090 Crane", "crane", "CRA-05", "910.00", "320.00", "800.00"),
+            ("JCB 3CX Backhoe Loader", "backhoe", "BHL-01", "380.00", "95.00", "300.00"),
+            ("Komatsu PC290 Excavator", "excavator", "EXC-07", "720.00", "190.00", "600.00"),
+            ("Volvo L90H Loader", "loader", "LOA-05", "450.00", "140.00", "400.00"),
+            ("Hyundai HX220 Excavator", "excavator", "EXC-08", "530.00", "170.00", "480.00"),
+            ("Liebherr L550 Loader", "loader", "LOA-06", "610.00", "150.00", "560.00"),
+            ("CAT 140 Motor Grader", "grader", "GRA-01", "830.00", "180.00", "760.00"),
+            ("Bomag BW 177 Compactor", "compactor", "COM-04", "290.00", "90.00", "250.00"),
+            ("Komatsu D61 Bulldozer", "bulldozer", "BUL-05", "970.00", "200.00", "900.00"),
+        )
+    ],
 ]
+
+# Who works on each site for the whole winter: one long approved booking each.
+SITE_CREWS = {
+    "Dambovita Bridge": ["EXC-06", "CRA-05", "BHL-01"],
+    "North Ring Road": ["EXC-07", "LOA-05"],
+    "Pipera Business Park": ["EXC-08", "LOA-06"],
+    "A1 Highway Section 4": ["GRA-01", "COM-04", "BUL-05"],
+}
+
+# This machine's tracker is broken: its last fix is three hours old, so maps show it offline.
+BROKEN_TRACKER = "BHL-01"
 
 # equipment suffix, site name, start, end, status
 RESERVATIONS = [
@@ -460,6 +502,19 @@ RESERVATIONS = [
         date(2026, 12, 18),
         ReservationStatus.PENDING,
     ),
+    *[
+        (suffix, site_name, date(2026, 11, 2), date(2027, 3, 15), ReservationStatus.APPROVED)
+        for site_name, crew in SITE_CREWS.items()
+        for suffix in crew
+    ],
+    # Booked from tomorrow: today's transfer (below) drives it there.
+    (
+        "EXC-05",
+        "North Ring Road",
+        date(2026, 11, 12),
+        date(2026, 12, 11),
+        ReservationStatus.APPROVED,
+    ),
 ]
 
 # machine, from, to (a site name, or None for the main depot), transfer date, status, arrived at.
@@ -478,6 +533,8 @@ TRANSFERS = [
     ("EXC-02", None, "Dambovita Bridge", date(2026, 11, 17), TransferStatus.APPROVED, None),
     # Waiting for the fleet manager: the demo approves it.
     ("LOA-03", None, "North Ring Road", date(2026, 11, 21), TransferStatus.REQUESTED, None),
+    # Approved for today: the GPS simulator drives it from the depot and completes it on arrival.
+    ("EXC-05", None, "North Ring Road", ANCHOR, TransferStatus.APPROVED, None),
 ]
 
 DEFECTS = [
@@ -620,7 +677,13 @@ def _already_seeded(session: Session) -> bool:
     )
 
 
-def seed(session: Session, *, reset: bool = False, today: date | None = None) -> dict[str, int]:
+def seed(
+    session: Session,
+    *,
+    reset: bool = False,
+    today: date | None = None,
+    now: datetime | None = None,
+) -> dict[str, int]:
     """Insert the demo dataset. Returns the number of rows written per entity.
 
     ``today`` defaults to the current date; every seeded date moves with it (see ``ANCHOR``).
@@ -644,7 +707,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
     )
     missing = [account for account in accounts if account[0] not in existing]
     if missing:
-        password_hash = PasswordHash.recommended().hash("DemoFleet123!")
+        password_hash = PasswordHash.recommended().hash(DEMO_PASSWORD)
         session.add_all(
             User(email=email, full_name=name, role=role, password_hash=password_hash)
             for email, name, role in missing
@@ -665,7 +728,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
     session.add_all(sites.values())
     session.flush()
 
-    depot = Location(kind=LocationKind.DEPOT, **DEPOT)
+    depot = Location(kind=LocationKind.DEPOT, boundary=DEPOT_YARD, **DEPOT)
     for site_name, site in sites.items():
         lat, lng = SITE_COORDINATES[site_name]
         site.location = Location(
@@ -674,6 +737,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
             address=site.address,
             lat=lat,
             lng=lng,
+            boundary=SITE_AREAS[site_name],
         )
     session.add(depot)
     session.flush()
@@ -809,27 +873,7 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
     ]
     session.add_all(usage)
 
-    positions: list[EquipmentPosition] = []
-    offsets = [
-        (0, 0),
-        (Decimal("0.001200"), Decimal("0.000800")),
-        (Decimal("-0.000700"), Decimal("0.001100")),
-    ]
-    for _index, (suffix, item) in enumerate(equipment.items()):
-        site_name = _location_of(suffix)
-        if site_name is None:
-            base_lat, base_lng = DEPOT["lat"], DEPOT["lng"]
-        else:
-            base_lat, base_lng = SITE_COORDINATES[site_name]
-        for step, (dlat, dlng) in enumerate(offsets):
-            positions.append(
-                EquipmentPosition(
-                    equipment_id=item.id,
-                    lat=base_lat + dlat,
-                    lng=base_lng + dlng,
-                    recorded_at=moment(_dt(2026, 11, 10, 8 + step)),
-                )
-            )
+    positions = _positions(equipment, now or datetime.now(UTC))
     session.add_all(positions)
     session.commit()
 
@@ -845,6 +889,55 @@ def seed(session: Session, *, reset: bool = False, today: date | None = None) ->
         "usage_logs": len(usage),
         "equipment_positions": len(positions),
     }
+
+
+# Where a site's machines start, in metres (east, north) from the site's point: all within 30 m,
+# inside every work area (the narrowest is 70 m wide, centred on the point).
+_SITE_SPOTS = [(0, 0), (25, 10), (-25, -10), (10, -25), (-10, 25)]
+
+
+def _offset(lng: Decimal, lat: Decimal, east_m: float, north_m: float) -> tuple[Decimal, Decimal]:
+    metres_per_lat = 111_320.0
+    metres_per_lng = metres_per_lat * math.cos(math.radians(float(lat)))
+    return (
+        (lng + Decimal(str(round(east_m / metres_per_lng, 6)))).quantize(Decimal("0.000001")),
+        (lat + Decimal(str(round(north_m / metres_per_lat, 6)))).quantize(Decimal("0.000001")),
+    )
+
+
+def _positions(equipment: dict[str, Equipment], now: datetime) -> list[EquipmentPosition]:
+    """Three recent fixes per working machine, the last one now; parked machines sit in depot bays.
+
+    The broken tracker's fixes stop three hours ago. Retired machines have no tracker.
+    """
+    positions: list[EquipmentPosition] = []
+    bays = 0
+    per_site: dict[str, int] = {}
+    for suffix, item in equipment.items():
+        if item.status == EquipmentStatus.RETIRED:
+            continue
+        site_name = _location_of(suffix)
+        if site_name is None:
+            bay_lng, bay_lat = depot_bay(bays)
+            bays += 1
+            lng, lat = Decimal(str(round(bay_lng, 6))), Decimal(str(round(bay_lat, 6)))
+        else:
+            spot = per_site.get(site_name, 0)
+            per_site[site_name] = spot + 1
+            site_lat, site_lng = SITE_COORDINATES[site_name]
+            lng, lat = _offset(site_lng, site_lat, *_SITE_SPOTS[spot % len(_SITE_SPOTS)])
+        last = now - timedelta(hours=3) if suffix == BROKEN_TRACKER else now
+        for minutes_ago, drift_m in ((10, 2.0), (5, 1.0), (0, 0.0)):
+            fix_lng, fix_lat = _offset(lng, lat, drift_m, drift_m) if drift_m else (lng, lat)
+            positions.append(
+                EquipmentPosition(
+                    equipment_id=item.id,
+                    lat=fix_lat,
+                    lng=fix_lng,
+                    recorded_at=last - timedelta(minutes=minutes_ago),
+                )
+            )
+    return positions
 
 
 def main() -> None:

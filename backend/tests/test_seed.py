@@ -1,7 +1,8 @@
 """The demo seed is deterministic, idempotent and matches the demo scenario."""
 
+import math
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.logistics.models import Location, LocationKind, Transfer, TransferStatus
+from app.modules.logistics.service import list_latest_positions
 from app.modules.maintenance.models import (
     InterventionPart,
     InterventionStatus,
@@ -23,18 +25,19 @@ from app.modules.operations.models import UsageLog
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
 from seed import ANCHOR, seed
+from seed_geo import DEPOT_NAME, ROUTES, SITE_AREAS
 
 EXPECTED = {
     "sites": 4,
     "locations": 5,
-    "equipment": 20,
-    "reservations": 15,
-    "transfers": 3,
+    "equipment": 30,
+    "reservations": 26,
+    "transfers": 4,
     "defects": 3,
     "interventions": 3,
     "parts": 4,
     "usage_logs": 21,
-    "equipment_positions": 60,
+    "equipment_positions": 87,
 }
 
 
@@ -233,19 +236,21 @@ def test_seed_places_every_machine_where_it_works_today(db: Session) -> None:
     at_sites = db.scalar(
         select(func.count()).select_from(Equipment).where(Equipment.location_id != depot.id)
     )
-    assert at_sites == 5
+    assert at_sites == 15
 
 
 def test_seed_transfers_fit_where_machines_are(db: Session) -> None:
     run_date = ANCHOR + timedelta(days=3)
     seed(db, reset=True, today=run_date)
 
-    transfers = {t.status: t for t in db.scalars(select(Transfer)).all()}
-    assert set(transfers) == {
+    all_transfers = db.scalars(select(Transfer)).all()
+    assert {t.status for t in all_transfers} == {
         TransferStatus.COMPLETED,
         TransferStatus.APPROVED,
         TransferStatus.REQUESTED,
     }
+    # The transfer dated today is the one the GPS simulator drives; see its own test.
+    transfers = {t.status: t for t in all_transfers if t.transfer_date != run_date}
 
     done = transfers[TransferStatus.COMPLETED]
     assert done.completed_at is not None
@@ -268,3 +273,99 @@ def test_seed_transfers_fit_where_machines_are(db: Session) -> None:
         ).one()
         assert booking.site_id == open_transfer.to_location.site_id
         assert open_transfer.requested_by.email == "site@demo.ro"
+
+
+NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+
+
+def inside(point: tuple[float, float], ring: list[list[float]]) -> bool:
+    """Ray casting: is (lng, lat) inside the closed ring?"""
+    x, y = point
+    result = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:], strict=False):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            result = not result
+    return result
+
+
+def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat = math.radians((a[1] + b[1]) / 2)
+    return math.hypot((a[0] - b[0]) * 111_320 * math.cos(lat), (a[1] - b[1]) * 111_320)
+
+
+def test_seed_site_points_lie_inside_their_work_areas(db: Session) -> None:
+    seed(db, reset=True)
+
+    for site in db.scalars(select(Site)).all():
+        assert site.boundary is not None, site.name
+        assert inside((float(site.lng), float(site.lat)), site.boundary), site.name
+    depot = db.scalars(select(Location).where(Location.kind == LocationKind.DEPOT)).one()
+    assert depot.boundary is not None
+    assert inside((float(depot.lng), float(depot.lat)), depot.boundary)
+
+
+def test_seed_depot_machines_get_distinct_bays_inside_the_yard(db: Session) -> None:
+    seed(db, reset=True, now=NOW)
+    depot = db.scalars(select(Location).where(Location.kind == LocationKind.DEPOT)).one()
+
+    rows = list_latest_positions(db, location_id=depot.id, now=NOW)
+
+    spots = {(float(row.lng), float(row.lat)) for row in rows}
+    assert len(rows) >= 10
+    assert len(spots) == len(rows)
+    assert all(inside(spot, depot.boundary) for spot in spots)
+
+
+def test_seed_gives_every_working_machine_a_fresh_fix_except_the_broken_tracker(
+    db: Session,
+) -> None:
+    seed(db, reset=True, now=NOW)
+    serials = dict(db.execute(select(Equipment.id, Equipment.serial_no)).all())
+
+    rows = list_latest_positions(db, now=NOW)
+
+    offline = {serials[row.equipment_id] for row in rows if row.is_offline}
+    assert offline == {"DEMO-BHL-01"}
+    broken = next(row for row in rows if serials[row.equipment_id] == "DEMO-BHL-01")
+    assert broken.recorded_at <= NOW - timedelta(hours=3)
+    working = db.scalar(
+        select(func.count())
+        .select_from(Equipment)
+        .where(Equipment.status != EquipmentStatus.RETIRED)
+    )
+    assert len(rows) == working
+
+
+def test_seed_site_machines_start_inside_their_work_area(db: Session) -> None:
+    seed(db, reset=True, now=NOW)
+
+    for site in db.scalars(select(Site)).all():
+        for row in list_latest_positions(db, location_id=site.location_id, now=NOW):
+            assert inside((float(row.lng), float(row.lat)), site.boundary), site.name
+
+
+def test_seed_has_a_transfer_to_drive_today(db: Session) -> None:
+    run_date = ANCHOR + timedelta(days=4)
+    seed(db, reset=True, today=run_date)
+
+    today = db.scalars(
+        select(Transfer).where(
+            Transfer.transfer_date == run_date, Transfer.status == TransferStatus.APPROVED
+        )
+    ).one()
+    assert today.from_location.name == DEPOT_NAME
+    assert today.to_location.name == "North Ring Road"
+    assert today.equipment.location_id == today.from_location_id
+
+
+def test_seed_routes_connect_depot_and_sites(db: Session) -> None:
+    seed(db, reset=True)
+    depot = db.scalars(select(Location).where(Location.kind == LocationKind.DEPOT)).one()
+    depot_point = (float(depot.lng), float(depot.lat))
+
+    for site in db.scalars(select(Site)).all():
+        route = ROUTES[(DEPOT_NAME, site.name)]
+        assert metres(tuple(route[0]), depot_point) < 300, site.name
+        assert metres(tuple(route[-1]), (float(site.lng), float(site.lat))) < 300, site.name
+        assert ROUTES[(site.name, DEPOT_NAME)] == route[::-1]
+        assert set(SITE_AREAS) >= {site.name}
