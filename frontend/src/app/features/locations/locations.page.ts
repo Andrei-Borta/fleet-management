@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -12,7 +12,7 @@ import { finalize } from 'rxjs';
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { DepotDialog } from './depot-dialog';
 import { Location } from './locations.models';
@@ -20,11 +20,11 @@ import { LocationsService } from './locations.service';
 
 @Component({
   selector: 'app-locations-page',
-  imports: [
+  imports: [Skeleton, 
+    HoldToConfirm,
     DecimalPipe,
     MatButtonModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     PageHeader,
     RouterLink,
@@ -36,7 +36,6 @@ import { LocationsService } from './locations.service';
 export class LocationsPage {
   private readonly api = inject(LocationsService);
   private readonly dialog = inject(MatDialog);
-  private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly paginator = viewChild(MatPaginator);
@@ -88,37 +87,25 @@ export class LocationsPage {
       });
   }
 
+  /** Confirmed by holding the button. Optimistic: the row goes at once and comes back on failure. */
   protected remove(location: Location): void {
     if (this.busy() || location.kind !== 'depot' || !this.roles.can('locations.manage')) return;
     this.busy.set(true);
     this.error.set('');
-    this.confirm
-      .confirm({
-        title: 'Delete depot?',
-        message: `Delete ${location.name}?`,
-        confirmLabel: 'Delete',
-        destructive: true,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmed) => {
-        if (!confirmed) {
-          this.busy.set(false);
-          return;
-        }
-        this.api
-          .delete(location.id)
-          .pipe(
-            takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.busy.set(false)),
-          )
-          .subscribe({
-            next: () => {
-              this.notifications.success('Depot deleted');
-              this.load();
-            },
-            error: (error: unknown) =>
-              this.error.set(asConflict(error)?.detail ?? 'Depot could not be deleted.'),
-          });
+    const before = this.table.data;
+    this.table.data = before.filter((item) => item.id !== location.id);
+    this.api
+      .delete(location.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.busy.set(false)),
+      )
+      .subscribe({
+        next: () => this.notifications.success('Depot deleted'),
+        error: (error: unknown) => {
+          this.table.data = before;
+          this.error.set(asConflict(error)?.detail ?? 'Depot could not be deleted.');
+        },
       });
   }
 }

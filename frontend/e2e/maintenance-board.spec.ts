@@ -1,6 +1,7 @@
 import { loginAs } from './support/auth';
 import { Page, Route } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 // Maintenance board (mechanic view) from issue #27. The API is mocked with an in-memory store.
 
@@ -183,10 +184,9 @@ test('plans a repair from an open defect and moves it through the board', async 
   await expect(column(page, 'in_progress').getByTestId('intervention-card')).toContainText('CAT 320');
   await expect(planned.getByTestId('intervention-card')).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'Complete intervention 11' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Complete intervention?');
-  await dialog.getByRole('button', { name: 'Complete' }).click();
+  const complete = page.getByRole('button', { name: 'Complete intervention 11' });
+  await expect(complete).toHaveAccessibleDescription(/Parts and labour cannot be changed afterwards/);
+  await holdToConfirm(complete);
   await expect(column(page, 'done').getByTestId('intervention-card')).toContainText('CAT 320');
   await expect(page.getByRole('button', { name: 'Complete intervention 11' })).toHaveCount(0);
   expect(state.defects[0].status).toBe('resolved');
@@ -205,17 +205,15 @@ test('resolves a false-alarm defect without planning a repair', async ({ page })
   });
   await page.goto('/maintenance');
 
-  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Resolve defect?');
-  await expect(dialog).toContainText('Hydraulic leak on boom');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  // A click alone doesn't resolve and opens no dialog.
+  const resolve = page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' });
+  await resolve.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(resolved).toEqual([]);
   await expect(page.getByTestId('open-defect')).toHaveCount(1);
 
   const reload = page.waitForRequest('**/api/v1/maintenance/due*', { timeout: 3000 });
-  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
-  await dialog.getByRole('button', { name: 'Resolve', exact: true }).click();
+  await holdToConfirm(resolve);
   await expect(page.getByText('Defect resolved', { exact: true })).toBeVisible();
   await reload;
   expect(resolved).toEqual([7]);
@@ -233,8 +231,7 @@ test('keeps the defect listed and the board usable when resolving fails', async 
   );
   await page.goto('/maintenance');
 
-  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Resolve', exact: true }).click();
+  await holdToConfirm(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }));
   await expect(page.getByText('Defect not found')).toBeVisible();
   await expect(page.getByText('Defect resolved', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('open-defect')).toHaveCount(1);

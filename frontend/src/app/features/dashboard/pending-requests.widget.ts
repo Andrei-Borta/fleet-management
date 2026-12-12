@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 
@@ -19,18 +19,18 @@ const RECENT_ROWS = 5;
 
 @Component({
   selector: 'app-pending-requests-widget',
-  imports: [EquipmentImage, MatButtonModule, MatProgressBarModule, RouterLink],
+  imports: [Skeleton, EquipmentImage, MatButtonModule, RouterLink],
   template: `
     <section class="card" aria-labelledby="pending-heading" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading pending requests" />
-      }
       <div class="card-header">
         <span class="card-icon material-symbols-rounded" aria-hidden="true">pending_actions</span>
         <h2 id="pending-heading">Pending requests</h2>
         <span class="spacer"></span>
         <a class="header-link" routerLink="/reservations">View requests<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
       </div>
+      @if (loading()) {
+        <app-skeleton label="Loading pending requests" />
+      }
       @if (failed()) {
         <div class="empty-state">
           <p>Pending requests could not be loaded.</p>

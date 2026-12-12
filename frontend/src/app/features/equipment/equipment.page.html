@@ -63,7 +63,7 @@
 
 <section class="card table-card" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading equipment" />
+    <app-skeleton label="Loading equipment" />
   } @else if (failed()) {
     <div class="empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">error</span>

@@ -2,14 +2,14 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Reservation } from '../reservations/reservations.models';
@@ -18,11 +18,11 @@ import { SitesService } from './sites.service';
 
 @Component({
   selector: 'app-site-detail-page',
-  imports: [
+  imports: [Skeleton, 
+    HoldToConfirm,
     CurrencyPipe,
     DatePipe,
     MatButtonModule,
-    MatProgressBarModule,
     PageHeader,
     RouterLink,
     StatusBadge,
@@ -62,7 +62,6 @@ import { SitesService } from './sites.service';
 export class SiteDetailPage {
   private readonly service = inject(SitesService);
   protected readonly roles = inject(RoleService);
-  private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -121,41 +120,27 @@ export class SiteDetailPage {
       });
   }
 
-  /** A finished site is archived: hidden from lists, history kept. The backend refuses while it is in use. */
+  /** A finished site is archived (held to confirm): hidden from lists, history kept. The backend refuses while it is in use. */
   protected archive(): void {
     const site = this.site();
     if (!site || site.archived || this.archiving() || !this.roles.can('sites.manage')) return;
     this.archiving.set(true);
-    this.confirm
-      .confirm({
-        title: 'Archive site?',
-        message: `${site.name} will be hidden from site lists and can no longer be booked. Its history is kept, and it can be restored.`,
-        confirmLabel: 'Archive',
-        destructive: true,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmed) => {
-        if (!confirmed) {
-          this.archiving.set(false);
-          return;
-        }
-        this.service
-          .archive(this.id)
-          .pipe(
-            takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.archiving.set(false)),
-          )
-          .subscribe({
-            next: () => {
-              this.notifications.success('Site archived');
-              void this.router.navigate(['/sites']);
-            },
-            error: (error: unknown) => {
-              // Machines, open bookings or transfers still at the site; other errors were already shown.
-              const conflict = asConflict(error);
-              if (conflict) this.notifications.error(conflict.detail);
-            },
-          });
+    this.service
+      .archive(this.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.archiving.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.notifications.success('Site archived');
+          void this.router.navigate(['/sites']);
+        },
+        error: (error: unknown) => {
+          // Machines, open bookings or transfers still at the site; other errors were already shown.
+          const conflict = asConflict(error);
+          if (conflict) this.notifications.error(conflict.detail);
+        },
       });
   }
 

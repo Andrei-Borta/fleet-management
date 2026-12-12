@@ -1,31 +1,32 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { formatRon } from './costs.format';
 import { SiteCost } from './costs.models';
 import { CostsService } from './costs.service';
+import { Press } from '../../shared/press/press';
 
 /** Sites shown per page; the card stays as short as the cards above it. */
 const PAGE_SIZE = 6;
 
 @Component({
   selector: 'app-operating-costs-widget',
-  imports: [MatButtonModule, MatProgressBarModule, RouterLink],
+  imports: [Press, Skeleton, MatButtonModule, RouterLink],
   template: `
     <section class="card costs-card" aria-labelledby="operating-costs-heading" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        <mat-progress-bar class="card-progress" mode="indeterminate" aria-label="Loading operating costs" />
-      }
       <div class="card-header">
         <span class="card-icon material-symbols-rounded" aria-hidden="true">account_balance_wallet</span>
         <h2 id="operating-costs-heading">Operating costs</h2>
         <span class="spacer"></span>
         <a class="header-link" routerLink="/dashboard/costs">All sites<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
       </div>
+      @if (loading()) {
+        <app-skeleton label="Loading operating costs" />
+      }
       @if (failed()) {
         <div class="empty-state">
           <p>Operating costs could not be loaded.</p>
@@ -65,11 +66,11 @@ const PAGE_SIZE = 6;
         </ul>
         @if (pageCount() > 1) {
           <div class="list-pager">
-            <button mat-stroked-button class="compact" type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (click)="pageIndex.set(pageIndex() - 1)">
+            <button mat-stroked-button class="compact" type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (appPress)="pageIndex.set(pageIndex() - 1)">
               <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
             </button>
             <span class="num">{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
-            <button mat-stroked-button class="compact" type="button" aria-label="Next page" [disabled]="pageIndex() + 1 >= pageCount()" (click)="pageIndex.set(pageIndex() + 1)">
+            <button mat-stroked-button class="compact" type="button" aria-label="Next page" [disabled]="pageIndex() + 1 >= pageCount()" (appPress)="pageIndex.set(pageIndex() + 1)">
               <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
             </button>
           </div>

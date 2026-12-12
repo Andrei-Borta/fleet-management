@@ -2,7 +2,7 @@ import { TitleCasePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -18,18 +18,18 @@ const MAX_ROWS = 7;
 /** Machines overdue or due for service soon (`GET /maintenance/due`, 7 days / 50 h). */
 @Component({
   selector: 'app-service-due-widget',
-  imports: [EquipmentImage, MatButtonModule, MatProgressBarModule, RouterLink, StatusBadge, TitleCasePipe],
+  imports: [Skeleton, EquipmentImage, MatButtonModule, RouterLink, StatusBadge, TitleCasePipe],
   template: `
     <section class="card" aria-labelledby="service-due-heading" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading service due" />
-      }
       <div class="card-header">
         <span class="card-icon material-symbols-rounded" aria-hidden="true">schedule</span>
         <h2 id="service-due-heading">Service due</h2>
         <span class="spacer"></span>
         <a class="header-link" routerLink="/maintenance">View maintenance<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
       </div>
+      @if (loading()) {
+        <app-skeleton label="Loading service due" />
+      }
       @if (failed()) {
         <div class="empty-state">
           <p>Service due could not be loaded.</p>

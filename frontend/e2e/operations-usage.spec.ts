@@ -127,6 +127,9 @@ test('rejects more than 24 hours a day and keeps the values after a failed save'
   await page.getByTestId('save-usage').click();
   await expect(page.getByText('Database unavailable')).toHaveCount(1);
   expect(posts).toBe(1);
+  // A failed save never shows the success check.
+  // The check would show for 1200ms, so read the classes once instead of waiting for them to change.
+  expect(await page.getByTestId('save-usage').getAttribute('class')).not.toContain('async-done');
   await expect(page.getByLabel('Hours worked')).toHaveValue('8');
   await expect(page.getByLabel('Fuel (liters)')).toHaveValue('40');
 });

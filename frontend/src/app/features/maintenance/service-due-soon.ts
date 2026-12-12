@@ -2,7 +2,7 @@ import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, switchMap } from 'rxjs';
 
@@ -23,11 +23,10 @@ import { serviceDueRemaining } from './service-due';
  */
 @Component({
   selector: 'app-service-due-soon',
-  imports: [
+  imports: [Skeleton, 
     DatePipe,
     EquipmentImage,
     MatButtonModule,
-    MatProgressBarModule,
     RouterLink,
     StatusBadge,
     TitleCasePipe,
@@ -47,7 +46,7 @@ import { serviceDueRemaining } from './service-due';
         }
       </div>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading service due" />
+        <app-skeleton label="Loading service due" />
       } @else if (failed()) {
         <div class="empty-state">
           <span class="material-symbols-rounded" aria-hidden="true">error</span>

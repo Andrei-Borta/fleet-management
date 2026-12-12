@@ -27,8 +27,12 @@
   --color-surface-hover: #f7f8f9;
   --color-sidenav: var(--color-surface);
   --color-sidenav-text: #2b3038;
-  --color-border: #e3e6ea;
-  --color-border-soft: #eef0f2;
+  // Translucent, so borders blend with whatever surface is behind (STYLE_GUIDE §6.7).
+  // Over white they match the old solid #e3e6ea / #eef0f2.
+  --color-border: rgb(15 30 50 / 11%);
+  --color-border-soft: rgb(15 30 50 / 6.5%);
+  --color-skeleton: rgb(15 30 50 / 7%);
+  --color-skeleton-shine: rgb(255 255 255 / 60%);
   --color-text: #111418;
   --color-text-2: #2b3038;
   --color-text-muted: #5e6570;
@@ -117,6 +121,11 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-island: 8px;
+
+  // Motion (STYLE_GUIDE §6.7).
+  --press-scale: 0.97;
+  --motion-press: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-enter: 180ms cubic-bezier(0.2, 0, 0, 1);
   --island-gap: 2px;
   --border-frame: 1px;
   --shadow-island: 0 1px 2px rgb(17 20 24 / 4%), 0 4px 12px rgb(17 20 24 / 3%);
@@ -157,8 +166,10 @@
   --color-surface-hover: #171a1f;
   --color-sidenav: var(--color-surface);
   --color-sidenav-text: #d3d7dc;
-  --color-border: #262a30;
-  --color-border-soft: #1e2227;
+  --color-border: rgb(255 255 255 / 9%);
+  --color-border-soft: rgb(255 255 255 / 5.5%);
+  --color-skeleton: rgb(255 255 255 / 6%);
+  --color-skeleton-shine: rgb(255 255 255 / 6%);
   --color-text: #e9ebee;
   --color-text-2: #d3d7dc;
   --color-text-muted: #9aa1ab;

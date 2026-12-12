@@ -67,3 +67,46 @@ test('lists, sorts and filters the fleet', async ({ page }) => {
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Crawler excavator');
 });
+
+test('search waits for typing to pause before filtering', async ({ page }) => {
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [
+        { id: 1, name: 'Crawler excavator', type: 'excavator', status: 'available', engine_hours: 10, hourly_cost: 100 },
+        { id: 2, name: 'Tower crane', type: 'crane', status: 'available', engine_hours: 20, hourly_cost: 100 },
+      ],
+    }),
+  );
+  await page.goto('/equipment');
+  const rows = page.getByRole('table', { name: 'Equipment' }).locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('textbox', { name: 'Search by name' }).pressSequentially('crane', { delay: 40 });
+  // Right after the last key the list has not filtered yet.
+  expect(await rows.count()).toBe(2);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Tower crane');
+});
+
+test('equipment photos show a blurred placeholder until they load', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/equipment/*.webp', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [{ id: 1, name: 'Crawler excavator', type: 'excavator', status: 'available', engine_hours: 10, hourly_cost: 100 }],
+    }),
+  );
+  await page.goto('/equipment');
+  const image = page.locator('app-equipment-image').first();
+  await expect(image).toBeVisible();
+  const placeholder = image.locator('.placeholder');
+  await expect(placeholder).toHaveCSS('background-image', /data:image\/webp/);
+  await expect(placeholder).toHaveCSS('filter', /blur/);
+  await expect(image.locator('img')).toHaveCSS('opacity', '0');
+  release();
+  await expect(image).toHaveClass(/loaded/);
+  await expect(image.locator('img')).toHaveCSS('opacity', '1');
+});

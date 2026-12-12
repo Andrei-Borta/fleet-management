@@ -7,7 +7,7 @@
     <span class="card-icon material-symbols-rounded" aria-hidden="true">local_gas_station</span>Log usage
   </h2>
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading usage data" />
+    <app-skeleton label="Loading usage data" />
   } @else if (failed()) {
     <div class="empty-state">
       <p>Usage data could not be loaded.</p>
@@ -82,9 +82,11 @@
           mat-flat-button
           type="submit"
           [disabled]="saving()"
+          [appAsyncButton]="saving()"
+          [asyncFailed]="saveFailed()"
           data-testid="save-usage"
         >
-          {{ saving() ? 'Saving…' : 'Save usage' }}
+          Save usage
         </button>
         </div>
       </div>

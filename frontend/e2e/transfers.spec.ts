@@ -1,5 +1,6 @@
 import { loginAs, tokenRole } from './support/auth';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/sites', (route) => route.fulfill({ json: [] }));
@@ -89,10 +90,11 @@ test.describe('Transfers tab in the approvals inbox', () => {
       return route.fulfill({ json: { ...transfers[2], status: 'rejected' } });
     });
     await page.getByRole('tab', { name: 'Requested', exact: true }).click();
-    await page.getByRole('button', { name: 'Reject transfer 3', exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    const reject = page.getByRole('button', { name: 'Reject transfer 3', exact: true });
+    await reject.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(rejected).toBe(false);
-    await page.getByRole('dialog').getByRole('button', { name: 'Reject', exact: true }).click();
+    await holdToConfirm(reject);
     await expect(page.getByText('Transfer rejected')).toBeVisible();
     expect(rejected).toBe(true);
   });

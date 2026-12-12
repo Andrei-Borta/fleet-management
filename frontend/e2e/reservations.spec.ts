@@ -1,5 +1,6 @@
 import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) =>
@@ -77,13 +78,11 @@ test('role changes hide approvals and cancellation requires confirmation', async
   await loginAs(page, 'site_manager');
   await page.goto('/reservations');
   await expect(page.getByRole('button', { name: 'Approve reservation 1' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Cancel reservation 1', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  const cancel = page.getByRole('button', { name: 'Cancel reservation 1', exact: true });
+  await cancel.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(cancelled).toBe(false);
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Cancel reservation', exact: true })
-    .click();
+  await holdToConfirm(cancel);
   await expect(page.getByText('No reservations match these filters.')).toBeVisible();
   expect(cancelled).toBe(true);
   await loginAs(page, 'operator');
@@ -94,7 +93,7 @@ test('role changes hide approvals and cancellation requires confirmation', async
   ).toHaveCount(0);
 });
 
-test('conflict preserves request and rejection uses confirmation', async ({ page }) => {
+test('conflict preserves request and rejection needs a hold', async ({ page }) => {
   await page.route('**/reservations/1/approve', (route) =>
     route.fulfill({ status: 409, json: { detail: 'Equipment is already booked', conflicts: [] } }),
   );
@@ -104,8 +103,7 @@ test('conflict preserves request and rejection uses confirmation', async ({ page
   await page.goto('/reservations');
   await page.getByRole('button', { name: 'Approve reservation 1', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Equipment is already booked');
-  await page.getByRole('button', { name: 'Reject reservation 1', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Reject', exact: true }).click();
+  await holdToConfirm(page.getByRole('button', { name: 'Reject reservation 1', exact: true }));
   await expect(page.getByText('No reservations match these filters.')).toBeVisible();
 });
 
@@ -206,8 +204,7 @@ test('site managers can cancel approved bookings only before they start', async 
   await page.getByRole('tab', { name: 'Approved' }).click();
 
   await expect(page.getByRole('button', { name: 'Cancel reservation 4', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Cancel reservation 3', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel reservation', exact: true }).click();
+  await holdToConfirm(page.getByRole('button', { name: 'Cancel reservation 3', exact: true }));
   await expect(page.getByText('Reservation cancelled', { exact: true })).toBeVisible();
   expect(cancelled).toEqual([3]);
   await expect(page.getByRole('row')).toHaveCount(2);

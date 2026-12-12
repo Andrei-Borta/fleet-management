@@ -1,6 +1,6 @@
 <div [attr.aria-busy]="loading() || saving()">
-  @if (loading() || saving()) {
-    <mat-progress-bar mode="indeterminate" [attr.aria-label]="loading() ? 'Loading equipment' : 'Reporting defect'" />
+  @if (loading()) {
+    <app-skeleton label="Loading equipment" />
   }
   @if (failed()) {
     <div class="empty-state">
@@ -77,7 +77,7 @@
       }
       <div class="form-actions">
         <button mat-button type="button" [disabled]="saving()" (click)="cancelled.emit()">Cancel</button>
-        <button mat-flat-button type="submit" data-testid="submit-defect" [disabled]="saving()">Report defect</button>
+        <button mat-flat-button type="submit" data-testid="submit-defect" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="saveFailed() || !!conflict()">Report defect</button>
       </div>
     </form>
   }

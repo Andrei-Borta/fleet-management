@@ -1,6 +1,7 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 
 import { ThemeService } from '../../core/theme.service';
+import { EQUIPMENT_PLACEHOLDERS } from './equipment-placeholders';
 
 /** Equipment types that have their own photo in `public/equipment/`. Anything else uses `generic`. */
 export const EQUIPMENT_PHOTO_TYPES = ['excavator', 'crane', 'loader', 'bulldozer', 'compactor'] as const;
@@ -18,8 +19,11 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
  */
 @Component({
   selector: 'app-equipment-image',
-  template: `<img [src]="src()" [alt]="alt()" loading="lazy" decoding="async" draggable="false" />`,
-  host: { '[class]': 'size()' },
+  template: `
+    <span class="placeholder" aria-hidden="true" [style.background-image]="'url(' + placeholder() + ')'"></span>
+    <img [src]="src()" [alt]="alt()" loading="lazy" decoding="async" draggable="false" (load)="loaded.set(true)" />
+  `,
+  host: { '[class]': 'size()', '[class.loaded]': 'loaded()' },
   styles: `
     :host {
       display: inline-grid;
@@ -32,6 +36,30 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
       width: 100%;
       height: 100%;
       object-fit: contain;
+      grid-area: 1 / 1;
+      opacity: 0;
+      transition: opacity 240ms ease-out;
+    }
+    /* A blurred 24px copy holds the frame until the photo arrives, then fades out under it. */
+    .placeholder {
+      grid-area: 1 / 1;
+      align-self: stretch;
+      justify-self: stretch;
+      background: center / contain no-repeat;
+      filter: blur(6px);
+      transition: opacity 240ms ease-out;
+    }
+    :host(.loaded) img {
+      opacity: 1;
+    }
+    :host(.loaded) .placeholder {
+      opacity: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      img,
+      .placeholder {
+        transition: none;
+      }
     }
     :host(.thumb) {
       width: 52px;
@@ -72,4 +100,17 @@ export class EquipmentImage {
   readonly alt = input('');
   private readonly theme = inject(ThemeService);
   protected readonly src = computed(() => equipmentPhoto(this.type(), this.theme.isDark()));
+  protected readonly placeholder = computed(() => {
+    const file = this.src().slice('equipment/'.length, -'.webp'.length);
+    return EQUIPMENT_PLACEHOLDERS[file] ?? '';
+  });
+  protected readonly loaded = signal(false);
+
+  constructor() {
+    // A new photo (type or theme change) starts blurred again until it loads.
+    effect(() => {
+      this.src();
+      this.loaded.set(false);
+    });
+  }
 }

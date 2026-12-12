@@ -8,16 +8,13 @@
   [attr.data-save-failed]="saveFailed()"
 >
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading reservation form" />
+    <app-skeleton label="Loading reservation form" />
   } @else if (failed()) {
     <div class="empty-state">
       <p>Reservation form could not be loaded.</p>
       <button mat-stroked-button (click)="load()">Retry</button>
     </div>
-  } @else if (saving()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Sending request" />
-    <p class="request-loading" role="status">Sending request…</p>
-  } @else if (conflict()?.alternatives?.length) {
+    } @else if (conflict()?.alternatives?.length) {
     @if (conflict(); as issue) {
     <section class="conflict" aria-labelledby="conflict-heading">
       <h2 id="conflict-heading">Equipment unavailable</h2>
@@ -192,7 +189,7 @@
                 Choose a valid date range to check availability.
               </p>
             } @else if (availability() === 'loading') {
-              <mat-progress-bar mode="indeterminate" aria-label="Checking equipment availability" />
+              <app-skeleton label="Checking equipment availability" />
             } @else if (availability() === 'failed') {
               <p class="text-muted" role="status">Availability could not be checked.</p>
               <button mat-stroked-button type="button" (click)="retryEquipmentAvailability()">
@@ -269,7 +266,7 @@
       </div>
       <div class="form-actions">
         <a mat-button routerLink="/reservations">Cancel</a>
-        <button mat-flat-button type="submit" [disabled]="saving()">Submit request</button>
+        <button mat-flat-button type="submit" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="saveFailed()">Submit request</button>
       </div>
     </form>
   }

@@ -1,12 +1,12 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { finalize, forkJoin } from 'rxjs';
@@ -19,6 +19,8 @@ import { Site } from '../sites/sites.models';
 import { SitesService } from '../sites/sites.service';
 import { OperationsService } from './operations.service';
 import { UsageCreate, UsageRead } from './operations.models';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 interface UsageGroup {
   equipment_id: number;
@@ -30,7 +32,7 @@ interface UsageGroup {
 
 @Component({
   selector: 'app-usage-log',
-  imports: [
+  imports: [AsyncButton, Skeleton, 
     EquipmentImage,
     DatePipe,
     DecimalPipe,
@@ -38,7 +40,6 @@ interface UsageGroup {
     MatFormFieldModule,
     MatInputModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatSelectModule,
     MatTableModule,
     ReactiveFormsModule,
@@ -48,6 +49,7 @@ interface UsageGroup {
 })
 /** Daily hours and fuel per machine and site, with totals and history. */
 export class UsageLog {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(OperationsService);
   private readonly equipmentApi = inject(EquipmentService);
   private readonly sitesApi = inject(SitesService);
@@ -64,6 +66,8 @@ export class UsageLog {
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
+  /** The last save failed: the submit button shows no success check. */
+  protected readonly saveFailed = signal(false);
   protected readonly selectedEquipment = signal<number | null>(null);
   protected readonly selectedSite = signal<number | null>(null);
   protected readonly totalsPage = signal(0);
@@ -190,10 +194,13 @@ export class UsageLog {
       site_id === null ||
       hours === null ||
       fuel_liters === null
-    )
+    ) {
+      shakeInvalid(this.host.nativeElement);
       return;
+    }
 
     const payload: UsageCreate = { equipment_id, site_id, date, hours, fuel_liters };
+    this.saveFailed.set(false);
     this.saving.set(true);
     this.api
       .logUsage(payload)
@@ -207,7 +214,7 @@ export class UsageLog {
           this.load();
         },
         // The error interceptor reports the failure; the form keeps the values for a retry.
-        error: () => undefined,
+        error: () => this.saveFailed.set(true),
       });
   }
 }

@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,7 +12,7 @@ import { finalize } from 'rxjs';
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Transfer } from './transfers.models';
@@ -20,12 +20,12 @@ import { TransfersService } from './transfers.service';
 
 @Component({
   selector: 'app-transfers-inbox',
-  imports: [
+  imports: [Skeleton, 
+    HoldToConfirm,
     DatePipe,
     EquipmentImage,
     MatButtonModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     MatTabsModule,
     MatTooltipModule,
@@ -37,7 +37,6 @@ import { TransfersService } from './transfers.service';
 export class TransfersInbox {
   private readonly api = inject(TransfersService);
   private readonly feedback = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly roles = inject(RoleService);
   protected readonly items = signal<Transfer[]>([]);
@@ -89,27 +88,17 @@ export class TransfersInbox {
 
   protected act(t: Transfer, action: 'approve' | 'reject' | 'complete'): void {
     if (this.busy() !== null || !this.roles.can('transfers.decide')) return;
-    if (action === 'approve' || action === 'complete') {
-      this.submit(t, action);
-      return;
-    }
-    this.confirm
-      .confirm({
-        title: 'Reject transfer?',
-        message: `This closes the request for ${t.equipment.name}.`,
-        confirmLabel: 'Reject',
-        destructive: true,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmed) => {
-        if (confirmed) this.submit(t, action);
-      });
+    // Reject arrives here only after a full hold on its button.
+    this.submit(t, action);
   }
 
   private submit(t: Transfer, action: 'approve' | 'reject' | 'complete'): void {
     if (this.busy() !== null || !this.roles.can('transfers.decide')) return;
     this.busy.set(t.id);
     this.message.set('');
+    // Optimistic: the row shows its new status at once; a refusal reloads the list.
+    const status = ({ approve: 'approved', reject: 'rejected', complete: 'completed' } as const)[action];
+    this.items.update((items) => items.map((item) => (item.id === t.id ? { ...item, status } : item)));
     this.api
       .act(t.id, action)
       .pipe(

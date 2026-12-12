@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
@@ -23,12 +23,11 @@ const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 
 
 @Component({
   selector: 'app-map-page',
-  imports: [
+  imports: [Skeleton, 
     FleetMap,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
-    MatProgressBarModule,
     MatSelectModule,
     PageHeader,
     StatusBadge,

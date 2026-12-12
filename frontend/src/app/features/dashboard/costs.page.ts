@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { finalize } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { SiteCost } from './costs.models';
@@ -17,7 +17,7 @@ import { formatRon } from './costs.format';
 
 @Component({
   selector: 'app-costs-page',
-  imports: [
+  imports: [Skeleton, 
     MatTooltipModule,
     FormsModule,
     RouterLink,
@@ -26,7 +26,6 @@ import { formatRon } from './costs.format';
     MatSelectModule,
     MatTableModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     PageHeader,
   ],
   templateUrl: './costs.page.html',

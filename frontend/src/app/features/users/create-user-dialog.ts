@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,10 +11,12 @@ import { asConflict } from '../../core/api-error';
 import { ROLES } from '../../core/role.service';
 import type { User } from './users.models';
 import { UsersService } from './users.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 @Component({
   selector: 'app-create-user-dialog',
-  imports: [
+  imports: [AsyncButton, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -32,6 +34,7 @@ import { UsersService } from './users.service';
   `,
 })
 export class CreateUserDialog {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly service = inject(UsersService);
   private readonly dialog = inject<MatDialogRef<CreateUserDialog, User>>(MatDialogRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -39,6 +42,8 @@ export class CreateUserDialog {
 
   protected readonly roles = ROLES;
   protected readonly saving = signal(false);
+  /** The last save failed: the submit button shows no success check. */
+  protected readonly saveFailed = signal(false);
   protected readonly form = this.fb.nonNullable.group({
     full_name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],
     email: [
@@ -57,8 +62,12 @@ export class CreateUserDialog {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const { full_name, email, role, password } = this.form.getRawValue();
-    if (this.form.invalid || !role) return;
+    if (this.form.invalid || !role) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
 
+    this.saveFailed.set(false);
     this.saving.set(true);
     this.dialog.disableClose = true;
     this.form.disable();
@@ -69,6 +78,7 @@ export class CreateUserDialog {
         next: (user) => this.dialog.close(user),
         error: (error: unknown) => {
           this.form.enable();
+          this.saveFailed.set(true);
           this.saving.set(false);
           this.dialog.disableClose = false;
           const conflict = asConflict(error);

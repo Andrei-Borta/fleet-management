@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 
@@ -19,18 +19,18 @@ const MAX_ROWS = 5;
 /** When the next services are expected, from each machine's recent usage (`GET /recommendations/maintenance`). */
 @Component({
   selector: 'app-service-forecast-widget',
-  imports: [DatePipe, EquipmentImage, MatButtonModule, MatProgressBarModule, RouterLink],
+  imports: [Skeleton, DatePipe, EquipmentImage, MatButtonModule, RouterLink],
   template: `
     <section class="card" aria-labelledby="forecast-heading" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading service forecast" />
-      }
       <div class="card-header">
         <span class="card-icon material-symbols-rounded" aria-hidden="true">insights</span>
         <h2 id="forecast-heading">Service forecast</h2>
         <span class="spacer"></span>
         <a class="header-link" routerLink="/maintenance">View maintenance<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
       </div>
+      @if (loading()) {
+        <app-skeleton label="Loading service forecast" />
+      }
       @if (failed()) {
         <div class="empty-state">
           <p>Service forecast could not be loaded.</p>

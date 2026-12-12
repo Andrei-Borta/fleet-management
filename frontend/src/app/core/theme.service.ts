@@ -34,8 +34,14 @@ export class ThemeService {
     }
   }
 
+  /** Switches the tokens with transitions off for that frame, so nothing fades between themes. */
   private apply(theme: Theme): void {
-    this.document.documentElement.dataset['theme'] = theme;
+    const root = this.document.documentElement;
+    root.classList.add('theme-switching');
+    root.dataset['theme'] = theme;
+    // Reading a style forces the new colours to apply before transitions come back.
+    void this.document.defaultView?.getComputedStyle(root).color;
+    this.document.defaultView?.requestAnimationFrame(() => root.classList.remove('theme-switching'));
   }
 
   private readStored(): Theme | null {

@@ -7,7 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, finalize, forkJoin, map, merge, of, startWith, Subject, switchMap } from 'rxjs';
@@ -21,11 +21,14 @@ import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
 import { AlternativeEquipment, ReservationConflictBody, ReservationCreate } from './reservations.models';
 import { ReservationsService } from './reservations.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
+import { debounced } from '../../shared/debounce/debounced';
 
 @Component({
   selector: 'app-reservation-form-page',
-  imports: [
-    DatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSelectModule,
+  imports: [AsyncButton, Skeleton, 
+    DatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     OverlayModule, PageHeader, ReactiveFormsModule, RouterLink, StatusBadge,
   ],
   templateUrl: './reservation-form.page.html',
@@ -65,6 +68,7 @@ import { ReservationsService } from './reservations.service';
   `,
 })
 export class ReservationFormPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(ReservationsService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
@@ -81,6 +85,8 @@ export class ReservationFormPage {
   protected readonly conflict = signal<ReservationConflictBody | null>(null);
   protected readonly pickerOpen = signal(false);
   protected readonly search = signal('');
+  /** The search the list filters by: follows `search` once typing pauses. */
+  private readonly query = debounced(this.search);
   protected readonly category = signal('');
   protected readonly equipmentDisplay = this.fb.nonNullable.control('');
   protected readonly availability = signal<'unknown' | 'loading' | 'ready' | 'failed'>('unknown');
@@ -92,7 +98,7 @@ export class ReservationFormPage {
     [...new Set(this.equipment().map((item) => item.type))].sort((a, b) => a.localeCompare(b)),
   );
   protected readonly filteredEquipment = computed(() => {
-    const search = this.search().trim().toLocaleLowerCase();
+    const search = this.query().trim().toLocaleLowerCase();
     const category = this.category();
     return this.equipment().filter((item) =>
       (!category || item.type === category) && item.name.toLocaleLowerCase().includes(search),
@@ -228,7 +234,10 @@ export class ReservationFormPage {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const { site_id, equipment_id, start_date, end_date, note } = this.form.getRawValue();
-    if (this.form.invalid || site_id === null || equipment_id === null) return;
+    if (this.form.invalid || site_id === null || equipment_id === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
     const request: ReservationCreate = {
       site_id, equipment_id, start_date, end_date, note: note || null,
     };

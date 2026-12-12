@@ -174,3 +174,21 @@ test.describe('HTTP error interceptor', () => {
     await expect(errorSnackbar(page)).toHaveCount(0);
   });
 });
+
+test('an invalid submit shakes the empty fields and focuses the first', async ({ page }) => {
+  await page.goto('/sites/new');
+  await expect(page.getByTestId('save-site')).toBeVisible();
+  // The class lives only for the 320ms animation: record every field that gets it.
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { shaken: string[] }).shaken = []);
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const el = record.target as HTMLElement;
+        if (el.classList.contains('shake')) seen.push(el.querySelector('mat-label')?.textContent ?? '');
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  });
+  await page.getByTestId('save-site').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shaken: string[] }).shaken.length)).toBeGreaterThan(0);
+  await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+});

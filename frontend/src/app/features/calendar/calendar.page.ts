@@ -8,7 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
@@ -18,6 +18,7 @@ import { Site } from '../sites/sites.models';
 import { CalendarEvent } from './calendar.models';
 import { CalendarService } from './calendar.service';
 import { CalendarEventDialog } from './event-dialog';
+import { Press } from '../../shared/press/press';
 
 function iso(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -36,7 +37,7 @@ const OPEN_END = '9999-12-31';
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [
+  imports: [Press, Skeleton, 
     MatTableModule,
     MatPaginatorModule,
     DatePipe,
@@ -44,7 +45,6 @@ const OPEN_END = '9999-12-31';
     MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatProgressBarModule,
     MatTooltipModule,
     PageHeader,
     EquipmentImage,

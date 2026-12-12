@@ -25,10 +25,11 @@ import { ThemeService } from './core/theme.service';
 import { PageHeaderHost } from './shared/page-header/page-header-host';
 import { SHELL_WIDE_QUERY } from './shared/page-header/page-header';
 import { NotificationsFeedService } from './features/notifications/notifications.service';
+import { Press } from './shared/press/press';
 
 @Component({
   selector: 'app-root',
-  imports: [
+  imports: [Press, 
     DatePipe,
     PortalModule,
     RouterOutlet,

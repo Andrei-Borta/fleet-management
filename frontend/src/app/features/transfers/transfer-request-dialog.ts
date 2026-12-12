@@ -1,11 +1,11 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 
@@ -16,6 +16,8 @@ import { Location } from '../locations/locations.models';
 import { LocationsService } from '../locations/locations.service';
 import { Transfer, TransferCreate } from './transfers.models';
 import { TransfersService } from './transfers.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 export interface TransferRequestDialogData {
   equipment: Equipment;
@@ -30,12 +32,11 @@ function todayIso(): string {
 
 @Component({
   selector: 'app-transfer-request-dialog',
-  imports: [
+  imports: [AsyncButton, Skeleton, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     MatSelectModule,
     ReactiveFormsModule,
   ],
@@ -50,6 +51,7 @@ function todayIso(): string {
   `,
 })
 export class TransferRequestDialog {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly data = inject<TransferRequestDialogData>(MAT_DIALOG_DATA);
   private readonly locationsApi = inject(LocationsService);
   private readonly api = inject(TransfersService);
@@ -101,7 +103,10 @@ export class TransferRequestDialog {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const { to_location_id, transfer_date, note } = this.form.getRawValue();
-    if (this.form.invalid || to_location_id === null) return;
+    if (this.form.invalid || to_location_id === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
     const request: TransferCreate = {
       equipment_id: this.data.equipment.id,
       to_location_id,

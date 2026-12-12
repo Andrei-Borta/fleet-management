@@ -3,14 +3,14 @@ import { Component, computed, DestroyRef, inject, output, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin, Subscription } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { toLocalIsoDate } from '../../shared/date-utils';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { EquipmentService } from '../equipment/equipment.service';
@@ -27,11 +27,11 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
 /** Open defects waiting for a repair, and interventions by status (mechanic view). */
 @Component({
   selector: 'app-maintenance-board',
-  imports: [
+  imports: [Skeleton, 
+    HoldToConfirm,
     CurrencyPipe,
     DatePipe,
     MatButtonModule,
-    MatProgressBarModule,
     RouterLink,
     EquipmentImage,
     TitleCasePipe,
@@ -39,7 +39,7 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
   template: `
     @if (loading()) {
       <section class="card full">
-        <mat-progress-bar mode="indeterminate" aria-label="Loading maintenance" />
+        <app-skeleton label="Loading maintenance" />
       </section>
     } @else if (failed()) {
       <section class="card full">
@@ -87,7 +87,9 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
                       mat-button
                       class="row-action compact"
                       [disabled]="busy()"
-                      (click)="resolveDefect(defect)"
+                      appHoldToConfirm
+                      [hint]="'Hold to resolve as a false alarm'"
+                      (confirmed)="resolveDefect(defect)"
                       [attr.aria-label]="'Resolve defect ' + defect.id + ' as a false alarm'"
                     >
                       Resolve
@@ -176,7 +178,9 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
                     <button
                       mat-stroked-button
                       [disabled]="busy()"
-                      (click)="move(item, 'done')"
+                      appHoldToConfirm
+                      [hint]="'Hold to complete. Parts and labour cannot be changed afterwards.'"
+                      (confirmed)="move(item, 'done')"
                       [attr.aria-label]="'Complete intervention ' + item.id"
                     >
                       Complete
@@ -375,7 +379,6 @@ export class MaintenanceBoard {
   private readonly api = inject(MaintenanceService);
   private readonly equipment = inject(EquipmentService);
   private readonly notifications = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly roles = inject(RoleService);
@@ -470,55 +473,32 @@ export class MaintenanceBoard {
       });
   }
 
-  /** A false alarm: close the defect without a repair. */
+  /** A false alarm: close the defect without a repair. Held to confirm; optimistic, back on failure. */
   protected resolveDefect(defect: Defect): void {
-    // Busy while the confirm is open, so a double click can't open a second one.
     this.busy.set(true);
-    this.confirm
-      .confirm({
-        title: 'Resolve defect?',
-        message: `Mark "${defect.description}" on ${this.equipmentName(defect.equipment_id)} as a false alarm. No repair is planned.`,
-        confirmLabel: 'Resolve',
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmed) => {
-        if (!confirmed) {
-          this.busy.set(false);
-          return;
-        }
-        this.api
-          .resolveDefect(defect.id)
-          .pipe(
-            takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.busy.set(false)),
-          )
-          .subscribe({
-            next: () => {
-              this.defects.update((items) => items.filter((item) => item.id !== defect.id));
-              this.notifications.success('Defect resolved');
-              this.statusChanged.emit();
-            },
-            error: (error: unknown) => this.showConflict(error),
-          });
+    const before = this.defects();
+    this.defects.set(before.filter((item) => item.id !== defect.id));
+    this.api
+      .resolveDefect(defect.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.busy.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.notifications.success('Defect resolved');
+          this.statusChanged.emit();
+        },
+        error: (error: unknown) => {
+          this.defects.set(before);
+          this.showConflict(error);
+        },
       });
   }
 
+  /** Start is a click; Complete locks parts and labour, so it is held to confirm. */
   protected move(item: Intervention, status: 'in_progress' | 'done'): void {
-    if (status === 'in_progress') {
-      this.update(item, status, 'Intervention started');
-      return;
-    }
-    // Busy while the confirm is open, so a double click can't open a second one.
-    this.busy.set(true);
-    this.confirm
-      .confirm({
-        title: 'Complete intervention?',
-        message: 'Parts and labour cannot be changed afterwards.',
-        confirmLabel: 'Complete',
-      })
-      .subscribe((confirmed) =>
-        confirmed ? this.update(item, status, 'Intervention completed') : this.busy.set(false),
-      );
+    this.update(item, status, status === 'done' ? 'Intervention completed' : 'Intervention started');
   }
 
   protected openCosts(item: Intervention): void {
@@ -533,8 +513,10 @@ export class MaintenanceBoard {
     });
   }
 
+  /** Optimistic: the card moves column at once and moves back if the server refuses. */
   private update(item: Intervention, status: InterventionStatus, message: string): void {
     this.busy.set(true);
+    this.replace({ ...item, status });
     this.api
       .updateIntervention(item.id, { status })
       .pipe(finalize(() => this.busy.set(false)))
@@ -544,7 +526,10 @@ export class MaintenanceBoard {
           this.notifications.success(message);
           this.statusChanged.emit();
         },
-        error: (error: unknown) => this.showConflict(error),
+        error: (error: unknown) => {
+          this.replace(item);
+          this.showConflict(error);
+        },
       });
   }
 

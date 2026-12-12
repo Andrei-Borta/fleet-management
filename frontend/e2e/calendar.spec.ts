@@ -127,7 +127,7 @@ test('event details support keyboard access and return focus', async ({ page }) 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.cdk-overlay-pane')).toHaveCount(0);
   await expect(event).toBeFocused();
 });
 
@@ -189,4 +189,75 @@ test('event details capitalise the type and the legend lists finished maintenanc
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Mobile crane', { exact: true })).toBeVisible();
   await expect(dialog.getByText('Starts', { exact: true })).toBeVisible();
+});
+
+test('a focused event bar passes under the machine column when the timeline scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/calendar');
+  await page.getByRole('combobox', { name: 'View', exact: true }).click();
+  await page.getByRole('option', { name: 'Month', exact: true }).click();
+  await expect(page.locator('.cdk-overlay-backdrop')).toHaveCount(0);
+  const timeline = page.getByRole('region', { name: /Fleet timeline/ });
+  const bar = timeline.locator('button.event').first();
+  // Closing the event dialog leaves keyboard focus (and its ring) on the bar.
+  await bar.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cdk-overlay-pane')).toHaveCount(0);
+  await expect(bar).toBeFocused();
+  const hit = await timeline.evaluate((el) => {
+    const event = el.querySelector<HTMLElement>('button.event:focus')!;
+    const machine = event.closest('tr')!.querySelector('th.machine-head')!;
+    // Scroll until the bar's start sits well inside the machine column.
+    el.scrollLeft += event.getBoundingClientRect().left - machine.getBoundingClientRect().right + 120;
+    const box = event.getBoundingClientRect();
+    const target = document.elementFromPoint(box.left + 15, box.top + box.height / 2);
+    return target?.closest('.machine-head') ? 'machine' : (target?.className.toString() ?? 'none');
+  });
+  expect(hit).toBe('machine');
+});
+
+test('the Machine header cell stays above the day headers when the timeline scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/calendar');
+  await page.getByRole('combobox', { name: 'View', exact: true }).click();
+  await page.getByRole('option', { name: 'Month', exact: true }).click();
+  await expect(page.locator('.cdk-overlay-backdrop')).toHaveCount(0);
+  const timeline = page.getByRole('region', { name: /Fleet timeline/ });
+  const hit = await timeline.evaluate((el) => {
+    el.scrollLeft = 400;
+    const corner = el.querySelector('th.mat-mdc-header-cell.machine-head')!.getBoundingClientRect();
+    const target = document.elementFromPoint(corner.right - 10, corner.top + corner.height / 2);
+    return target?.closest('.machine-head') ? 'machine' : (target?.textContent?.trim() ?? 'none');
+  });
+  expect(hit).toBe('machine');
+});
+
+test('the period and filter controls stay usable above the loading overlay on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/reservations/calendar?**', async (route) => {
+    await waiting;
+    await route.fulfill({ json: [] });
+  });
+  try {
+    await page.goto('/calendar');
+    await expect(page.getByTestId('page-loading')).toBeVisible();
+    const controls = page.locator('.cal-bar').locator('button, mat-select');
+    expect(await controls.count()).toBeGreaterThan(3);
+    // The overlay must not sit on top of any control: each control is what a tap at its centre hits.
+    const covered = await controls.evaluateAll((elements) =>
+      elements
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return !hit || !(element.contains(hit) || hit.contains(element) || element.closest('mat-form-field')?.contains(hit));
+        })
+        .map((element) => element.getAttribute('aria-label') ?? element.textContent?.trim()),
+    );
+    expect(covered).toEqual([]);
+  } finally {
+    release();
+  }
 });

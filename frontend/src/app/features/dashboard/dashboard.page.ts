@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import {
   BarController,
   BarElement,
@@ -29,10 +29,13 @@ import { MaintenanceService } from '../maintenance/maintenance.service';
 import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
+import { FleetMapWidget } from './fleet-map.widget';
 import { ServiceDueWidget } from './service-due.widget';
 import { ServiceForecastWidget } from './service-forecast.widget';
 import { OperatingCostsWidget } from './operating-costs.widget';
 import { pickSpotlights, Spotlight } from './spotlight';
+import { Press } from '../../shared/press/press';
+import { Swipe } from '../../shared/swipe/swipe';
 
 /** Status → token family (`--status-<tone>-*`). */
 const STATUS_TONE: Record<EquipmentStatus, string> = {
@@ -58,9 +61,8 @@ const CAROUSEL_INTERVAL_MS = 7000;
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [
-    PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
-    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
+  imports: [Swipe, Press, Skeleton, 
+    PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink, BaseChartDirective, PendingRequestsWidget, FleetMapWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
   providers: [provideCharts({
@@ -75,7 +77,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     </app-page-header>
     <section aria-label="Fleet overview" [attr.aria-busy]="loading()">
       @if (loading() && !fleet()) {
-        <div class="card"><mat-progress-bar data-testid="fleet-loading" mode="indeterminate" /></div>
+        <div class="card"><app-skeleton data-testid="fleet-loading"  label="Loading fleet overview" /></div>
       } @else if (failed() && !fleet()) {
         <div class="card empty-state">
           <p>Fleet availability could not be loaded.</p>
@@ -101,8 +103,11 @@ const CAROUSEL_INTERVAL_MS = 7000;
         </ng-template>
         @if (spotlight(); as spot) {
           <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Top priorities"
+            (appSwipe)="step($event)"
             (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
-            (focusin)="paused.set(true)" (focusout)="paused.set(false)">
+            (focusin)="paused.set(true)" (focusout)="paused.set(false)"
+            (pointerdown)="touchPause($event, true)" (pointerup)="touchPause($event, false)"
+            (pointercancel)="touchPause($event, false)">
           <app-equipment-hero
             class="hero"
             [class.slide]="sliding()"
@@ -145,11 +150,11 @@ const CAROUSEL_INTERVAL_MS = 7000;
             }
             @if (spotlights().length > 1) {
               <div heroFacts class="carousel-controls">
-                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (click)="step(-1)">
+                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (appPress)="step(-1)">
                   <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
                 </button>
                 <span class="carousel-count num" aria-live="polite">{{ spotIndex() + 1 }} / {{ spotlights().length }}</span>
-                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (click)="step(1)">
+                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (appPress)="step(1)">
                   <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
                 </button>
               </div>
@@ -166,7 +171,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
       }
     </section>
     <div class="dash-grid">
-      <app-service-due-widget class="span-7" />
+      <app-fleet-map-widget class="span-7" />
       @if (fleet(); as data) {
           <section class="card fleet-status span-5" aria-labelledby="status-heading">
             <div class="card-header">
@@ -214,7 +219,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
           </section>
           <section class="card utilization-card span-7" aria-labelledby="utilization-heading">
             @if (loading()) {
-              <mat-progress-bar class="chart-progress" mode="indeterminate" aria-label="Updating utilization" />
+              <app-skeleton class="chart-skeleton" label="Updating utilization" shape="block" />
             }
             <div class="card-header">
               <span class="card-icon material-symbols-rounded" aria-hidden="true">monitoring</span>
@@ -246,9 +251,9 @@ const CAROUSEL_INTERVAL_MS = 7000;
               </ul>
               @if (data.utilization.length > pageSize) {
                 <div class="chart-pagination">
-                  <button mat-stroked-button (click)="changePage(-1)" [disabled]="page() === 0"><span class="pagination-label"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Previous</span></button>
+                  <button mat-stroked-button (appPress)="changePage(-1)" [disabled]="page() === 0"><span class="pagination-label"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Previous</span></button>
                   <span class="text-muted num">{{ page() + 1 }} / {{ pageCount() }}</span>
-                  <button mat-stroked-button (click)="changePage(1)" [disabled]="page() + 1 >= pageCount()"><span class="pagination-label">Next <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></span></button>
+                  <button mat-stroked-button (appPress)="changePage(1)" [disabled]="page() + 1 >= pageCount()"><span class="pagination-label">Next <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></span></button>
                 </div>
               }
             }
@@ -256,7 +261,10 @@ const CAROUSEL_INTERVAL_MS = 7000;
       }
       <app-pending-requests-widget class="span-5" />
       @if (roles.can('maintenance.manage')) {
-        <app-service-forecast-widget class="span-12" />
+        <app-service-forecast-widget class="span-7" />
+        <app-service-due-widget class="span-5" />
+      } @else {
+        <app-service-due-widget class="span-12" />
       }
     </div>
     <app-operating-costs-widget class="costs-summary" />
@@ -265,6 +273,10 @@ const CAROUSEL_INTERVAL_MS = 7000;
     :host > section { display: block; margin-bottom: var(--space-3); }
     .hero-fallback { display: block; margin-bottom: var(--space-3); }
     .hero-carousel { position: relative; display: block; overflow: hidden; border-radius: var(--radius-md); }
+    /* Swipe: the hero follows the drag with rubber-band resistance, and the edges fade while it moves. */
+    .hero-carousel > .hero { translate: var(--drag, 0px) 0; transition: translate 240ms cubic-bezier(0.2, 0, 0, 1); }
+    .hero-carousel.dragging > .hero { transition: none; }
+    .hero-carousel.dragging { mask-image: linear-gradient(90deg, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
     .carousel-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-left: var(--space-3); }
     .carousel-arrow { --mat-button-outlined-container-height: 30px; --mat-button-outlined-horizontal-padding: 4px; min-width: 30px; background: var(--color-surface); }
     .carousel-arrow .material-symbols-rounded { font-size: var(--icon-sm); }
@@ -312,7 +324,8 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .costs-summary { display: block; margin-top: var(--space-3); }
     .utilization-card { position: relative; }
     .utilization-card .card-header { flex-wrap: wrap; row-gap: var(--space-2); }
-    .chart-progress { position: absolute; top: 0; left: 0; right: 0; }
+    /* A refresh keeps the old chart and lays a translucent shimmer over it below the header. */
+    .chart-skeleton { position: absolute; inset: 56px 0 0; z-index: 1; background: color-mix(in srgb, var(--color-surface) 70%, transparent); border-radius: 0 0 var(--radius-island) var(--radius-island); }
     .utilization-chart { height: 232px; } /* six bars of about 32px plus the axis */
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .chart-pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
@@ -451,6 +464,11 @@ export class DashboardPage {
   protected readonly spotIndex = signal(0);
   protected readonly spotlight = computed(() => this.spotlights()[this.spotIndex()] ?? null);
   protected readonly paused = signal(false);
+
+  /** A finger on the carousel pauses autoplay, so a slide never changes under a swipe. The mouse uses hover. */
+  protected touchPause(event: PointerEvent, down: boolean): void {
+    if (event.pointerType !== 'mouse') this.paused.set(down);
+  }
   protected readonly slideBack = signal(false);
   /** Re-applied on every step so the slide-in animation restarts without re-creating the hero. */
   protected readonly sliding = signal(false);

@@ -5,7 +5,7 @@
       @if (current.archived) {
         <button mat-button data-testid="restore-site" [disabled]="archiving()" (click)="restore()"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">unarchive</span>Restore site</button>
       } @else {
-        <button mat-button data-testid="archive-site" [disabled]="archiving()" (click)="archive()"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">inventory_2</span>Archive site</button>
+        <button mat-button class="danger-text" data-testid="archive-site" [disabled]="archiving()" appHoldToConfirm [hint]="'Hold to archive. The site is hidden from lists and can no longer be booked; its history is kept and it can be restored.'" (confirmed)="archive()"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">inventory_2</span>Archive site</button>
       }
       <a mat-button [routerLink]="['/sites', id, 'edit']"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">edit</span>Edit site</a>
     }
@@ -19,7 +19,7 @@
 
 <section class="card" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading site" />
+    <app-skeleton label="Loading site" />
   } @else if (failed()) {
     <div class="empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">error</span>
@@ -62,7 +62,7 @@
   >
     <h2 id="reservations-heading">Reservations</h2>
     @if (loadingReservations()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading reservations" />
+      <app-skeleton label="Loading reservations" />
     } @else if (reservationsFailed()) {
       <div class="empty-state">
         <span class="material-symbols-rounded" aria-hidden="true">error</span>

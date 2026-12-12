@@ -21,7 +21,7 @@
     </mat-button-toggle-group>
   </div>
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading sites" />
+    <app-skeleton label="Loading sites" />
   } @else if (failed()) {
     <div class="empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">error</span>

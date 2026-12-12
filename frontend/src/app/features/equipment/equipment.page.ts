@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -19,10 +19,11 @@ import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentStatus } from './equipment.models';
 import { EquipmentService } from './equipment.service';
+import { debounced } from '../../shared/debounce/debounced';
 
 @Component({
   selector: 'app-equipment-page',
-  imports: [
+  imports: [Skeleton, 
     EquipmentImage,
     CurrencyPipe,
     TitleCasePipe,
@@ -32,7 +33,6 @@ import { EquipmentService } from './equipment.service';
     MatFormFieldModule,
     MatInputModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatSelectModule,
     MatSortModule,
     MatTableModule,
@@ -63,6 +63,8 @@ export class EquipmentPage {
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly search = signal('');
+  /** The search the list filters by: follows `search` once typing pauses. */
+  private readonly query = debounced(this.search);
   protected readonly type = signal('');
   protected readonly status = signal<EquipmentStatus | ''>('');
   protected readonly location = signal('');
@@ -78,7 +80,7 @@ export class EquipmentPage {
     [...new Set(this.items().map((item) => item.type))].sort((a, b) => a.localeCompare(b)),
   );
   protected readonly filtered = computed(() => {
-    const search = this.search().trim().toLowerCase();
+    const search = this.query().trim().toLowerCase();
     const type = this.type();
     const status = this.status();
     const location = this.location();

@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, input, output, viewChild } from '@angular/core';
+import { booleanAttribute, Component, ElementRef, effect, inject, input, output, untracked, viewChild } from '@angular/core';
 import * as L from 'leaflet';
 
 import { ThemeService } from '../../core/theme.service';
@@ -48,6 +48,11 @@ const DEFAULT_CENTER: L.LatLngTuple = [44.4268, 26.1025];
 export class FleetMap {
   private readonly container = viewChild.required<ElementRef<HTMLDivElement>>('container');
   readonly markers = input<FleetMapMarker[]>([]);
+  /**
+   * A small map inside a scrolling page (the dashboard): the wheel scrolls the page instead of zooming,
+   * and on phones a one-finger drag scrolls instead of panning. The zoom buttons and pinch still work.
+   */
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly viewDetails = output<number>();
   private readonly theme = inject(ThemeService);
 
@@ -57,7 +62,12 @@ export class FleetMap {
 
   constructor() {
     effect((onCleanup) => {
-      const map = L.map(this.container().nativeElement, { attributionControl: true }).setView(
+      const compact = untracked(this.compact);
+      const map = L.map(this.container().nativeElement, {
+        attributionControl: true,
+        scrollWheelZoom: !compact,
+        dragging: !(compact && L.Browser.mobile),
+      }).setView(
         DEFAULT_CENTER,
         11,
       );

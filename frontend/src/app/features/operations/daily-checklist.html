@@ -16,7 +16,7 @@
   </div>
 
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading equipment" />
+    <app-skeleton label="Loading equipment" />
   } @else if (failed()) {
     <div class="error-state" role="alert">
       <p>Equipment could not be loaded.</p>
