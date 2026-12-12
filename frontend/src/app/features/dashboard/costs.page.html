@@ -55,7 +55,14 @@
           ><th mat-header-cell *matHeaderCellDef class="text-caption">Budget used</th>
           <td mat-cell *matCellDef="let s">
             @if (s.over_budget) {
-              <strong class="over-budget">Over budget · </strong>
+              <strong class="over-budget"
+                ><span
+                  class="material-symbols-rounded"
+                  aria-hidden="true"
+                  data-testid="over-budget-icon"
+                  >warning</span
+                >Over budget · </strong
+              >
             }
             {{ s.percent_used }}%
             @if (s.budget === 0) {

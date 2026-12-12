@@ -7,10 +7,8 @@
 
   // Brand: regulatory blue for links, info and the first chart series; amber is the action colour.
   --color-brand: #0b3d91;
-  --color-brand-strong: #08306f;
   --color-brand-soft: #e7eefa;
   --color-on-brand: #ffffff;
-  --color-on-brand-muted: #bfd0ee;
 
   --color-primary: #e0a100;
   --color-primary-hover: #c78e00;
@@ -18,7 +16,7 @@
   --color-on-primary: #111418;
   --color-primary-soft: #fff4d6;
   --color-primary-text: #8a6200;
-  // Outlined primary button: soft amber border, amber text (STYLE_GUIDE §6.3).
+  // Outlined primary button: soft amber border, amber text (STYLE_GUIDE §6, Primary button).
   --color-primary-outline: #e2c781;
   --color-primary-wash: #fffaf0;
 
@@ -31,8 +29,6 @@
   --color-sidenav-text: #2b3038;
   --color-border: #e3e6ea;
   --color-border-soft: #eef0f2;
-  --color-frame: var(--color-border);
-  --color-rule: var(--color-border);
   --color-text: #111418;
   --color-text-2: #2b3038;
   --color-text-muted: #5e6570;
@@ -49,7 +45,6 @@
 
   // Focus: 2px ring ≥ 3:1 on every surface.
   --color-focus-ring: #0b3d91;
-  --color-focus-ring-on-brand: #e0a100;
 
   // Status (use only through <app-status-badge> and the chart helpers). The dot carries the colour;
   // fg is for text that must name the status, bg for soft fills.
@@ -80,23 +75,13 @@
   --chart-5: #b45309;
   --chart-track: #eef0f2;
 
-  // Fleet network (dashboard map, transfers): depot and sites as stations, transfers as lines.
-  --network-ground: #f4f5f7;
-  --network-station: #ffffff;
-  --network-station-ring: #111418;
-  --network-line-1: #0b3d91;
-  --network-line-2: #c62828;
-  --network-line-3: #1e7a4c;
-  --network-line-4: #9a6d00;
-  --network-line-5: #5e6570;
+  // Transfers in the calendar: the amber outline of a transfer bar.
   --network-transfer: #e0a100;
 
   // Typography: Geist for text, Outfit for headings and big figures, Geist Mono for codes and columns.
   --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-heading: 'Outfit', 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
-  --font-stretch-display: 100%;
-  --font-stretch-heading: 100%;
   --text-display: 30px;
   --text-hero: 34px;
   --text-h1: 15px;
@@ -134,13 +119,10 @@
   --radius-island: 8px;
   --island-gap: 2px;
   --border-frame: 1px;
-  --band-height: 48px;
-  --shadow-1: none;
   --shadow-island: 0 1px 2px rgb(17 20 24 / 4%), 0 4px 12px rgb(17 20 24 / 3%);
   --shadow-2: 0 8px 24px rgb(17 20 24 / 12%), 0 2px 6px rgb(17 20 24 / 6%);
 
   // Equipment photos sit on this soft well (light renders are cut out of a white studio).
-  --photo-well: radial-gradient(120% 90% at 50% 85%, #ffffff 0%, #f4f5f7 70%);
   --photo-glow: rgb(224 161 0 / 12%);
 
   // Touch: glove-friendly minimum for site screens.
@@ -157,10 +139,8 @@
   color-scheme: dark;
 
   --color-brand: #8fb0ea;
-  --color-brand-strong: #a9c2ef;
   --color-brand-soft: rgb(47 111 214 / 18%);
   --color-on-brand: #0e1013;
-  --color-on-brand-muted: #2b3038;
 
   --color-primary: #e0a100;
   --color-primary-hover: #f0b429;
@@ -193,7 +173,6 @@
   --color-on-danger: #111418;
 
   --color-focus-ring: #f0b429;
-  --color-focus-ring-on-brand: #f0b429;
 
   --status-available-fg: #6fd39a;
   --status-available-bg: rgb(46 154 94 / 16%);
@@ -221,19 +200,10 @@
   --chart-5: #f3a35b;
   --chart-track: #1e2227;
 
-  --network-ground: #0f1215;
-  --network-station: #121519;
-  --network-station-ring: #e9ebee;
-  --network-line-1: #8fb0ea;
-  --network-line-2: #f28b82;
-  --network-line-3: #6fd39a;
-  --network-line-4: #f0b429;
-  --network-line-5: #9aa1ab;
   --network-transfer: #f0b429;
 
   --shadow-island: 0 0 0 1px rgb(255 255 255 / 2%);
   --shadow-2: 0 8px 24px rgb(0 0 0 / 50%), 0 2px 6px rgb(0 0 0 / 40%);
 
-  --photo-well: radial-gradient(70% 60% at 50% 78%, rgb(224 161 0 / 8%) 0%, transparent 70%), #121519;
   --photo-glow: rgb(224 161 0 / 16%);
 }

@@ -231,7 +231,7 @@ a {
   &.tone-pending { --chip-dot: var(--status-pending-dot); --chip-fg: var(--status-pending-fg); }
 }
 
-// Primary action: an outlined amber button (Material's filled button, restyled; STYLE_GUIDE §6.3).
+// Primary action: an outlined amber button (Material's filled button, restyled; STYLE_GUIDE §6, Primary button).
 .mat-mdc-unelevated-button:not(:disabled):not(.danger) {
   border: 1px solid var(--color-primary-outline);
   .material-symbols-rounded,
@@ -293,15 +293,40 @@ a {
   --mat-button-filled-label-text-color: var(--color-on-danger);
 }
 
-// Feedback messages from NotificationService: a coloured edge tells success and error apart.
+// Feedback messages from NotificationService: an island like the rest of the app, with a leading
+// icon in the feedback colour (no coloured edge down one side).
 .mat-mdc-snack-bar-container {
-  &.snackbar-success .mdc-snackbar__surface {
-    border-left: 4px solid var(--color-success);
+  --mat-snack-bar-container-color: var(--color-surface);
+  --mat-snack-bar-supporting-text-color: var(--color-text);
+  --mat-snack-bar-button-color: var(--color-primary-text);
+
+  .mdc-snackbar__surface {
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-2);
   }
-  &.snackbar-error .mdc-snackbar__surface {
-    border-left: 4px solid var(--color-danger);
+
+  .mdc-snackbar__label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    &::before {
+      font-family: 'Material Symbols Rounded';
+      font-size: var(--icon-md);
+      line-height: 1;
+    }
+  }
+
+  &.snackbar-success .mdc-snackbar__label::before {
+    content: 'check_circle';
+    color: var(--color-success);
+  }
+  &.snackbar-error .mdc-snackbar__label::before {
+    content: 'error';
+    color: var(--color-danger);
   }
 }
+
 
 // Reduced motion removes decorative movement but keeps loading feedback (progress bars) alive.
 @media (prefers-reduced-motion: reduce) {
@@ -313,7 +338,7 @@ a {
   }
 }
 
-// Tables: quiet header, soft row rules, hover tint (STYLE_GUIDE §6.4).
+// Tables: quiet header, soft row rules, hover tint (STYLE_GUIDE §6, Tables).
 .mat-mdc-table {
   width: 100%;
   --mat-table-background-color: var(--color-surface);
@@ -340,7 +365,7 @@ a {
   }
 }
 
-// Stat tile: label with a soft icon chip over one figure (hero panels, dashboard KPIs; STYLE_GUIDE §6.5).
+// Stat tile: label with a soft icon chip over one figure (hero panels, dashboard KPIs; STYLE_GUIDE §6.3).
 .stat-tile {
   display: flex;
   flex-direction: column;
