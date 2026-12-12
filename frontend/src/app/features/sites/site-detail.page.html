@@ -54,6 +54,12 @@
   }
 </section>
 
+@if (site(); as current) {
+  @if (current.location_id && !current.archived) {
+    <app-site-map [site]="current" />
+  }
+}
+
 @if (site()) {
   <section
     class="card"
