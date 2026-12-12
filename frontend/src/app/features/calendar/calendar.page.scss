@@ -379,3 +379,12 @@ tr.mat-mdc-row {
     margin-left: 0;
   }
 }
+
+// Phones: event bars and the empty lane slots grow together to the 44px touch target, so bars stay on
+// one line per lane.
+@media (max-width: 599px) {
+  .event,
+  .lane-gap {
+    height: var(--target-min);
+  }
+}

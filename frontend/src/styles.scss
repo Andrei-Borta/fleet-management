@@ -828,3 +828,22 @@ html {
     text-decoration: underline;
   }
 }
+
+// Phones (STYLE_GUIDE §4 Touch, §8): every control in the page is at least 44px tall, whatever its
+// desktop density (`.compact` row actions, toggles, carousel arrows, card header links). `min-height`
+// wins over the fixed heights the components set, so the desktop look stays untouched.
+@media (max-width: 599px) {
+  main {
+    --mat-icon-button-state-layer-size: var(--target-min);
+  }
+
+  main .mat-mdc-button-base,
+  main .mat-button-toggle-button,
+  main .header-link {
+    min-height: var(--target-min);
+  }
+
+  main .mat-mdc-icon-button {
+    min-width: var(--target-min);
+  }
+}
