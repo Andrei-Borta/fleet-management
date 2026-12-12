@@ -146,3 +146,113 @@ def test_parked_machines_keep_their_bay_when_another_leaves(api: TestClient) -> 
 
     assert leaving not in simulator.bays
     assert all(simulator.bays[m] == before[m] for m in simulator.bays)
+
+
+class FlakyClient:
+    """Wraps the test client and fails chosen requests, like a real network sometimes does."""
+
+    def __init__(self, client: TestClient, fail: Callable[[str, str], int | None]) -> None:
+        self.client = client
+        self.fail = fail
+        self.headers = client.headers
+
+    def _send(self, method: str, path: str, **kwargs):
+        status = self.fail(method, path)
+        if status is not None:
+            import httpx
+
+            return httpx.Response(status, request=httpx.Request(method, f"http://x/{path}"))
+        return getattr(self.client, method.lower())(path, **kwargs)
+
+    def get(self, path: str, **kwargs):
+        return self._send("GET", path, **kwargs)
+
+    def post(self, path: str, **kwargs):
+        return self._send("POST", path, **kwargs)
+
+
+def todays_transfer(db: Session) -> Transfer:
+    return db.scalars(
+        select(Transfer)
+        .where(Transfer.status == TransferStatus.APPROVED)
+        .order_by(Transfer.transfer_date)
+    ).first()
+
+
+def test_transfer_to_a_place_without_coordinates_is_not_driven(
+    api: TestClient, db: Session
+) -> None:
+    yard = Location(name="Overflow yard", kind=LocationKind.DEPOT, address="Unknown")
+    db.add(yard)
+    db.flush()
+    transfer = todays_transfer(db)
+    transfer.to_location_id = yard.id
+    db.flush()
+    simulator = make(api, FakeClock())
+
+    result = simulator.tick()
+
+    assert result.driving == 0
+    assert transfer.equipment_id not in simulator.drives
+
+
+def test_one_failing_machine_does_not_stop_the_others(api: TestClient, db: Session) -> None:
+    first = db.scalar(select(func.min(Equipment.id)))
+    failing = FlakyClient(
+        api,
+        lambda method, path: 500
+        if method == "POST" and path == f"equipment/{first}/positions"
+        else None,
+    )
+    simulator = Simulator(failing, broken={"DEMO-BHL-01"}, clock=FakeClock())
+    before = fixes(db)
+
+    result = simulator.tick()
+
+    working = db.scalar(
+        select(func.count())
+        .select_from(Equipment)
+        .where(Equipment.status != EquipmentStatus.RETIRED)
+    )
+    assert fixes(db) - before == working - 2
+    assert result.moved == working - 2
+    assert result.failed == 1
+
+
+def test_cancelled_transfer_stops_driving(api: TestClient, db: Session) -> None:
+    clock = FakeClock()
+    simulator = make(api, clock)
+    transfer = todays_transfer(db)
+    origin = transfer.equipment.location_id
+    assert simulator.tick().driving == 1
+
+    transfer.status = TransferStatus.CANCELLED
+    db.flush()
+    clock.now += 3 * 3600
+    result = simulator.tick()
+
+    assert result.driving == 0
+    assert result.completed == []
+    assert transfer.equipment_id not in simulator.drives
+    machine = next(m for m in simulator.machines if m["id"] == transfer.equipment_id)
+    assert machine["location_id"] == origin
+
+
+def test_expired_session_signs_in_again(api: TestClient, db: Session) -> None:
+    expired = {"yes": True}
+
+    def fail(method: str, path: str) -> int | None:
+        return 401 if expired["yes"] else None
+
+    signed_in = []
+
+    def sign_in() -> None:
+        signed_in.append(1)
+        expired["yes"] = False
+
+    simulator = Simulator(FlakyClient(api, fail), broken=set(), clock=FakeClock(), sign_in=sign_in)
+
+    result = simulator.tick()
+
+    assert signed_in == [1]
+    assert result.moved > 0

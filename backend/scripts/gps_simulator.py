@@ -49,6 +49,7 @@ class TickResult:
     moved: int = 0
     offline: int = 0
     driving: int = 0
+    failed: int = 0
     completed: list[int] = field(default_factory=list)
 
 
@@ -70,8 +71,10 @@ class Simulator:
         broken: set[str],
         speed: float = 1.0,
         clock: Callable[[], float] = time.monotonic,
+        sign_in: Callable[[], None] | None = None,
     ) -> None:
         self.client = client
+        self.sign_in = sign_in
         self.broken = broken
         self.speed = speed
         self.clock = clock
@@ -98,17 +101,28 @@ class Simulator:
                 self.areas[loc["id"]] = WorkArea.from_point((loc["lng"], loc["lat"]))
         self._assign_bays()
         today = date.today().isoformat()
+        approved = set()
         for transfer in self._get("transfers", params={"status": "approved"}):
             machine = transfer["equipment"]["id"]
             if transfer["transfer_date"] != today or transfer["id"] in self.done:
                 continue
-            if machine not in self.drives:
-                self.drives[machine] = _Drive(
-                    transfer_id=transfer["id"],
-                    route=self._route(transfer["from_location"], transfer["to_location"]),
-                    to_location_id=transfer["to_location"]["id"],
-                    started=self.clock(),
-                )
+            approved.add(transfer["id"])
+            if machine in self.drives:
+                continue
+            route = self._route(transfer["from_location"], transfer["to_location"])
+            if route is None:
+                print(f"transfer {transfer['id']}: a location has no coordinates, not driving it")
+                continue
+            self.drives[machine] = _Drive(
+                transfer_id=transfer["id"],
+                route=route,
+                to_location_id=transfer["to_location"]["id"],
+                started=self.clock(),
+            )
+        # A transfer cancelled or rejected meanwhile: the machine stays where it is.
+        for machine, drive in list(self.drives.items()):
+            if drive.transfer_id not in approved:
+                del self.drives[machine]
         self.refreshed_at = self.clock()
 
     def tick(self) -> TickResult:
@@ -123,11 +137,18 @@ class Simulator:
             if machine["serial_no"] in self.broken:
                 result.offline += 1
                 continue
-            point = self._where(machine, elapsed, result)
-            if point is None:
-                continue
-            self._post(f"equipment/{machine['id']}/positions", {"lng": point[0], "lat": point[1]})
-            result.moved += 1
+            # One machine's error (a failed request, odd data) never stops the rest of the fleet.
+            try:
+                point = self._where(machine, elapsed, result)
+                if point is None:
+                    continue
+                self._post(
+                    f"equipment/{machine['id']}/positions", {"lng": point[0], "lat": point[1]}
+                )
+                result.moved += 1
+            except Exception as error:  # noqa: BLE001 - reported, then the next machine moves
+                result.failed += 1
+                print(f"machine {machine['id']}: {error}", flush=True)
         return result
 
     def _where(self, machine: dict, elapsed: float, result: TickResult) -> Point | None:
@@ -138,9 +159,9 @@ class Simulator:
             if not arrived:
                 result.driving += 1
                 return point
-            self._complete(drive, result)
-            machine["location_id"] = drive.to_location_id
             del self.drives[machine["id"]]
+            if self._complete(drive, result):
+                machine["location_id"] = drive.to_location_id
         location_id = machine.get("location_id")
         if machine["id"] in self.bays and location_id == self.depot_id:
             return self.bays[machine["id"]]
@@ -171,39 +192,56 @@ class Simulator:
         self._bay_index = kept
         self.bays = {machine_id: depot_bay(index) for machine_id, index in kept.items()}
 
-    def _route(self, origin: dict, destination: dict) -> list[Point]:
+    def _route(self, origin: dict, destination: dict) -> list[Point] | None:
+        """The road route between two places; a straight line when there is none; None when either
+        place has no coordinates."""
         route = ROUTES.get((origin["name"], destination["name"]))
         if route:
             return [tuple(p) for p in route]
         start, end = self.locations.get(origin["id"], {}), self.locations.get(destination["id"], {})
-        return [(start.get("lng") or 0.0, start.get("lat") or 0.0), (end["lng"], end["lat"])]
+        if None in (start.get("lng"), start.get("lat"), end.get("lng"), end.get("lat")):
+            return None
+        return [(start["lng"], start["lat"]), (end["lng"], end["lat"])]
 
-    def _complete(self, drive: _Drive, result: TickResult) -> None:
-        response = self.client.post(f"transfers/{drive.transfer_id}/complete")
-        if response.status_code == 409:  # someone completed it already
-            self.done.add(drive.transfer_id)
-            return
-        response.raise_for_status()
+    def _complete(self, drive: _Drive, result: TickResult) -> bool:
+        """Completes an arrived transfer; False if someone completed or cancelled it already."""
+        response = self._send("POST", f"transfers/{drive.transfer_id}/complete")
         self.done.add(drive.transfer_id)
+        if response.status_code == 409:
+            return False
+        response.raise_for_status()
         result.completed.append(drive.transfer_id)
+        if self.locations.get(drive.to_location_id, {}).get("name") == DEPOT_NAME:
+            self._assign_bays()
+        return True
+
+    def _send(self, method: str, path: str, **kwargs) -> httpx.Response:
+        """One request; on 401 (the session expired after a long run) sign in again and retry."""
+        send = self.client.get if method == "GET" else self.client.post
+        response = send(path, **kwargs)
+        if response.status_code == 401 and self.sign_in is not None:
+            self.sign_in()
+            response = send(path, **kwargs)
+        return response
 
     def _get(self, path: str, params: dict | None = None) -> list[dict]:
-        response = self.client.get(path, params=params)
+        response = self._send("GET", path, params=params)
         response.raise_for_status()
         return response.json()
 
     def _post(self, path: str, body: dict) -> None:
-        self.client.post(path, json={k: round(v, 6) for k, v in body.items()}).raise_for_status()
+        payload = {k: round(v, 6) for k, v in body.items()}
+        self._send("POST", path, json=payload).raise_for_status()
 
 
-def _sign_in(api: str) -> httpx.Client:
+def _sign_in(client: httpx.Client) -> None:
+    """Signs the client in as the demo fleet manager (again, when the session expired)."""
     from seed import DEMO_PASSWORD  # the demo accounts' password, kept in one place
 
-    client = httpx.Client(base_url=api, timeout=10.0)
+    client.headers.pop("Authorization", None)
     response = client.post("auth/login", json={"email": DEMO_ACCOUNT, "password": DEMO_PASSWORD})
     response.raise_for_status()
     client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
-    return client
 
 
 def main() -> None:
@@ -217,7 +255,14 @@ def main() -> None:
     parser.add_argument("--once", action="store_true", help="run one tick and stop")
     args = parser.parse_args()
 
-    simulator = Simulator(_sign_in(args.api), broken=set(args.broken), speed=args.speed)
+    client = httpx.Client(base_url=args.api, timeout=10.0)
+    _sign_in(client)
+    simulator = Simulator(
+        client,
+        broken=set(args.broken),
+        speed=args.speed,
+        sign_in=lambda: _sign_in(client),
+    )
     try:
         while True:
             try:
@@ -226,7 +271,7 @@ def main() -> None:
                 if result.completed:
                     line += f", arrived {result.completed}"
                 print(f"{datetime.now():%H:%M:%S}  {line}", flush=True)
-            except httpx.HTTPError as error:
+            except Exception as error:  # noqa: BLE001 - the simulator runs unattended: never exit
                 print(f"{datetime.now():%H:%M:%S}  API error, retrying: {error}", flush=True)
             if args.once:
                 break
