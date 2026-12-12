@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import type { EquipmentStatus } from '../equipment/equipment.models';
 
 /** The colours of one Quiet theme mode. Map paint takes literal colours, so these are not tokens. */
 export interface MapPalette {
@@ -103,3 +104,27 @@ export function applyQuietTheme(map: MapLibreMap, mode: 'light' | 'dark'): void 
     }
   }
 }
+
+/** The amber of site work areas drawn on a map (`--color-primary`). */
+export const AREA_COLOUR = '#e0a100';
+
+/**
+ * Status dot colours for maps drawn on a canvas, where CSS tokens can't reach. They copy the
+ * `--status-*-dot` tokens in `styles/_tokens.scss`; keep them in step.
+ */
+export const STATUS_DOTS: Record<'light' | 'dark', Record<EquipmentStatus, string>> = {
+  light: {
+    available: '#1e7a4c',
+    reserved: '#2f62c0',
+    in_service: '#d97706',
+    defective: '#c62828',
+    retired: '#8b929c',
+  },
+  dark: {
+    available: '#4cc27f',
+    reserved: '#6f9be6',
+    in_service: '#f08a24',
+    defective: '#ef6b61',
+    retired: '#6f7680',
+  },
+};
