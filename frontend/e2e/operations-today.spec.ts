@@ -156,8 +156,11 @@ test('the board shows loading, error, empty and no-match states', async ({ page 
     fail ? route.fulfill({ status: 500, json: { detail: 'down' } }) : route.fulfill({ json: [] }),
   );
   await page.goto('/operations');
+  // Flip the mock only once the failure is on screen: the first request can land after goto returns.
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(page.getByText('The machines could not be loaded.')).toBeVisible();
   fail = false;
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await retry.click();
   await expect(page.getByText('There is no active equipment to check.')).toBeVisible();
 });
 
