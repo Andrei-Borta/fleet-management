@@ -826,23 +826,37 @@ html {
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-surface); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-surface); }
 
-// One machine: a status dot with a surface ring, so it reads on any part of the map.
+// One machine: a status dot with a surface ring, so it reads on any part of the map. The element is
+// the hit area and the dot is drawn inside it: 14px on a desk, the 44px touch target on phones.
 .fleet-marker {
+  --dot: var(--status-available-dot);
+
+  display: grid;
+  place-items: center;
   width: 14px;
   height: 14px;
-  border: 2px solid var(--color-surface);
   border-radius: 50%;
-  box-shadow: var(--shadow-island);
   cursor: pointer;
 
-  &.tone-available { background: var(--status-available-dot); }
-  &.tone-reserved { background: var(--status-reserved-dot); }
-  &.tone-service { background: var(--status-service-dot); }
-  &.tone-defective { background: var(--status-defective-dot); }
-  &.tone-retired { background: var(--status-retired-dot); }
+  &::after {
+    content: '';
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: var(--dot);
+    box-shadow: var(--shadow-island);
+  }
+
+  &.tone-available { --dot: var(--status-available-dot); }
+  &.tone-reserved { --dot: var(--status-reserved-dot); }
+  &.tone-service { --dot: var(--status-service-dot); }
+  &.tone-defective { --dot: var(--status-defective-dot); }
+  &.tone-retired { --dot: var(--status-retired-dot); }
 
   // The tracker stopped reporting: a dashed grey ring at the last known place, no status colour.
-  &.offline {
+  &.offline::after {
     background: var(--color-surface);
     border: 2px dashed var(--color-text-muted);
     box-shadow: none;
@@ -851,6 +865,11 @@ html {
   &:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
+  }
+
+  @media (max-width: 599px) {
+    width: var(--target-min);
+    height: var(--target-min);
   }
 }
 
