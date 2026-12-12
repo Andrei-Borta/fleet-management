@@ -403,3 +403,33 @@ test('sorts sites by budget', async ({ page }) => {
   await expect(siteCards(page).first()).toContainText('Zulu site');
   await expect(siteCards(page).last()).toContainText('Alpha site');
 });
+
+test('the site form places its coordinates with the map picker', async ({ page }) => {
+  let sent: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/sites', (route) => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: { id: 77, ...sent, status: 'active', budget_used: 0 } });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.route('**/api/v1/sites/77**', (route) =>
+    route.fulfill({ json: { id: 77, ...sent, status: 'active', budget_used: 0 } }),
+  );
+  await page.goto('/sites/new');
+  await expect(page.getByRole('heading', { name: 'Add site' })).toBeVisible();
+  const frame = page.locator('app-edit-frame.page');
+  await expect(frame).toBeVisible();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Picker site');
+  await page.getByRole('textbox', { name: 'Address' }).fill('Map road 1');
+  await page.getByRole('spinbutton', { name: 'Budget (RON)' }).fill('1000');
+  await page.getByLabel('Start date').fill('2026-12-10');
+  await page.getByLabel('End date').fill('2027-01-10');
+  await frame.getByTestId('location-picker').click();
+  await expect(page.getByRole('spinbutton', { name: 'Latitude' })).toHaveValue(/^44\.\d{1,6}$/);
+  await expect(page.getByRole('spinbutton', { name: 'Longitude' })).toHaveValue(/^26\.\d{1,6}$/);
+  await frame.locator('.edit-actions').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => sent).not.toBeNull();
+  expect(typeof sent!['lat']).toBe('number');
+  expect(typeof sent!['lng']).toBe('number');
+});

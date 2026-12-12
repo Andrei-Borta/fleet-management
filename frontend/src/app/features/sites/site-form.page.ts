@@ -10,6 +10,8 @@ import { finalize } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
+import { LocationPicker, PickedPoint } from '../../shared/location-picker/location-picker';
 import { PageHeader } from '../../shared/page-header/page-header';
 import {
   coordinatePair,
@@ -38,17 +40,15 @@ const dateOrder: ValidatorFn = (group) => {
     MatFormFieldModule,
     MatInputModule,
     PageHeader,
+    EditFrame,
+    LocationPicker,
     ReactiveFormsModule,
     RouterLink,
   ],
   templateUrl: './site-form.page.html',
   styles: `
-    .form-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: var(--space-2);
-    }
     .form-error {
+      margin: var(--space-4) 0 0;
       color: var(--color-danger);
     }
   `,
@@ -138,6 +138,12 @@ export class SiteFormPage {
         },
         error: () => this.failed.set(true),
       });
+  }
+
+  protected place(point: PickedPoint): void {
+    this.form.patchValue({ lat: point.lat, lng: point.lng });
+    this.form.controls.lat.markAsTouched();
+    this.form.controls.lng.markAsTouched();
   }
 
   protected save(): void {

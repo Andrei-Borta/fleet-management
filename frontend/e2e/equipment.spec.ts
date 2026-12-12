@@ -152,3 +152,16 @@ test('shows the next service on the card', async ({ page }) => {
   await expect(rows.filter({ hasText: 'Late loader' })).toContainText('Service overdue 4 days');
   await expect(rows.filter({ hasText: 'Fresh roller' })).toContainText('Service in 18 days');
 });
+
+test('the equipment form sits in an edit frame with a live thumbnail', async ({ page }) => {
+  await page.goto('/equipment/new');
+  await expect(page.getByRole('heading', { name: 'Add equipment' })).toBeVisible();
+  const frame = page.locator('app-edit-frame.page');
+  await expect(frame).toBeVisible();
+  const thumb = frame.locator('.edit-head app-equipment-image img');
+  await page.getByRole('textbox', { name: 'Type' }).fill('crane');
+  await expect(thumb).toHaveAttribute('src', /crane/);
+  await page.getByRole('textbox', { name: 'Type' }).fill('excavator');
+  await expect(thumb).toHaveAttribute('src', /excavator/);
+  await expect(frame.locator('.edit-actions').getByTestId('save-equipment')).toBeVisible();
+});

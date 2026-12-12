@@ -10,6 +10,7 @@ import { finalize } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentCreate, EquipmentWritableStatus } from './equipment.models';
@@ -29,19 +30,22 @@ const nonBlank = Validators.pattern(/\S/);
     MatInputModule,
     MatSelectModule,
     PageHeader,
+    EditFrame,
     ReactiveFormsModule,
     RouterLink,
     StatusBadge,
   ],
   templateUrl: './equipment-form.page.html',
   styles: `
-    .form-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: var(--space-2);
-    }
     .form-error {
+      margin: var(--space-4) 0 0;
       color: var(--color-danger);
+    }
+    .current-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin: 0;
     }
   `,
 })
@@ -59,6 +63,11 @@ export class EquipmentFormPage {
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
   protected readonly saveError = signal('');
+  /** "Excavator · SN-123" under the frame's title, from whatever has been typed so far. */
+  protected frameSubtitle(): string {
+    const { type, serial_no } = this.form.getRawValue();
+    return [type.trim(), serial_no.trim()].filter(Boolean).join(' · ');
+  }
   protected readonly form = this.fb.group({
     name: this.fb.nonNullable.control('', [
       Validators.required,

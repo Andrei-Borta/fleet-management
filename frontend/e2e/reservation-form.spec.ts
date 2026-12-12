@@ -213,6 +213,7 @@ test('opens the reservation route from each entry point', async ({ page }) => {
   await page.getByRole('link', { name: 'Reserve equipment' }).click();
   await expect(page).toHaveURL(/\/reservations\/new\?site_id=42$/);
   await expect(page.getByRole('heading', { name: 'New reservation' })).toBeVisible();
+  await expect(page.locator('app-edit-frame.page')).toBeVisible();
 
   for (const path of ['/dashboard', '/reservations']) {
     await page.goto(path);
@@ -372,9 +373,12 @@ test('arranges form fields and keeps validation errors clear of the next row', a
   const note = await page.getByLabel('Note (optional)').boundingBox();
   expect(site && equipment && start && end && note).toBeTruthy();
   if (!site || !equipment || !start || !end || !note) throw new Error('Missing form fields');
-  expect(site.y).toBe(equipment.y);
+  // Sections in order: site and dates (dates side by side), then the machine, then the note.
   expect(start.y).toBe(end.y);
-  expect(note.width).toBeGreaterThan(site.width + equipment.width);
+  expect(site.y).toBeLessThan(start.y);
+  expect(equipment.y).toBeGreaterThan(end.y);
+  expect(note.y).toBeGreaterThan(equipment.y);
+  expect(note.width).toBeGreaterThan(start.width + end.width);
   await page.getByLabel('Start date').fill('2026-11-15');
   await page.getByLabel('End date').fill('2026-11-14');
   await page.getByLabel('End date').blur();
