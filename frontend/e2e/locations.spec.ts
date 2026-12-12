@@ -368,12 +368,13 @@ test('typed coordinates move the pin and invalid ones do not', async ({ page }) 
   const dialog = page.getByRole('dialog');
   const picker = dialog.getByTestId('location-picker');
   await expect(picker).toHaveAttribute('data-pin', '44.4095,26.2018');
-  // The pin is drawn inside the map, at its centre.
-  const area = (await picker.boundingBox())!;
-  const pin = (await picker.locator('.picker-pin').boundingBox())!;
-  expect(Math.abs(pin.x + pin.width / 2 - (area.x + area.width / 2))).toBeLessThan(4);
-  expect(pin.y + pin.height).toBeGreaterThan(area.y + area.height / 2 - 4);
-  expect(pin.y + pin.height).toBeLessThan(area.y + area.height / 2 + 4);
+  // The pin is drawn inside the map, at its centre (measured once the dialog has grown in).
+  await expect(async () => {
+    const area = (await picker.boundingBox())!;
+    const pin = (await picker.locator('.picker-pin').boundingBox())!;
+    expect(Math.abs(pin.x + pin.width / 2 - (area.x + area.width / 2))).toBeLessThan(4);
+    expect(Math.abs(pin.y + pin.height - (area.y + area.height / 2))).toBeLessThan(4);
+  }).toPass({ timeout: 5000 });
   await dialog.getByRole('spinbutton', { name: 'Latitude' }).fill('44.5');
   await expect(picker).toHaveAttribute('data-pin', '44.5,26.2018');
   await dialog.getByRole('spinbutton', { name: 'Latitude' }).fill('95');
