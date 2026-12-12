@@ -48,3 +48,22 @@ for (const r of ['dashboard', 'sites', 'reservations', 'calendar', 'maintenance'
     expect(small).toEqual([]);
   });
 }
+
+// STYLE_GUIDE §9: no px font sizes in component styles; sizes come from the --text-* and --icon-* tokens.
+test('component styles size text only with tokens', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? files(join(dir, entry.name))
+        : /\.(scss|ts)$/.test(entry.name) && !entry.name.endsWith('.spec.ts')
+          ? [join(dir, entry.name)]
+          : [],
+    );
+  const pxFont = /font-size:\s*[0-9.]+px|font:\s*[0-9]{3}\s+[0-9.]+px/;
+  const offenders = [...files('src/app'), 'src/styles.scss'].filter((file) =>
+    pxFont.test(readFileSync(file, 'utf8')),
+  );
+  expect(offenders).toEqual([]);
+});

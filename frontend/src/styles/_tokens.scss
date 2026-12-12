@@ -105,6 +105,17 @@
   --text-body: 14px;
   --text-caption: 12.5px;
   --text-label: 11px;
+  // Steps between the main scale: dense metadata, the inline page title on phones, figures.
+  --text-micro: 10px;
+  --text-small: 13px;
+  --text-lead: 16px;
+  --text-title: 20px;
+  --text-figure: 24px;
+  --text-figure-xl: 44px;
+  // Material Symbols sizes (STYLE_GUIDE §4 Icons).
+  --icon-xs: 15px;
+  --icon-sm: 18px;
+  --icon-md: 20px;
 
   // Spacing (4px grid)
   --space-1: 4px;

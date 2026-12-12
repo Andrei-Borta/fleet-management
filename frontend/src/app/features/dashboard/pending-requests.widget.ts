@@ -63,11 +63,11 @@ const RECENT_ROWS = 5;
     :host { display: flex; }
     section { display: flex; flex: 1; flex-direction: column; min-width: 0; }
     .pending-figure { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-caption); }
-    .pending-figure .figure { font: 600 24px/1 var(--font-heading); color: var(--color-text); }
+    .pending-figure .figure { font: 600 var(--text-figure)/1 var(--font-heading); color: var(--color-text); }
     .row-list { margin: 0 calc(-1 * var(--space-4)); }
     .row-list li { position: relative; }
     .row-link::after { content: ''; position: absolute; inset: 0; }
-    .pending-tag { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--status-pending-bg); color: var(--status-pending-fg); font-size: 12px; font-weight: 500; }
+    .pending-tag { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--status-pending-bg); color: var(--status-pending-fg); font-size: var(--text-caption); font-weight: 500; }
     .pending-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--status-pending-dot); }
   `,
 })

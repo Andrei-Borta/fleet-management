@@ -94,7 +94,7 @@ const MAX_ROWS = 7;
     .when { min-width: 72px; text-align: right; font-size: var(--text-caption); color: var(--color-text-muted); white-space: nowrap; }
     .overdue-label { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-2); font-weight: 500; }
     .overdue-label::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--status-defective-dot); }
-    .chev { color: var(--color-text-faint); font-size: 18px; }
+    .chev { color: var(--color-text-faint); font-size: var(--icon-sm); }
     .more { margin: var(--space-3) 0 0; }
     @media (max-width: 599px) {
       app-status-badge, .chev { display: none; }

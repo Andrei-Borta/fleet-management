@@ -218,7 +218,7 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
       overflow: hidden;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
-      font-size: 13px;
+      font-size: var(--text-small);
       color: var(--color-text-2);
     }
     .defects-card li {
@@ -233,7 +233,7 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
       --mat-button-outlined-horizontal-padding: 10px;
       --mat-button-text-container-height: 30px;
       --mat-button-text-horizontal-padding: 10px;
-      font-size: 12.5px;
+      font-size: var(--text-caption);
     }
     .row-actions {
       display: flex;
@@ -338,7 +338,7 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
         margin: 0;
       }
       .description {
-        font-size: 13px;
+        font-size: var(--text-small);
         color: var(--color-text-2);
       }
     }
@@ -356,7 +356,7 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
     }
     .empty {
       margin: var(--space-2) 4px;
-      font-size: 13px;
+      font-size: var(--text-small);
     }
     @media (max-width: 1100px) {
       .defects-card {

@@ -66,8 +66,8 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
     .name {
       margin: var(--space-2) 0 var(--space-1);
       font-family: var(--font-heading);
-      font-size: clamp(24px, 2.3vw, var(--text-hero));
-      font-weight: 600;
+      font-size: clamp(var(--text-figure), 2.3vw, var(--text-hero));
+      font-weight: 500;
       line-height: 1.08;
       letter-spacing: -0.025em;
       overflow-wrap: anywhere;

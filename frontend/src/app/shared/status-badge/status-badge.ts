@@ -61,7 +61,7 @@ export function statusTone(status: Status): string {
       padding: 0 9px;
       border: 1px solid var(--color-border);
       border-radius: 999px;
-      font-size: 12px;
+      font-size: var(--text-caption);
       font-weight: 500;
       line-height: 20px;
       white-space: nowrap;

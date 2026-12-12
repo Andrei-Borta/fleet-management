@@ -101,7 +101,7 @@ mat-progress-bar,
   border: 1.5px solid var(--color-text-faint);
   border-radius: 4px;
   color: transparent;
-  font-size: 15px;
+  font-size: var(--icon-xs);
   font-variation-settings: 'FILL' 1, 'wght' 600;
 
   &.ok {
@@ -125,7 +125,7 @@ mat-progress-bar,
   border-radius: 4px;
   background: var(--status-defective-bg);
   color: var(--status-defective-fg);
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -147,7 +147,7 @@ mat-progress-bar,
   align-items: center;
   min-height: 28px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
   cursor: pointer;
   transition: background var(--transition), color var(--transition);
