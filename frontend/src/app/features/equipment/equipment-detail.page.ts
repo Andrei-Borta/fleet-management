@@ -56,7 +56,7 @@ import { serviceDueInDays } from './service-due-days';
       color: var(--color-text-2);
     }
     .hero-note .material-symbols-rounded {
-      font-size: 16px;
+      font-size: var(--icon-sm);
       color: var(--status-defective-dot);
     }
     .tab-content {

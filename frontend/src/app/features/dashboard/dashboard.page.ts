@@ -267,7 +267,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .hero-carousel { position: relative; display: block; overflow: hidden; border-radius: var(--radius-md); }
     .carousel-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-left: var(--space-3); }
     .carousel-arrow { --mat-button-outlined-container-height: 30px; --mat-button-outlined-horizontal-padding: 4px; min-width: 30px; background: var(--color-surface); }
-    .carousel-arrow .material-symbols-rounded { font-size: 18px; }
+    .carousel-arrow .material-symbols-rounded { font-size: var(--icon-sm); }
     .carousel-count { min-width: 36px; text-align: center; font-size: var(--text-caption); color: var(--color-text-muted); }
     .hero-fallback .stat-grid { grid-template-columns: repeat(4, 1fr); }
     .priority { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-caption); font-weight: 500; color: var(--status-defective-fg); }
@@ -275,7 +275,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .spot-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); }
     .spot-note > a { grid-column: 2; justify-self: start; }
     
-    .note-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface-alt); color: var(--color-text-muted); font-size: 18px; }
+    .note-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface-alt); color: var(--color-text-muted); font-size: var(--icon-sm); }
     .note-text { display: grid; min-width: 0; }
     .note-text .fact-label { font-size: var(--text-caption); color: var(--color-text-muted); }
     .note-text .fact-value { font-weight: 500; }
@@ -286,15 +286,15 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .span-12 { grid-column: 1 / -1; }
     .dash-grid > .card + .card { margin-top: 0; }
         .ready { display: flex; align-items: flex-end; gap: var(--space-3); }
-    .ready-figure { font-family: var(--font-heading); font-size: 44px; font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }
-    .ready-figure small { font-size: 22px; font-weight: 500; color: var(--color-text-muted); margin-left: 1px; }
+    .ready-figure { font-family: var(--font-heading); font-size: var(--text-figure-xl); font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }
+    .ready-figure small { font-size: 0.5em; font-weight: 500; color: var(--color-text-muted); margin-left: 1px; }
     .ready-caption { display: grid; font-size: var(--text-caption); color: var(--color-text-muted); line-height: 1.3; }
-    .ready-caption b { color: var(--color-text); font-weight: 500; font-size: 13.5px; }
+    .ready-caption b { color: var(--color-text); font-weight: 500; font-size: var(--text-small); }
     .split { display: flex; gap: 2px; height: 6px; margin: var(--space-3) 0 var(--space-4); }
     .split i { min-width: 6px; border-radius: 999px; opacity: 0.75; }
     .type-rows { display: grid; gap: var(--space-2); }
     .type-row { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: var(--space-3); }
-    .type-name { font-size: 13px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .type-name { font-size: var(--text-small); color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .type-count { text-align: right; font-size: var(--text-caption); color: var(--color-text-muted); }
     .cells { display: grid; grid-template-columns: repeat(auto-fill, 13px); gap: 3px; }
     .cell { height: 13px; border-radius: 2px; background: color-mix(in srgb, var(--cell) 66%, var(--color-surface)); transition: box-shadow var(--transition); }

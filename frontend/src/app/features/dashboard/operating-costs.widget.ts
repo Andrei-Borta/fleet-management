@@ -23,7 +23,6 @@ const PAGE_SIZE = 6;
       <div class="card-header">
         <span class="card-icon material-symbols-rounded" aria-hidden="true">account_balance_wallet</span>
         <h2 id="operating-costs-heading">Operating costs</h2>
-        <span class="header-sub">Hours, fuel and service against budget</span>
         <span class="spacer"></span>
         <a class="header-link" routerLink="/dashboard/costs">All sites<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
       </div>
@@ -82,7 +81,6 @@ const PAGE_SIZE = 6;
     :host { display: block; min-width: 0; }
     .costs-card { position: relative; }
     .card-progress { position: absolute; top: 0; left: 0; right: 0; }
-    .header-sub { font-size: var(--text-caption); font-weight: 400; color: var(--color-text-muted); }
     .budget-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); margin: 0; padding: 0; }
     li {
       --fill: var(--status-pending-bg);
@@ -107,7 +105,6 @@ const PAGE_SIZE = 6;
     .empty-state > .material-symbols-rounded { font-size: var(--space-8); }
     @media (max-width: 899px) {
       .budget-list { grid-template-columns: minmax(0, 1fr); }
-      .header-sub { display: none; }
     }
   `,
 })

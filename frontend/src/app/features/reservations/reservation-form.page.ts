@@ -61,7 +61,7 @@ import { ReservationsService } from './reservations.service';
     .alternative-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 500; }
     .alternative-reason { color: var(--color-text-2); overflow-wrap: anywhere; }
     .recommended-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 8px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-text); font-size: var(--text-caption); font-weight: 500; }
-    .recommended-tag .material-symbols-rounded { font-size: 14px; }
+    .recommended-tag .material-symbols-rounded { font-size: var(--icon-xs); }
   `,
 })
 export class ReservationFormPage {

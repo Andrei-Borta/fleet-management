@@ -154,3 +154,23 @@ test('zero cost breakdown and invalid site parameter remain usable', async ({ pa
     await expect(breakdown.getByTestId(id)).toHaveText('0,00 RON');
   }
 });
+
+test('over-budget rows and the cost card follow the card recipe', async ({ page }) => {
+  await page.route('**/api/v1/dashboard/costs', (route) => route.fulfill({ json: { sites } }));
+  await page.goto('/dashboard');
+  const widget = page.getByRole('region', { name: 'Operating costs', exact: true });
+  await expect(widget.getByText('Over budget', { exact: false })).toBeVisible();
+  // STYLE_GUIDE §6 Cards: no description line under the card title.
+  await expect(widget.getByText('Hours, fuel and service against budget')).toHaveCount(0);
+
+  await page.goto('/dashboard/costs');
+  const overRow = page.getByRole('row').filter({ hasText: 'Over budget' });
+  await expect(overRow).toBeVisible();
+  // No bar down one side of the row: over budget shows as a tint and an icon.
+  const stripe = await overRow
+    .getByRole('cell')
+    .first()
+    .evaluate((cell) => parseFloat(getComputedStyle(cell).borderLeftWidth));
+  expect(stripe).toBeLessThanOrEqual(1);
+  await expect(overRow.getByTestId('over-budget-icon')).toBeVisible();
+});

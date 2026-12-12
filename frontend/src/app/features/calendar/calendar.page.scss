@@ -26,7 +26,7 @@
 
   h2 {
     margin: 0 0 0 6px;
-    font-size: 15px;
+    font-size: var(--text-h2);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -38,7 +38,7 @@
   min-width: 32px;
 
   .material-symbols-rounded {
-    font-size: 18px;
+    font-size: var(--icon-sm);
   }
 }
 
@@ -105,7 +105,7 @@ th.mat-mdc-header-cell {
   height: 52px;
   background: var(--color-surface-alt);
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 400;
   border-bottom: 1px solid var(--color-border);
 }
@@ -123,7 +123,7 @@ th.mat-mdc-header-cell {
   b {
     display: block;
     color: var(--color-text);
-    font-size: 15px;
+    font-size: var(--text-h2);
     font-weight: 500;
   }
 
@@ -198,7 +198,7 @@ tr.mat-mdc-row {
   border-radius: 0;
   background: var(--tone-bg);
   color: var(--tone-fg);
-  font: 500 12px var(--font-sans);
+  font: 500 var(--text-caption) var(--font-sans);
   text-align: left;
   cursor: pointer;
 
@@ -281,7 +281,7 @@ tr.mat-mdc-row {
 
   .material-symbols-rounded {
     flex: none;
-    font-size: 15px;
+    font-size: var(--icon-xs);
   }
 }
 
@@ -327,6 +327,11 @@ tr.mat-mdc-row {
   &.transfer {
     background: var(--color-surface);
     border: 1px solid var(--network-transfer);
+  }
+
+  &.done {
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
   }
 }
 
@@ -377,5 +382,14 @@ tr.mat-mdc-row {
 
   .legend .hint {
     margin-left: 0;
+  }
+}
+
+// Phones: event bars and the empty lane slots grow together to the 44px touch target, so bars stay on
+// one line per lane.
+@media (max-width: 599px) {
+  .event,
+  .lane-gap {
+    height: var(--target-min);
   }
 }

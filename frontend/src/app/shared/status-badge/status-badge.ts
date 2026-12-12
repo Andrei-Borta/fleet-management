@@ -44,7 +44,7 @@ export function statusTone(status: Status): string {
   return TONE[status];
 }
 
-/** The ONLY way to render a status (docs/STYLE_GUIDE.md §3.3). */
+/** The ONLY way to render a status (docs/STYLE_GUIDE.md §3.4). */
 @Component({
   selector: 'app-status-badge',
   template: `<span class="dot"></span>{{ label() }}`,
@@ -61,7 +61,7 @@ export function statusTone(status: Status): string {
       padding: 0 9px;
       border: 1px solid var(--color-border);
       border-radius: 999px;
-      font-size: 12px;
+      font-size: var(--text-caption);
       font-weight: 500;
       line-height: 20px;
       white-space: nowrap;

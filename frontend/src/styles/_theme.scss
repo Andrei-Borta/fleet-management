@@ -64,7 +64,7 @@ html {
   @include mat.dialog-overrides(
     (
       subhead-size: var(--text-h2),
-      subhead-weight: 700,
+      subhead-weight: 500,
       subhead-line-height: 1.35,
     )
   );
@@ -78,7 +78,7 @@ html {
       outlined-label-text-color: var(--color-text),
       outlined-outline-color: var(--color-border),
       text-label-text-color: var(--color-primary-text),
-      // The primary action is an outlined amber button (STYLE_GUIDE §6.3), not a filled block.
+      // The primary action is an outlined amber button (STYLE_GUIDE §6, Primary button), not a filled block.
       filled-container-color: var(--color-surface),
       filled-label-text-color: var(--color-primary-text),
       filled-container-height: 36px,

@@ -44,7 +44,7 @@
   min-height: var(--topbar-height);
   padding: 0 var(--space-2) 0 var(--space-3);
   font-family: var(--font-heading);
-  font-size: 16px;
+  font-size: var(--text-lead);
   font-weight: 600;
   color: var(--color-text);
   letter-spacing: -0.01em;
@@ -71,7 +71,7 @@
   cursor: pointer;
 
   .material-symbols-rounded {
-    font-size: 20px;
+    font-size: var(--icon-md);
   }
 
   &:hover {
@@ -88,7 +88,7 @@
   border-radius: var(--radius-md);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: 20px;
+  font-size: var(--icon-md);
 }
 
 nav {
@@ -121,7 +121,7 @@ nav {
       color var(--transition);
 
     .material-symbols-rounded {
-      font-size: 20px;
+      font-size: var(--icon-md);
       color: var(--color-text-muted);
     }
 
@@ -182,7 +182,7 @@ nav {
     border-radius: 50%;
     background: var(--color-surface-alt);
     color: var(--color-text-2);
-    font: 500 12px var(--font-mono);
+    font: 500 var(--text-caption) var(--font-mono);
   }
 
   &::after {
@@ -190,7 +190,7 @@ nav {
     flex: none;
     margin-left: auto;
     font-family: 'Material Symbols Rounded';
-    font-size: 18px;
+    font-size: var(--icon-sm);
     color: var(--color-text-faint);
   }
 
@@ -394,7 +394,7 @@ nav {
   --mat-icon-button-state-layer-shape: var(--radius-sm);
 
   .material-symbols-rounded {
-    font-size: 19px;
+    font-size: var(--icon-md);
   }
 }
 
@@ -410,7 +410,7 @@ nav {
   border-radius: 999px;
   // Amber with dark text reads well in both themes (STYLE_GUIDE §3.1).
   background: var(--color-primary);
-  font-size: 10px;
+  font-size: var(--text-micro);
   color: var(--color-on-primary);
   font-weight: 600;
   line-height: 1;
@@ -608,7 +608,7 @@ nav {
     border-radius: 50%;
     background: var(--color-surface-alt);
     color: var(--color-text-2);
-    font: 500 11px var(--font-mono);
+    font: 500 var(--text-label) var(--font-mono);
   }
 }
 

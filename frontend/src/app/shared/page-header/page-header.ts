@@ -65,8 +65,8 @@ export const SHELL_WIDE_QUERY = '(min-width: 960px)';
       min-width: 0;
     }
     h1 {
-      font-size: 20px;
-      font-weight: 500;
+      font-size: var(--text-title);
+      font-weight: 600;
     }
     .subtitle {
       margin: 2px 0 0;

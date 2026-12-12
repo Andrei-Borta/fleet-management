@@ -146,3 +146,23 @@ for (const [width, height] of [
     );
   });
 }
+
+test('dark mode map has no light background behind the tiles', async ({ page }) => {
+  await mockMap(page);
+  await page.addInitScript(() => localStorage.setItem('fleet.theme', 'dark'));
+  await page.goto('/map');
+  await expect(page.getByTestId('map-marker-1')).toBeVisible();
+  // Leaflet's own background is #ddd; in dark mode the gaps between tiles use the dark well instead.
+  const [container, well] = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.background = 'var(--color-surface-alt)';
+    document.body.append(probe);
+    const colours = [
+      getComputedStyle(document.querySelector('.leaflet-container')!).backgroundColor,
+      getComputedStyle(probe).backgroundColor,
+    ];
+    probe.remove();
+    return colours;
+  });
+  expect(container).toBe(well);
+});

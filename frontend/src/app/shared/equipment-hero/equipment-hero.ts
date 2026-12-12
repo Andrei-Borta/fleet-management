@@ -3,7 +3,7 @@ import { Component, input } from '@angular/core';
 import { EquipmentImage } from '../equipment-image/equipment-image';
 
 /**
- * The big machine panel (docs/STYLE_GUIDE.md §6.6): photo on the left, identity and key facts in the
+ * The big machine panel (docs/STYLE_GUIDE.md §6.4): photo on the left, identity and key facts in the
  * middle, a 2×2 grid of stat tiles on the right. Project content into the slots:
  * `[heroTags]` (badges above the name), `[heroNote]` (one problem or action line), `[heroFacts]`
  * (`.hero-fact` items) and `[heroStats]` (one `.stat-grid` of `.stat-tile` items).
@@ -66,8 +66,8 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
     .name {
       margin: var(--space-2) 0 var(--space-1);
       font-family: var(--font-heading);
-      font-size: clamp(24px, 2.3vw, var(--text-hero));
-      font-weight: 600;
+      font-size: clamp(var(--text-figure), 2.3vw, var(--text-hero));
+      font-weight: 500;
       line-height: 1.08;
       letter-spacing: -0.025em;
       overflow-wrap: anywhere;

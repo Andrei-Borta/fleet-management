@@ -13,7 +13,7 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
 }
 
 /**
- * Cut-out photo of a machine, picked by equipment type (docs/STYLE_GUIDE.md §6.6).
+ * Cut-out photo of a machine, picked by equipment type (docs/STYLE_GUIDE.md §6.5).
  * `thumb` sits in table rows and lists, `hero` fills the detail and dashboard hero.
  */
 @Component({

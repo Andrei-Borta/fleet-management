@@ -60,13 +60,15 @@
 | `--color-selection` | `#CFDCF5` | `#23406F` | Text selection |
 
 ### 3.3 Feedback and focus
-`--color-success` `#1E7A4C`/`#6FCF9A`, `--color-warning` `#B45309`/`#F0A640`, `--color-danger` `#C62828`/`#FF7B72`,
-`--color-info` `#0B3D91`/`#7FB3F0` (light/dark, all at least 4.5:1 on the surface).
+`--color-success` `#1E7A4C`/`#6FD39A`, `--color-warning` `#B45309`/`#F3A35B`, `--color-danger` `#C62828`/`#F28B82`,
+`--color-info` `#0B3D91`/`#8FB0EA` (light/dark, all at least 4.5:1 on the surface).
 Focus ring: `--color-focus-ring` (blue in light, amber in dark).
 
-### 3.4 Status (fixed map, used ONLY through `<app-status-badge>` and the fleet status card)
+### 3.4 Status (fixed map, used ONLY through `<app-status-badge>`, the fleet status card, the calendar bars and budget rows)
 The badge is a neutral pill (border, `--color-text-2`) and the colour is only in its dot
 (`--status-<tone>-dot`). `-fg` is for text that must name the status, `-bg` for soft fills.
+Budget rows (the operating costs card and over-budget rows in Site costs) use the soft `-bg` fills as a meter:
+`pending` while in budget, `service` from 90%, `defective` over budget, always with the figure and an "Over budget" label.
 
 | Status | Tokens | Meaning |
 |---|---|---|
@@ -105,10 +107,15 @@ Bars are thin (14px) with 4px rounded ends. Fleet status is drawn in HTML, not a
   | body | 14 / 400, line-height 1.5 | Default |
   | `.text-caption` | 12.5 / 400, muted | Helper text, metadata |
   | `.text-label` | 11 / 500 | Field labels, table headers |
+
+  Between the steps: `--text-micro` (10, counts), `--text-small` (13, dense metadata), `--text-lead` (16),
+  `--text-title` (20, the inline page title on phones), `--text-figure` (24) and `--text-figure-xl` (44, the
+  fleet ready figure). Icons use `--icon-xs` (15), `--icon-sm` (18) and `--icon-md` (20). Component styles never
+  set a font size in px.
 - **Spacing:** 4px grid via `--space-1` (4px) to `--space-8` (48px).
 - **Shape:** islands `--radius-island` (8px) with `--island-gap` (2px) between them; cards `--radius-md` (6px);
   controls `--radius-sm` (5px). 1px borders everywhere.
-- **Elevation:** flat. `--shadow-1` is none; `--shadow-island` only on the shell islands; `--shadow-2` for menus and dialogs.
+- **Elevation:** flat: cards have no shadow; `--shadow-island` only on the shell islands; `--shadow-2` for menus, dialogs and messages.
 - **Touch:** every control on a page a site role uses is at least `--target-min` (44px) tall on phones; whole list rows are the link.
 - **Motion:** 160ms with `--transition`, for hover, expand and state changes. KPI values count up once on the
   first load only; respect `prefers-reduced-motion`.
@@ -149,7 +156,7 @@ Bars are thin (14px) with 4px rounded ends. Fleet status is drawn in HTML, not a
 |---|---|
 | **Primary button** | `mat-flat-button`, rendered **outlined**: `--color-primary-outline` border, amber icon, `--color-primary-text` label, `--color-primary-wash` on hover. **Max one per view**, in the page header or bottom right of a form/dialog. |
 | **Secondary** | `mat-stroked-button`. Tertiary/cancel: `mat-button`. Destructive: `mat-flat-button` with class `danger`, always behind a confirm dialog. |
-| **Tables** | `mat-table` full width inside a `.card` (no padding for a table-only card), header row on `--color-surface-alt` with `.text-caption` style, 52px rows, equipment rows start with the photo thumbnail, row hover uses `--color-surface-alt`, numbers right-aligned `.num`, status column uses `<app-status-badge>`, row actions are icon buttons at the far right. Add `mat-paginator` when there are more than 20 rows. |
+| **Tables** | `mat-table` full width inside a `.card` (no padding for a table-only card), header row on `--color-surface-alt` with `.text-caption` style, 52px rows, equipment rows start with the photo thumbnail, row hover uses `--color-surface-hover`, numbers right-aligned `.num`, status column uses `<app-status-badge>`, row actions are icon buttons at the far right. Add `mat-paginator` when there are more than 20 rows. |
 | **Forms** | `mat-form-field appearance="outline"`, one column on mobile, two on desktop (`.form-grid`). Validation errors inline via `mat-error`. Required fields marked by Material. Actions at the bottom right: Cancel (`mat-button`) and Save (`mat-flat-button`). |
 | **Cards** | `.card`: surface, 1px border, `--radius-md`, no shadow. The first `h2` (or a `.card-header` row) is the ruled header: a muted `.card-icon`, the title, optional controls on the right, a `--color-border-soft` rule below. No description line. Never nest cards. |
 | **KPI / stat tile** | `.kpi.stat-tile` or `.stat-tile` in a `.stat-grid` (§6.3). A KPI that counts work (pending approvals, defects) links to that work. |
@@ -157,7 +164,7 @@ Bars are thin (14px) with 4px rounded ends. Fleet status is drawn in HTML, not a
 | **Equipment photo** | Only `<app-equipment-image [type]="…" size="thumb|hero">` (§6.5). |
 | **Dialogs** | `MatDialog`, max width 560px, title in `h2`, actions bottom right. Confirm dialog for every destructive action. |
 | **Confirm dialog** | `ConfirmService.confirm({ title, message, confirmLabel, destructive })` from `shared/confirm-dialog/`. Returns `Observable<boolean>`. Title is a question ("Delete site?"), confirm label is the verb ("Delete"), `destructive: true` makes the button red. Cancel gets the initial focus. Never open the dialog component directly. |
-| **Feedback** | `NotificationService` from `core/` (never `MatSnackBar` directly): `success()` closes after 3s, `error()` stays until dismissed. Failed HTTP requests already show an error through the interceptor, so don't add another (see `frontend/src/app/core/README.md`). Messages short, in sentence case, no exclamation marks. |
+| **Feedback** | `NotificationService` from `core/` (never `MatSnackBar` directly): `success()` closes after 3s, `error()` stays until dismissed. Messages are islands (surface, 1px border, `--shadow-2`) with a leading icon in the feedback colour. Failed HTTP requests already show an error through the interceptor, so don't add another (see `frontend/src/app/core/README.md`). Messages short, in sentence case, no exclamation marks. |
 | **Empty state** | Centered icon (48px, muted) + one line + primary action when relevant. Never a blank table. |
 | **Loading** | `mat-progress-bar` (indeterminate) at the top of the card, or skeleton rows. No full-page spinners. Pattern with signals: `frontend/src/app/core/README.md`. |
 | **Errors** | Inline error card with a retry button inside the affected card; the global interceptor shows a snackbar. |
@@ -178,8 +185,8 @@ critical defect, then defective, in service, most overdue service; else the KPIs
 ### 6.5 Equipment photos
 `frontend/public/equipment/<type>.webp` and `<type>-dark.webp` for excavator, crane, loader, bulldozer and
 compactor, plus `generic` for any other type. `<app-equipment-image>` picks the file for the theme. Light
-renders are cut out of a white studio and sit on `--photo-well`; dark renders are cut out with their contact
-shadow. New types need both renders.
+renders are cut out of a white studio; thumbnails sit on `--color-surface-alt` and the hero on `--photo-glow`. Dark
+renders are cut out with their contact shadow. New types need both renders.
 
 ### 6.6 Fleet status card
 Big "% ready to work", a thin split bar by status (`data-testid="fleet-status-bar"`, `role="img"` with a text
@@ -218,5 +225,6 @@ Don't write "Click here". Use the same domain words everywhere: *equipment*, *si
 - **Machine cells:** `.machine-cell` with an `<app-equipment-image>` thumbnail, the name, and the serial in `.serial` (mono).
 - **Row lists:** `ul.row-list` for short card lists (thumbnail, `.row-main` and `.row-sub`, status badge, `.row-when`). Overdue uses `.late`: neutral text with a red dot.
 - **Card header links:** a quiet `.header-link` with a chevron at the right of `.card-header`, never a full button at the bottom of the card.
-- **Row actions:** text buttons with `.compact` (30px): stroked for secondary, flat for the primary action.
+- **Row actions:** text buttons with `.compact` (30px, 44px on phones): stroked for secondary, flat for the primary action.
+- **Phones:** under 600px every button, toggle and card header link in the page is at least `--target-min` tall (one rule in `styles.scss`).
 - **Date ranges:** `formatDateRange()` from `shared/date-utils`, for example "18–22 Nov 2026" or "28 Nov – 03 Dec 2026".

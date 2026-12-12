@@ -21,10 +21,18 @@ td {
   text-align: right;
 }
 .over-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-danger);
+
+  .material-symbols-rounded {
+    font-size: var(--icon-xs);
+  }
 }
-.over td:first-child {
-  border-left: var(--space-1) solid var(--color-danger);
+// Over budget: the whole row takes the soft defective tint (no bar down one side).
+tr.over {
+  background: var(--status-defective-bg);
 }
 dl {
   display: grid;
