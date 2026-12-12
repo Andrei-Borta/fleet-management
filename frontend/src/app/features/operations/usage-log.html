@@ -1,239 +1,112 @@
-<section
-  class="usage-panel"
-  aria-labelledby="usage-form-heading"
-  [attr.aria-busy]="loading() || saving()"
->
-  <h2 id="usage-form-heading" class="panel-heading">
-    <span class="card-icon material-symbols-rounded" aria-hidden="true">local_gas_station</span>Log usage
-  </h2>
+<app-list-toolbar [searchable]="false" [count]="items().length ? countText() : ''">
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Machine</mat-label>
+    <mat-select
+      data-testid="usage-machine-filter"
+      [canSelectNullableOptions]="true"
+      [ngModel]="machineId()"
+      (ngModelChange)="machineId.set($event)"
+    >
+      <mat-option [value]="null">All machines</mat-option>
+      @for (machine of machineOptions(); track machine.id) {
+        <mat-option [value]="machine.id">{{ machine.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Site</mat-label>
+    <mat-select
+      data-testid="usage-site-filter"
+      [canSelectNullableOptions]="true"
+      [ngModel]="siteId()"
+      (ngModelChange)="siteId.set($event)"
+    >
+      <mat-option [value]="null">All sites</mat-option>
+      @for (site of siteOptions(); track site.id) {
+        <mat-option [value]="site.id">{{ site.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</app-list-toolbar>
+
+<section [attr.aria-busy]="loading()">
   @if (loading()) {
-    <app-skeleton label="Loading usage data" />
+    <div class="card"><app-skeleton label="Loading hours and fuel" /></div>
   } @else if (failed()) {
-    <div class="empty-state">
-      <p>Usage data could not be loaded.</p>
-      <button mat-stroked-button type="button" (click)="load()">Retry</button>
+    <div class="card empty-state" role="alert">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <p>Hours and fuel could not be loaded.</p>
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
     </div>
-  } @else if (!equipment().length || !activeSites().length) {
-    <div class="empty-state">
-      <span class="material-symbols-rounded" aria-hidden="true">construction</span>
-      @if (!equipment().length && !activeSites().length) {
-        <p>Add equipment and a site before logging usage.</p>
-      } @else if (!equipment().length) {
-        <p>Add equipment before logging usage.</p>
+  } @else if (!filtered().length) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">local_gas_station</span>
+      @if (items().length) {
+        <p>No entries match these filters.</p>
+        <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
       } @else {
-        <p>{{ sites().length ? 'Every site is archived. Restore or add a site before logging usage.' : 'Add a site before logging usage.' }}</p>
+        <p>No hours or fuel logged yet. Log them from a machine on the Today tab.</p>
       }
     </div>
   } @else {
-    <form [formGroup]="form" (ngSubmit)="submit()" data-testid="usage-form">
-      <div class="usage-grid">
-        <mat-form-field appearance="outline">
-          <mat-label>Equipment</mat-label>
-          <mat-select formControlName="equipment_id" required>
-            @for (item of equipment(); track item.id) {
-              <mat-option [value]="item.id">{{ item.name }}</mat-option>
-            }
-          </mat-select>
-          @if (form.controls.equipment_id.touched && form.controls.equipment_id.hasError('required')) {
-            <mat-error>Choose equipment.</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Site</mat-label>
-          <mat-select formControlName="site_id" required>
-            @for (site of activeSites(); track site.id) {
-              <mat-option [value]="site.id">{{ site.name }}</mat-option>
-            }
-          </mat-select>
-          @if (form.controls.site_id.touched && form.controls.site_id.hasError('required')) {
-            <mat-error>Choose a site.</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Date</mat-label>
-          <input matInput type="date" formControlName="date" required />
-          @if (form.controls.date.touched && form.controls.date.invalid) {
-            <mat-error>Enter a valid date.</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Hours worked</mat-label>
-          <input matInput type="number" min="0" max="24" step="0.01" formControlName="hours" required />
-          @if (form.controls.hours.touched && form.controls.hours.invalid) {
-            <mat-error>Enter 0–24 hours with up to two decimal places.</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Fuel (liters)</mat-label>
-          <input
-            matInput
-            type="number"
-            min="0"
-            step="0.01"
-            formControlName="fuel_liters"
-            required
-          />
-          @if (form.controls.fuel_liters.touched && form.controls.fuel_liters.invalid) {
-            <mat-error>Enter non-negative liters with up to two decimal places.</mat-error>
-          }
-        </mat-form-field>
-        <div class="form-actions">
-        <button
-          mat-flat-button
-          type="submit"
-          [disabled]="saving()"
-          [appAsyncButton]="saving()"
-          [asyncFailed]="saveFailed()"
-          data-testid="save-usage"
-        >
-          Save usage
-        </button>
-        </div>
-      </div>
-    </form>
+    <h2 class="list-heading" id="usage-totals-heading">Totals by machine and site</h2>
+    <ul class="card-list" aria-labelledby="usage-totals-heading">
+      @for (group of visibleTotals(); track group.equipment_id + ':' + group.site_id) {
+        <li>
+          <app-row-card [heading]="machineName(group.equipment_id)" [subtitle]="siteName(group.site_id)">
+            <app-equipment-image rowMedia size="thumb" [type]="machineType(group.equipment_id)" />
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">event_note</span
+              >{{ group.entries }} {{ group.entries === 1 ? 'entry' : 'entries' }}</span
+            >
+            <ng-container rowAside>
+              <span class="row-figure">{{ group.hours | number: '1.0-2' }} h</span>
+              <span class="row-figure muted">{{ group.fuel | number: '1.0-2' }} L</span>
+            </ng-container>
+          </app-row-card>
+        </li>
+      }
+    </ul>
+    @if (totals().length > pageSize) {
+      <mat-paginator
+        class="list-paginator"
+        [length]="totals().length"
+        [pageIndex]="totalsPage()"
+        [pageSize]="pageSize"
+        [hidePageSize]="true"
+        aria-label="Total pages"
+        (page)="totalsPage.set($event.pageIndex)"
+      />
+    }
+
+    <h2 class="list-heading" id="usage-history-heading">Usage history</h2>
+    <ul class="card-list" aria-labelledby="usage-history-heading">
+      @for (item of visibleHistory(); track item.id) {
+        <li>
+          <app-row-card [heading]="machineName(item.equipment_id)" [subtitle]="siteName(item.site_id)">
+            <app-equipment-image rowMedia size="thumb" [type]="machineType(item.equipment_id)" />
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">calendar_today</span
+              >{{ item.date | date: 'dd MMM yyyy' }}</span
+            >
+            <ng-container rowAside>
+              <span class="row-figure">{{ item.hours | number: '1.0-2' }} h</span>
+              <span class="row-figure muted">{{ item.fuel_liters | number: '1.0-2' }} L</span>
+            </ng-container>
+          </app-row-card>
+        </li>
+      }
+    </ul>
+    @if (filtered().length > pageSize) {
+      <mat-paginator
+        class="list-paginator"
+        [length]="filtered().length"
+        [pageIndex]="historyPage()"
+        [pageSize]="pageSize"
+        [hidePageSize]="true"
+        aria-label="History pages"
+        (page)="historyPage.set($event.pageIndex)"
+      />
+    }
   }
 </section>
-
-@if (!loading() && !failed()) {
-  <section class="toolbar" aria-label="Usage history filters">
-    <mat-form-field appearance="outline" class="compact-field" subscriptSizing="dynamic">
-      <mat-label>Filter equipment</mat-label>
-      <mat-select
-        [value]="selectedEquipment()"
-        (selectionChange)="filterEquipment($event.value)"
-      >
-        <mat-option [value]="null">All equipment</mat-option>
-        @for (item of equipment(); track item.id) {
-          <mat-option [value]="item.id">{{ item.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" class="compact-field" subscriptSizing="dynamic">
-      <mat-label>Filter site</mat-label>
-      <mat-select [value]="selectedSite()" (selectionChange)="filterSite($event.value)">
-        <mat-option [value]="null">All sites</mat-option>
-        @for (site of sites(); track site.id) {
-          <mat-option [value]="site.id">{{ site.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-  </section>
-
-  <div class="usage-cards">
-  <section class="card table-card" aria-labelledby="usage-totals-heading">
-    <div class="card-header">
-      <span class="card-icon material-symbols-rounded" aria-hidden="true">functions</span>
-      <h2 id="usage-totals-heading">Totals by equipment and site</h2>
-    </div>
-    @if (totals().length) {
-      <div class="table-scroll">
-        <table
-          mat-table
-          [dataSource]="visibleTotals()"
-          aria-label="Usage totals by equipment and site"
-        >
-          <ng-container matColumnDef="equipment">
-            <th mat-header-cell *matHeaderCellDef>Equipment</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="machine-cell">
-                <app-equipment-image [type]="equipmentType(row.equipment_id)" />
-                <span class="machine-name">{{ equipmentName(row.equipment_id) }}</span>
-              </span>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="site">
-            <th mat-header-cell *matHeaderCellDef>Site</th>
-            <td mat-cell *matCellDef="let row" class="muted-cell">{{ siteName(row.site_id) }}</td>
-          </ng-container>
-          <ng-container matColumnDef="entries">
-            <th mat-header-cell *matHeaderCellDef>Entries</th>
-            <td mat-cell *matCellDef="let row" class="num">{{ row.entries }}</td>
-          </ng-container>
-          <ng-container matColumnDef="hours">
-            <th mat-header-cell *matHeaderCellDef>Total hours</th>
-            <td mat-cell *matCellDef="let row" class="num">{{ row.total_hours | number: '1.2-2' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="fuel">
-            <th mat-header-cell *matHeaderCellDef>Total fuel (L)</th>
-            <td mat-cell *matCellDef="let row" class="num">
-              {{ row.total_fuel_liters | number: '1.2-2' }}
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="totalsColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: totalsColumns"></tr>
-        </table>
-      </div>
-      @if (totals().length > 20) {
-        <mat-paginator
-          [length]="totals().length"
-          [pageIndex]="totalsPage()"
-          [pageSize]="totalsPageSize()"
-          [pageSizeOptions]="[20, 50]"
-          (page)="totalsPage.set($event.pageIndex); totalsPageSize.set($event.pageSize)"
-        />
-      }
-    } @else {
-      <div class="empty-state">
-        <span class="material-symbols-rounded" aria-hidden="true">query_stats</span>
-        <p>No usage totals match these filters.</p>
-      </div>
-    }
-  </section>
-
-  <section class="card table-card" aria-labelledby="usage-history-heading">
-    <div class="card-header">
-      <span class="card-icon material-symbols-rounded" aria-hidden="true">history</span>
-      <h2 id="usage-history-heading">Usage history</h2>
-    </div>
-    @if (filteredItems().length) {
-      <div class="table-scroll">
-        <table mat-table [dataSource]="visibleItems()" aria-label="Usage history">
-          <ng-container matColumnDef="equipment">
-            <th mat-header-cell *matHeaderCellDef>Equipment</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="machine-cell">
-                <app-equipment-image [type]="equipmentType(row.equipment_id)" />
-                <span class="machine-name">{{ equipmentName(row.equipment_id) }}</span>
-              </span>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="site">
-            <th mat-header-cell *matHeaderCellDef>Site</th>
-            <td mat-cell *matCellDef="let row" class="muted-cell">{{ siteName(row.site_id) }}</td>
-          </ng-container>
-          <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef>Date</th>
-            <td mat-cell *matCellDef="let row" class="muted-cell num">{{ row.date | date: 'dd MMM yyyy' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="hours">
-            <th mat-header-cell *matHeaderCellDef>Hours</th>
-            <td mat-cell *matCellDef="let row" class="num">{{ row.hours | number: '1.2-2' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="fuel">
-            <th mat-header-cell *matHeaderCellDef>Fuel (L)</th>
-            <td mat-cell *matCellDef="let row" class="num">
-              {{ row.fuel_liters | number: '1.2-2' }}
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="historyColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: historyColumns"></tr>
-        </table>
-      </div>
-      @if (filteredItems().length > 20) {
-        <mat-paginator
-          [length]="filteredItems().length"
-          [pageIndex]="historyPage()"
-          [pageSize]="historyPageSize()"
-          [pageSizeOptions]="[20, 50]"
-          (page)="historyPage.set($event.pageIndex); historyPageSize.set($event.pageSize)"
-        />
-      }
-    } @else {
-      <div class="empty-state">
-        <span class="material-symbols-rounded" aria-hidden="true">history</span>
-        <p>No usage logs match these filters.</p>
-      </div>
-    }
-  </section>
-  </div>
-}
