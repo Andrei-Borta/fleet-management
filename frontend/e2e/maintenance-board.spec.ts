@@ -244,6 +244,8 @@ test('adds parts and labour and shows the total cost', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('app-edit-frame')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Parts and labour' })).toBeVisible();
   await expect(dialog.getByText('No parts yet.')).toBeVisible();
 
   await dialog.getByLabel('Part name').fill('Hydraulic hose');

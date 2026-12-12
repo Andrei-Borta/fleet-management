@@ -52,6 +52,8 @@ test('week shows bookings, ongoing maintenance and independent event details', a
     .getByRole('button', { name: 'reservation 1 for Excavator on 2026-11-09', exact: true })
     .click();
   await expect(page.getByRole('dialog').getByText('Bridge', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').locator('app-edit-frame')).toBeVisible();
+  await expect(page.getByRole('dialog').locator('app-equipment-image')).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page
     .getByRole('button', { name: 'maintenance 2 for Crane on 2026-11-10', exact: true })

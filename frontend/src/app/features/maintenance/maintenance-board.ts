@@ -14,6 +14,7 @@ import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { toLocalIsoDate } from '../../shared/date-utils';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { EquipmentService } from '../equipment/equipment.service';
+import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { InterventionDialog, InterventionDialogData } from './intervention-dialog';
 import { MaintenanceService } from './maintenance.service';
 import { Defect, Intervention, InterventionStatus } from './maintenance.models';
@@ -502,15 +503,17 @@ export class MaintenanceBoard {
   }
 
   protected openCosts(item: Intervention): void {
-    this.dialog.open<InterventionDialog, InterventionDialogData>(InterventionDialog, {
-      data: {
-        intervention: item,
-        equipmentName: this.equipmentName(item.equipment_id),
-        changed: (updated) => this.replace(updated),
-      },
-      width: '560px',
-      maxWidth: 'calc(100vw - 32px)',
-    });
+    this.dialog.open<InterventionDialog, InterventionDialogData>(
+      InterventionDialog,
+      editDialogConfig(
+        {
+          intervention: item,
+          equipmentName: this.equipmentName(item.equipment_id),
+          changed: (updated) => this.replace(updated),
+        },
+        false,
+      ),
+    );
   }
 
   /** Optimistic: the card moves column at once and moves back if the server refuses. */

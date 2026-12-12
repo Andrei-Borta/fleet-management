@@ -8,7 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { finalize } from 'rxjs';
@@ -33,20 +34,23 @@ export interface InterventionDialogData {
   imports: [
     CurrencyPipe,
     MatButtonModule,
-    MatDialogModule,
+    EditFrame,
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
     StatusBadge,
   ],
   template: `
-    <h2 mat-dialog-title>Parts and labour</h2>
-    <mat-dialog-content>
+    <app-edit-frame
+      icon="build"
+      heading="Parts and labour"
+      [subtitle]="data.equipmentName + ' · ' + (item().kind === 'repair' ? 'Repair' : 'Revision')"
+    >
       <p class="summary">
-        <span>{{ data.equipmentName }} · {{ item().kind === 'repair' ? 'Repair' : 'Revision' }}</span>
+        <span class="text-caption">Status</span>
         <app-status-badge [status]="item().status" />
       </p>
-
+      <section class="edit-section">
       <h3>Parts</h3>
       @if (item().parts.length === 0) {
         <p class="text-muted">No parts yet.</p>
@@ -107,6 +111,8 @@ export interface InterventionDialogData {
         </form>
       }
 
+      </section>
+      <section class="edit-section">
       <h3>Labour</h3>
       @if (editable()) {
         <form class="row" [formGroup]="laborForm" (ngSubmit)="saveLabor()" data-testid="labor-form">
@@ -129,16 +135,14 @@ export interface InterventionDialogData {
         </p>
       }
 
-      <p class="total">
+      </section>
+      <p class="total" editActions>
         <span class="text-caption">Total cost</span>
         <span class="num" data-testid="dialog-total">{{
           item().total_cost | currency: 'RON' : 'code' : '1.2-2' : 'ro'
         }}</span>
       </p>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Close</button>
-    </mat-dialog-actions>
+    </app-edit-frame>
   `,
   styles: `
     .summary {
@@ -146,9 +150,6 @@ export interface InterventionDialogData {
       align-items: center;
       justify-content: space-between;
       gap: var(--space-3);
-    }
-    h3 {
-      margin: var(--space-4) 0 var(--space-2);
     }
     .parts {
       width: 100%;
@@ -168,7 +169,7 @@ export interface InterventionDialogData {
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-2);
-      margin-top: var(--space-3);
+      margin-top: var(--space-2);
       mat-form-field {
         flex: 1 1 calc(var(--space-6) * 5);
       }
@@ -176,11 +177,15 @@ export interface InterventionDialogData {
         flex: 0 1 calc(var(--space-7) * 3);
       }
     }
+    .summary {
+      margin: 0 0 var(--space-4);
+    }
     .total {
       display: flex;
+      flex: 1;
       align-items: baseline;
       justify-content: space-between;
-      margin-top: var(--space-5);
+      margin: 0;
       font-weight: 600;
     }
   `,

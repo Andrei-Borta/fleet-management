@@ -13,10 +13,11 @@ import type { User } from './users.models';
 import { UsersService } from './users.service';
 import { AsyncButton } from '../../shared/async-button/async-button';
 import { shakeInvalid } from '../../shared/motion/shake';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 
 @Component({
   selector: 'app-create-user-dialog',
-  imports: [AsyncButton, 
+  imports: [AsyncButton, EditFrame, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -26,10 +27,8 @@ import { shakeInvalid } from '../../shared/motion/shake';
   ],
   templateUrl: './create-user-dialog.html',
   styles: `
-    .form-grid {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block-start: var(--space-4);
-      row-gap: var(--space-3);
+    form {
+      display: contents;
     }
   `,
 })

@@ -18,6 +18,7 @@ import { MaintenanceForecast } from '../recommendations/recommendations.models';
 import { forecastBasis, RecommendationsService } from '../recommendations/recommendations.service';
 import { Reservation } from '../reservations/reservations.models';
 import { TransferRequestDialog } from '../transfers/transfer-request-dialog';
+import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { Transfer } from '../transfers/transfers.models';
 import { Equipment } from './equipment.models';
 import { EquipmentService } from './equipment.service';
@@ -211,11 +212,7 @@ export class EquipmentDetailPage {
     const equipment = this.equipment();
     if (!equipment) return;
     this.dialog
-      .open(TransferRequestDialog, {
-        data: { equipment },
-        width: '560px',
-        maxWidth: 'calc(100vw - 32px)',
-      })
+      .open(TransferRequestDialog, editDialogConfig({ equipment }, false))
       .afterClosed()
       .subscribe((transfer) => {
         if (transfer) this.loadTransfers();

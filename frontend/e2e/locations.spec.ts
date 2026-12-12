@@ -98,6 +98,8 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
     const response = await created;
     expect(response.status()).toBe(201);
     id = (await response.json()).id;
+    // The list pages at 20 and the shared database holds other tests' rows: find this depot by name.
+    await page.getByTestId('list-search').fill(name);
     const row = page
       .getByRole('list', { name: 'Locations', exact: true })
       .getByRole('listitem')
@@ -117,6 +119,7 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
     await expect(row).toHaveCount(0);
     id = undefined;
 
+    await page.getByTestId('list-search').fill('');
     const siteRow = page
       .getByRole('list', { name: 'Locations', exact: true })
       .getByRole('listitem')

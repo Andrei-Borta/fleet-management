@@ -16,6 +16,7 @@ import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { ChangeUserRoleDialog } from './change-user-role-dialog';
+import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { CreateUserDialog } from './create-user-dialog';
 import type { User } from './users.models';
 import { UsersService } from './users.service';
@@ -40,10 +41,7 @@ export class UsersPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
-  private readonly dialogOptions = {
-    maxWidth: 'calc(100vw - 32px)',
-    viewContainerRef: inject(ViewContainerRef),
-  };
+  private readonly viewContainerRef = inject(ViewContainerRef);
 
   protected readonly columns = ['full_name', 'email', 'role', 'status', 'actions'];
   protected readonly users = signal<User[]>([]);
@@ -78,8 +76,8 @@ export class UsersPage {
   protected addUser(): void {
     this.dialog
       .open<CreateUserDialog, void, User>(CreateUserDialog, {
-        ...this.dialogOptions,
-        width: '560px',
+        ...editDialogConfig(undefined, false),
+        viewContainerRef: this.viewContainerRef,
       })
       .afterClosed()
       .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
@@ -99,9 +97,8 @@ export class UsersPage {
 
     this.dialog
       .open<ChangeUserRoleDialog, User, User>(ChangeUserRoleDialog, {
-        ...this.dialogOptions,
-        data: user,
-        width: '400px',
+        ...editDialogConfig(user, false),
+        viewContainerRef: this.viewContainerRef,
       })
       .afterClosed()
       .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))

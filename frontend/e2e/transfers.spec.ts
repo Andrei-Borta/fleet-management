@@ -192,8 +192,10 @@ test.describe('Request transfer from equipment detail', () => {
     });
     await page.goto('/equipment/5');
     await page.getByRole('button', { name: 'Request transfer' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Request transfer' });
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator('app-edit-frame')).toBeVisible();
+    await expect(dialog.locator('app-equipment-image')).toBeVisible();
     await dialog.getByRole('combobox', { name: 'Destination' }).click();
     await page.getByRole('option', { name: 'North Ring Road' }).click();
     await dialog.getByLabel('Transfer date').fill('2026-12-20');

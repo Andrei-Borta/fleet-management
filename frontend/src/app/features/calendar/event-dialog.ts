@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 import { Status, StatusBadge } from '../../shared/status-badge/status-badge';
 import { CalendarEvent, CalendarEventType } from './calendar.models';
 
@@ -13,35 +13,47 @@ const TITLES: Record<CalendarEventType, string> = {
 
 @Component({
   selector: 'app-calendar-event-dialog',
-  imports: [DatePipe, MatDialogModule, MatButtonModule, StatusBadge],
+  imports: [DatePipe, EditFrame, StatusBadge],
   template: `
-    <h2 mat-dialog-title>{{ title }} · {{ event.equipment.name }}</h2>
-    <mat-dialog-content>
-      <app-status-badge [status]="status" />
-      <dl>
-        <dt>Equipment type</dt>
-        <dd>{{ typeLabel }}</dd>
-        <dt>Site</dt>
-        <dd>{{ event.site?.name ?? noSite }}</dd>
-        @if (oneDay) {
-          <dt>Date</dt>
-          <dd>{{ event.start | date: 'dd MMM yyyy' }}</dd>
-        } @else {
-          <dt>Starts</dt>
-          <dd>{{ event.start | date: 'dd MMM yyyy' }}</dd>
-          <dt>Ends</dt>
-          <dd>{{ event.end ? (event.end | date: 'dd MMM yyyy') : 'Ongoing — no end date' }}</dd>
-        }
-      </dl>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end"
-      ><button mat-button mat-dialog-close>Close</button></mat-dialog-actions
+    <app-edit-frame
+      [equipmentType]="event.equipment.type"
+      [heading]="title + ' · ' + event.equipment.name"
     >
+      <section class="edit-section">
+        <h3>Status</h3>
+        <app-status-badge [status]="status" />
+      </section>
+      <section class="edit-section">
+        <h3>Details</h3>
+        <dl>
+          <dt>Equipment type</dt>
+          <dd>{{ typeLabel }}</dd>
+          <dt>Site</dt>
+          <dd>{{ event.site?.name ?? noSite }}</dd>
+          @if (oneDay) {
+            <dt>Date</dt>
+            <dd>{{ event.start | date: 'dd MMM yyyy' }}</dd>
+          } @else {
+            <dt>Starts</dt>
+            <dd>{{ event.start | date: 'dd MMM yyyy' }}</dd>
+            <dt>Ends</dt>
+            <dd>{{ event.end ? (event.end | date: 'dd MMM yyyy') : 'Ongoing — no end date' }}</dd>
+          }
+        </dl>
+      </section>
+    </app-edit-frame>
   `,
   styles: `
+    dl {
+      margin: 0;
+    }
     dt {
       color: var(--color-text-muted);
+      font-size: var(--text-caption);
       margin-top: var(--space-3);
+    }
+    dt:first-child {
+      margin-top: 0;
     }
     dd {
       margin: 0;
