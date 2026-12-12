@@ -40,20 +40,27 @@ test('lists, sorts and filters the fleet', async ({ page }) => {
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: items }));
   await page.goto('/equipment');
 
-  const table = page.getByRole('table', { name: 'Equipment' });
-  const rows = table.locator('tbody tr');
+  const list = page.getByRole('list', { name: 'Equipment' });
+  const rows = list.getByRole('listitem');
   await expect(rows).toHaveCount(3);
   await expect(rows.first().getByText('Available')).toBeVisible();
   await expect(rows.first()).toContainText(/1\.250,00\s+RON/);
+  await expect(rows.first().getByRole('link', { name: 'Crawler excavator' })).toBeVisible();
+  await expect(page.getByTestId('list-count')).toHaveText('3 machines');
 
-  await table.getByRole('columnheader', { name: 'Engine hours' }).click();
-  await expect(rows.first()).toContainText('Tower crane');
-  await table.getByRole('columnheader', { name: 'Engine hours' }).click();
+  await page.getByRole('combobox', { name: 'Sort by' }).click();
+  await page.getByRole('option', { name: 'Engine hours' }).click();
   await expect(rows.first()).toContainText('Crawler excavator');
+  await expect(rows.last()).toContainText('Tower crane');
+  await page.getByRole('combobox', { name: 'Sort by' }).click();
+  await page.getByRole('option', { name: 'Name' }).click();
+  await expect(rows.first()).toContainText('Crawler excavator');
+  await expect(rows.nth(1)).toContainText('Mini excavator');
 
   await page.getByRole('combobox', { name: 'Type' }).click();
   await page.getByRole('option', { name: 'Excavator' }).click();
   await expect(rows).toHaveCount(2);
+  await expect(page.getByTestId('list-count')).toHaveText('2 of 3 machines');
   await page.getByRole('combobox', { name: 'Status' }).click();
   await page.getByRole('option', { name: 'Defective' }).click();
   await expect(rows).toHaveCount(1);
@@ -78,7 +85,7 @@ test('search waits for typing to pause before filtering', async ({ page }) => {
     }),
   );
   await page.goto('/equipment');
-  const rows = page.getByRole('table', { name: 'Equipment' }).locator('tbody tr');
+  const rows = page.getByRole('list', { name: 'Equipment' }).getByRole('listitem');
   await expect(rows).toHaveCount(2);
   await page.getByRole('textbox', { name: 'Search by name' }).pressSequentially('crane', { delay: 40 });
   // Right after the last key the list has not filtered yet.
@@ -109,4 +116,39 @@ test('equipment photos show a blurred placeholder until they load', async ({ pag
   release();
   await expect(image).toHaveClass(/loaded/);
   await expect(image.locator('img')).toHaveCSS('opacity', '1');
+});
+
+test('searches by serial number', async ({ page }) => {
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [
+        { id: 1, name: 'Crawler excavator', type: 'excavator', serial_no: 'EXC-1', status: 'available', engine_hours: 10, hourly_cost: 100 },
+        { id: 2, name: 'Tower crane', type: 'crane', serial_no: 'CRA-2', status: 'available', engine_hours: 20, hourly_cost: 100 },
+      ],
+    }),
+  );
+  await page.goto('/equipment');
+  const rows = page.getByRole('list', { name: 'Equipment' }).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('EXC-1');
+  await page.getByRole('textbox', { name: /Search by name/ }).fill('cra-');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Tower crane');
+});
+
+test('shows the next service on the card', async ({ page }) => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const base = { type: 'excavator', status: 'available', engine_hours: 10, hourly_cost: 100, service_interval_hours: null, last_service_hours: null };
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [
+        { ...base, id: 1, name: 'Late loader', serial_no: 'L-1', service_interval_days: 30, last_service_at: daysAgo(34) },
+        { ...base, id: 2, name: 'Fresh roller', serial_no: 'R-2', service_interval_days: 30, last_service_at: daysAgo(12) },
+      ],
+    }),
+  );
+  await page.goto('/equipment');
+  const rows = page.getByRole('list', { name: 'Equipment' }).getByRole('listitem');
+  await expect(rows.filter({ hasText: 'Late loader' })).toContainText('Service overdue 4 days');
+  await expect(rows.filter({ hasText: 'Fresh roller' })).toContainText('Service in 18 days');
 });
