@@ -176,3 +176,34 @@ test('safe controls act on pointerdown and fire once per press', async ({ page }
   await page.keyboard.press('Enter');
   await expect(range).not.toHaveText(afterPress!);
 });
+
+// STYLE_GUIDE §6.7: a rounded element tucked inside a rounded parent uses radius = outer − padding.
+for (const r of ['dashboard', 'maintenance', 'calendar', 'equipment']) {
+  test(`${r} nests rounded corners with radius = outer minus padding`, async ({ page }) => {
+    await page.goto(`/${r}`);
+    await expect(page.getByTestId('page-title')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const wrong = await page.evaluate(() => {
+      const px = (v: string) => parseFloat(v) || 0;
+      const hits: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('main *')) {
+        const inner = px(getComputedStyle(el).borderTopLeftRadius);
+        if (inner < 2 || inner > 40) continue;
+        let parent = el.parentElement;
+        for (let i = 0; i < 3 && parent; i++, parent = parent.parentElement) {
+          const outer = px(getComputedStyle(parent).borderTopLeftRadius);
+          if (outer < 2 || outer > 40) continue;
+          const a = el.getBoundingClientRect();
+          const b = parent.getBoundingClientRect();
+          const gap = Math.min(a.left - b.left, a.top - b.top);
+          // Only tight nesting counts: padding smaller than the outer radius, child in the corner.
+          if (gap < 0 || gap >= outer || Math.abs(a.left - b.left - (a.top - b.top)) > 4) break;
+          if (Math.abs(inner - (outer - gap)) > 1.5) hits.push(`${el.className} r${inner} in r${outer} gap ${gap}`);
+          break;
+        }
+      }
+      return hits;
+    });
+    expect(wrong).toEqual([]);
+  });
+}

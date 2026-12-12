@@ -510,3 +510,26 @@ test('the fleet map sits beside fleet status and service due moves next to the f
   expect(Math.abs(forecastBox!.y - dueBox!.y)).toBeLessThan(2);
   expect(dueBox!.x).toBeGreaterThan(forecastBox!.x);
 });
+
+test('the priority carousel swipes with rubber-band resistance and fades its edges while dragged', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/dashboard');
+  const carousel = page.getByRole('group', { name: 'Top priorities' });
+  await expect(carousel).toBeVisible();
+  const count = carousel.locator('.carousel-count');
+  const first = await count.textContent();
+  test.skip(first?.trim().endsWith('/ 1') ?? true, 'needs at least two priorities');
+  const box = (await carousel.getByTestId('dashboard-spotlight').boundingBox())!;
+  const y = box.y + 40;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 400, y, { steps: 8 });
+  // Dragged 400px, the hero moved far less: the rubber band resists.
+  const drag = await carousel.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--drag')));
+  expect(drag).toBeLessThan(0);
+  expect(Math.abs(drag)).toBeLessThan(100);
+  await expect(carousel).toHaveCSS('mask-image', /linear-gradient/);
+  await page.mouse.up();
+  await expect(count).not.toHaveText(first!);
+  await expect(carousel).toHaveCSS('mask-image', 'none');
+});

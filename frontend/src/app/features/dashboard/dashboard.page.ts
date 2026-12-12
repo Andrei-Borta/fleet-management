@@ -35,6 +35,7 @@ import { ServiceForecastWidget } from './service-forecast.widget';
 import { OperatingCostsWidget } from './operating-costs.widget';
 import { pickSpotlights, Spotlight } from './spotlight';
 import { Press } from '../../shared/press/press';
+import { Swipe } from '../../shared/swipe/swipe';
 
 /** Status → token family (`--status-<tone>-*`). */
 const STATUS_TONE: Record<EquipmentStatus, string> = {
@@ -60,7 +61,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Press, Skeleton, 
+  imports: [Swipe, Press, Skeleton, 
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink, BaseChartDirective, PendingRequestsWidget, FleetMapWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
@@ -102,6 +103,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
         </ng-template>
         @if (spotlight(); as spot) {
           <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Top priorities"
+            (appSwipe)="step($event)"
             (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
             (focusin)="paused.set(true)" (focusout)="paused.set(false)">
           <app-equipment-hero
@@ -269,6 +271,10 @@ const CAROUSEL_INTERVAL_MS = 7000;
     :host > section { display: block; margin-bottom: var(--space-3); }
     .hero-fallback { display: block; margin-bottom: var(--space-3); }
     .hero-carousel { position: relative; display: block; overflow: hidden; border-radius: var(--radius-md); }
+    /* Swipe: the hero follows the drag with rubber-band resistance, and the edges fade while it moves. */
+    .hero-carousel > .hero { translate: var(--drag, 0px) 0; transition: translate 240ms cubic-bezier(0.2, 0, 0, 1); }
+    .hero-carousel.dragging > .hero { transition: none; }
+    .hero-carousel.dragging { mask-image: linear-gradient(90deg, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
     .carousel-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-left: var(--space-3); }
     .carousel-arrow { --mat-button-outlined-container-height: 30px; --mat-button-outlined-horizontal-padding: 4px; min-width: 30px; background: var(--color-surface); }
     .carousel-arrow .material-symbols-rounded { font-size: var(--icon-sm); }
