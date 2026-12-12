@@ -663,13 +663,19 @@ app-equipment-hero .stats > * {
   --mat-form-field-container-height: 36px;
   --mat-form-field-container-vertical-padding: 6px;
   --mat-form-field-outlined-label-text-populated-size: 12px;
-  // Half the height makes a pill (the outline's corner pieces are as wide as this radius).
-  --mat-form-field-outlined-container-shape: 18px;
+  // Half the height makes a pill (the outline's corner pieces are as wide as this radius); the box
+  // behind the outline takes the same radius so the corners nest.
+  --chip-radius: 18px;
+  --mat-form-field-outlined-container-shape: var(--chip-radius);
   --mat-form-field-outlined-outline-color: var(--color-border);
   width: auto;
   flex: none;
   font-size: var(--text-small);
 
+  // Doubled class so it wins over Material's own wrapper radius.
+  .mat-mdc-text-field-wrapper.mdc-text-field {
+    border-radius: var(--chip-radius);
+  }
   .mat-mdc-form-field-infix {
     width: 7.5rem;
     min-width: 0;
@@ -681,7 +687,7 @@ app-equipment-hero .stats > * {
   @media (max-width: 599px) {
     --mat-form-field-container-height: var(--target-min);
     --mat-form-field-container-vertical-padding: 10px;
-    --mat-form-field-outlined-container-shape: 22px;
+    --chip-radius: 22px;
   }
 }
 
