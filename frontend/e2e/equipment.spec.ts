@@ -67,3 +67,22 @@ test('lists, sorts and filters the fleet', async ({ page }) => {
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Crawler excavator');
 });
+
+test('search waits for typing to pause before filtering', async ({ page }) => {
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [
+        { id: 1, name: 'Crawler excavator', type: 'excavator', status: 'available', engine_hours: 10, hourly_cost: 100 },
+        { id: 2, name: 'Tower crane', type: 'crane', status: 'available', engine_hours: 20, hourly_cost: 100 },
+      ],
+    }),
+  );
+  await page.goto('/equipment');
+  const rows = page.getByRole('table', { name: 'Equipment' }).locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('textbox', { name: 'Search by name' }).pressSequentially('crane', { delay: 40 });
+  // Right after the last key the list has not filtered yet.
+  expect(await rows.count()).toBe(2);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Tower crane');
+});

@@ -23,6 +23,7 @@ import { AlternativeEquipment, ReservationConflictBody, ReservationCreate } from
 import { ReservationsService } from './reservations.service';
 import { AsyncButton } from '../../shared/async-button/async-button';
 import { shakeInvalid } from '../../shared/motion/shake';
+import { debounced } from '../../shared/debounce/debounced';
 
 @Component({
   selector: 'app-reservation-form-page',
@@ -84,6 +85,8 @@ export class ReservationFormPage {
   protected readonly conflict = signal<ReservationConflictBody | null>(null);
   protected readonly pickerOpen = signal(false);
   protected readonly search = signal('');
+  /** The search the list filters by: follows `search` once typing pauses. */
+  private readonly query = debounced(this.search);
   protected readonly category = signal('');
   protected readonly equipmentDisplay = this.fb.nonNullable.control('');
   protected readonly availability = signal<'unknown' | 'loading' | 'ready' | 'failed'>('unknown');
@@ -95,7 +98,7 @@ export class ReservationFormPage {
     [...new Set(this.equipment().map((item) => item.type))].sort((a, b) => a.localeCompare(b)),
   );
   protected readonly filteredEquipment = computed(() => {
-    const search = this.search().trim().toLocaleLowerCase();
+    const search = this.query().trim().toLocaleLowerCase();
     const category = this.category();
     return this.equipment().filter((item) =>
       (!category || item.type === category) && item.name.toLocaleLowerCase().includes(search),

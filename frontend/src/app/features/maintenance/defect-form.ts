@@ -18,6 +18,7 @@ import { MaintenanceService } from './maintenance.service';
 import { AsyncButton } from '../../shared/async-button/async-button';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { shakeInvalid } from '../../shared/motion/shake';
+import { debounced } from '../../shared/debounce/debounced';
 
 @Component({
   selector: 'app-defect-form',
@@ -106,6 +107,8 @@ export class DefectForm implements OnInit {
   protected readonly equipmentDisplay = this.fb.nonNullable.control('', Validators.required);
   protected readonly pickerOpen = signal(false);
   protected readonly search = signal('');
+  /** The search the list filters by: follows `search` once typing pauses. */
+  private readonly query = debounced(this.search);
   protected readonly category = signal('');
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('equipmentSearch');
   private readonly trigger = viewChild<ElementRef<HTMLInputElement>>('equipmentTrigger');
@@ -113,7 +116,7 @@ export class DefectForm implements OnInit {
     [...new Set(this.equipment().map((item) => item.type))].sort(),
   );
   protected readonly filteredEquipment = computed(() => {
-    const query = this.search().trim().toLowerCase();
+    const query = this.query().trim().toLowerCase();
     const category = this.category();
     return this.equipment().filter((item) =>
       (!category || item.type === category) &&
