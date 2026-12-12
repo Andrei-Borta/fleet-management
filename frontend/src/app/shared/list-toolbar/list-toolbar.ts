@@ -112,10 +112,9 @@ import { SortOption } from './sort';
         flex-basis: 100%;
         height: var(--target-min);
       }
+      // Filters wrap and share the width, so none hides off the edge.
       .filters {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        max-width: 100%;
+        flex: 1 1 100%;
       }
     }
   `,

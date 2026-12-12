@@ -114,7 +114,9 @@ test('shows pending requests and opens the pending reservations tab', async ({ p
   await widget.getByRole('link', { name: 'View requests' }).click();
   await expect(page).toHaveURL(/\/reservations$/);
   await expect(page.getByRole('tab', { name: 'Pending' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('cell', { name: 'Bridge' })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Reservations', exact: true }).getByRole('listitem').filter({ hasText: 'Bridge' }),
+  ).toBeVisible();
 });
 
 test('pairs the fleet map with fleet status in one row, with aligned header links', async ({ page }) => {

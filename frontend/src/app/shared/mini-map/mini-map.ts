@@ -48,7 +48,7 @@ type State = { kind: 'loading' } | { kind: 'image'; src: string } | { kind: 'fal
     @if (empty()) {
       <span class="empty" data-testid="mini-map-empty">
         <span class="material-symbols-rounded" aria-hidden="true">location_off</span>
-        No location yet
+        <span class="empty-text">No location yet</span>
       </span>
     } @else {
       @switch (state().kind) {
@@ -95,6 +95,17 @@ type State = { kind: 'loading' } | { kind: 'image'; src: string } | { kind: 'fal
     }
     img {
       object-fit: cover;
+    }
+    // Phones: the media box is too small for the words; screen readers still hear them.
+    @media (max-width: 599px) {
+      .empty-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
     .empty {
       display: flex;

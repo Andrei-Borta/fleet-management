@@ -192,3 +192,9 @@ test('an invalid submit shakes the empty fields and focuses the first', async ({
   await expect.poll(() => page.evaluate(() => (window as unknown as { shaken: string[] }).shaken.length)).toBeGreaterThan(0);
   await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
 });
+
+test('the kit shows the list and edit pieces', async ({ page }) => {
+  for (const selector of ['app-list-toolbar', 'app-row-card', 'app-mini-map', 'app-edit-frame']) {
+    await expect(page.locator(selector).first()).toBeVisible();
+  }
+});

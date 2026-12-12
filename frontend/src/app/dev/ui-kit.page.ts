@@ -10,6 +10,13 @@ import { NotificationService } from '../core/notification.service';
 import { ConfirmService } from '../shared/confirm-dialog/confirm.service';
 import { PageHeader } from '../shared/page-header/page-header';
 import { StatusBadge } from '../shared/status-badge/status-badge';
+import { EditFrame } from '../shared/edit-frame/edit-frame';
+import { EquipmentImage } from '../shared/equipment-image/equipment-image';
+import { ListToolbar } from '../shared/list-toolbar/list-toolbar';
+import { SortOption } from '../shared/list-toolbar/sort';
+import { MiniMap } from '../shared/mini-map/mini-map';
+import { MiniMapScene } from '../shared/mini-map/mini-map-renderer';
+import { RowCard } from '../shared/row-card/row-card';
 
 /** Endpoint that doesn't exist on the backend. Playwright mocks it to simulate responses. */
 export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
@@ -21,7 +28,17 @@ export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
  */
 @Component({
   selector: 'app-ui-kit-page',
-  imports: [PageHeader, MatButtonModule, MatProgressBarModule, StatusBadge],
+  imports: [
+    PageHeader,
+    MatButtonModule,
+    MatProgressBarModule,
+    StatusBadge,
+    EditFrame,
+    EquipmentImage,
+    ListToolbar,
+    MiniMap,
+    RowCard,
+  ],
   template: `
     <app-page-header title="UI kit" subtitle="Shared building blocks (dev only)" />
 
@@ -71,6 +88,42 @@ export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
         <p class="text-muted" data-testid="probe-result">{{ result }}</p>
       }
     </section>
+
+    <h2 class="kit-heading">Lists</h2>
+    <app-list-toolbar [(search)]="search" count="2 samples" [sortOptions]="sortOptions" [(sort)]="sort" />
+    <ul class="card-list" aria-label="Samples">
+      <li>
+        <app-row-card heading="Sample excavator" subtitle="SN-001">
+          <app-equipment-image rowMedia size="card" type="excavator" />
+          <span class="fact"
+            ><span class="material-symbols-rounded" aria-hidden="true">schedule</span>1 240 h</span
+          >
+          <app-status-badge rowAside status="available" />
+        </app-row-card>
+      </li>
+      <li>
+        <app-row-card heading="Sample site" subtitle="Ring road 1">
+          <app-mini-map rowMedia [scene]="scene" label="Map of the sample site" />
+          <span class="fact"
+            ><span class="material-symbols-rounded" aria-hidden="true">construction</span>2 machines on
+            site</span
+          >
+          <app-status-badge rowAside status="active" />
+        </app-row-card>
+      </li>
+    </ul>
+
+    <h2 class="kit-heading">Edit frame</h2>
+    <app-edit-frame page icon="edit" heading="Sample record" subtitle="Fields in sections, actions below">
+      <section class="edit-section">
+        <h3>Details</h3>
+        <p class="section-hint">Fields go here; a map goes in the editMap slot.</p>
+      </section>
+      <ng-container editActions>
+        <button mat-button type="button">Cancel</button>
+        <button mat-flat-button type="button">Save</button>
+      </ng-container>
+    </app-edit-frame>
   `,
   styles: `
     .actions {
@@ -80,6 +133,9 @@ export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
     }
     p {
       margin: var(--space-4) 0 0;
+    }
+    .kit-heading {
+      margin: var(--space-6) 0 var(--space-3);
     }
     mat-progress-bar {
       margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-4);
@@ -95,6 +151,14 @@ export class UiKitPage {
   protected readonly confirmResult = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly requestResult = signal<string | null>(null);
+  protected readonly search = signal('');
+  protected readonly sort = signal('name');
+  protected readonly sortOptions: SortOption[] = [{ value: 'name', label: 'Name' }];
+  protected readonly scene: MiniMapScene = {
+    ring: null,
+    center: [26.1025, 44.4268],
+    dots: [{ lng: 26.1025, lat: 44.4268, status: 'available', offline: false }],
+  };
 
   protected showSuccess(): void {
     this.notifications.success('Sample saved');

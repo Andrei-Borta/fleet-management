@@ -721,6 +721,17 @@ app-equipment-hero .stats > * {
   white-space: nowrap;
 }
 
+// Phones: toolbar chips wrap and share the row instead of keeping their desktop width.
+@media (max-width: 599px) {
+  app-list-toolbar .chip-field {
+    flex: 1 1 9rem;
+
+    .mat-mdc-form-field-infix {
+      width: auto;
+    }
+  }
+}
+
 // Small buttons for row actions.
 .mat-mdc-button-base.compact {
   --mat-button-outlined-container-height: 30px;
