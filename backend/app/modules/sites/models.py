@@ -40,3 +40,7 @@ class Site(Base):
     @property
     def lng(self) -> Decimal | None:
         return self.location.lng if self.location else None
+
+    @property
+    def boundary(self) -> list[list[float]] | None:
+        return self.location.boundary if self.location else None

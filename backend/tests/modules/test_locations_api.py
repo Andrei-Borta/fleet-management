@@ -37,6 +37,7 @@ def test_depot_crud_http(client: TestClient, depot_payload: dict[str, object]) -
         "address": "Depot Road 7",
         "lat": 44.45,
         "lng": 26.0,
+        "boundary": None,
     }
     assert client.get(f"{URL}/{depot['id']}").json() == depot
     assert depot in client.get(URL).json()
@@ -187,3 +188,17 @@ def test_record_position_validates_coordinates_http(client: TestClient, db: Sess
         ).status_code
         == 422
     )
+
+
+RING = [[26.08, 44.43], [26.09, 44.43], [26.09, 44.44], [26.08, 44.44], [26.08, 44.43]]
+
+
+def test_get_location_returns_boundary(client: TestClient, db: Session) -> None:
+    depot = make_depot(db)
+    depot.boundary = RING
+    db.flush()
+
+    response = client.get(f"{URL}/{depot.id}")
+
+    assert response.status_code == 200
+    assert response.json()["boundary"] == RING

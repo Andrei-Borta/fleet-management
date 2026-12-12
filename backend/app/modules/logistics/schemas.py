@@ -66,6 +66,7 @@ class LocationRead(LocationSummary):
     address: str
     lat: Decimal | None
     lng: Decimal | None
+    boundary: list[list[float]] | None = None
 
     @field_serializer("lat", "lng", when_used="json")
     def serialize_coordinate(self, value: Decimal | None) -> float | None:

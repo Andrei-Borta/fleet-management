@@ -5,7 +5,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, Text, func
+from sqlalchemy import JSON, CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -41,6 +41,8 @@ class Location(Base):
     # Null until coordinates are known; the map shows only located places.
     lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    # The work area (a site) or yard (a depot) drawn on the maps: a closed ring of [lng, lat] pairs.
+    boundary: Mapped[list[list[float]] | None] = mapped_column(JSON)
 
 
 class TransferStatus(StrEnum):

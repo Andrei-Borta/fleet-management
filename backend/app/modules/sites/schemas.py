@@ -85,6 +85,7 @@ class SiteRead(SiteFields):
     location_id: int | None
     lat: Decimal | None
     lng: Decimal | None
+    boundary: list[list[float]] | None = None
 
     @field_serializer("budget", when_used="json")
     def serialize_budget(self, value: Decimal) -> float:
