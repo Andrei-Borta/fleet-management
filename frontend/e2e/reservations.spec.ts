@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
 import { holdToConfirm } from './support/hold';
@@ -42,6 +43,9 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+const reservationCards = (page: Page) =>
+  page.getByRole('list', { name: 'Reservations', exact: true }).getByRole('listitem');
+
 test('filters bookings and approves a pending request', async ({ page }) => {
   await page.route('**/reservations/1/approve', (route) =>
     route.fulfill({
@@ -57,15 +61,15 @@ test('filters bookings and approves a pending request', async ({ page }) => {
     }),
   );
   await page.goto('/reservations');
-  await expect(page.getByRole('cell', { name: 'Bridge', exact: true })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Depot', exact: true })).toHaveCount(0);
+  await expect(reservationCards(page).filter({ hasText: 'Bridge' })).toHaveCount(1);
+  await expect(reservationCards(page).filter({ hasText: 'Depot' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Approve reservation 1', exact: true }).click();
   await expect(page.getByText('No reservations match these filters.')).toBeVisible();
   await page.getByRole('tab', { name: 'Approved', exact: true }).click();
-  await expect(page.getByRole('row')).toHaveCount(3);
+  await expect(reservationCards(page)).toHaveCount(2);
   await page.getByRole('combobox', { name: 'Site', exact: true }).click();
   await page.getByRole('option', { name: 'Depot', exact: true }).click();
-  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(reservationCards(page)).toHaveCount(1);
 });
 
 test('role changes hide approvals and cancellation requires confirmation', async ({ page }) => {
@@ -134,19 +138,19 @@ test('paginates requests and exposes tooltip-labelled row actions', async ({ pag
     }),
   );
   await page.goto('/reservations');
-  await expect(page.getByRole('row')).toHaveCount(21);
+  await expect(reservationCards(page)).toHaveCount(20);
   await page.getByRole('button', { name: 'Approve reservation 1', exact: true }).hover();
   await expect(
     page.getByRole('button', { name: 'Approve reservation 1', exact: true }),
   ).toHaveAccessibleDescription('Approve reservation');
   await expect(page.getByText('Approve reservation', { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
-  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(reservationCards(page)).toHaveCount(1);
   await expect(
     page.getByRole('button', { name: 'Approve reservation 21', exact: true }),
   ).toBeVisible();
   await page.getByRole('tab', { name: 'All', exact: true }).click();
-  await expect(page.getByRole('row')).toHaveCount(21);
+  await expect(reservationCards(page)).toHaveCount(20);
 });
 
 test('a failed approval lists the conflicting booking and maintenance', async ({ page }) => {
@@ -207,5 +211,39 @@ test('site managers can cancel approved bookings only before they start', async 
   await holdToConfirm(page.getByRole('button', { name: 'Cancel reservation 3', exact: true }));
   await expect(page.getByText('Reservation cancelled', { exact: true })).toBeVisible();
   expect(cancelled).toEqual([3]);
-  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(reservationCards(page)).toHaveCount(1);
+});
+
+test('approving from a card stays on the reservations page', async ({ page }) => {
+  let approved = false;
+  await page.route('**/reservations/1/approve', (route) => {
+    approved = true;
+    return route.fulfill({
+      json: { id: 1, equipment_id: 1, site_id: 1, start_date: '2026-11-10', end_date: '2026-11-12', status: 'approved', requested_by_role: 'site_manager' },
+    });
+  });
+  await page.goto('/reservations');
+  const card = reservationCards(page).first();
+  await expect(card).toContainText('Excavator');
+  await expect(card).toContainText('Bridge');
+  await expect(card).toContainText('10–12 Nov 2026');
+  await card.getByRole('button', { name: 'Approve reservation 1', exact: true }).click();
+  await expect.poll(() => approved).toBe(true);
+  await expect(page).toHaveURL(/\/reservations$/);
+});
+
+test('sorts reservations by site', async ({ page }) => {
+  const booking = (id: number, site_id: number, start_date: string) => ({
+    id, equipment_id: 1, site_id, start_date, end_date: start_date, status: 'approved', requested_by_role: 'fleet_manager', note: null,
+  });
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({ json: [booking(1, 1, '2026-11-10'), booking(2, 2, '2026-11-15'), booking(3, 1, '2026-11-20')] }),
+  );
+  await page.goto('/reservations');
+  await page.getByRole('tab', { name: 'All', exact: true }).click();
+  await expect(reservationCards(page)).toHaveCount(3);
+  await expect(reservationCards(page).last()).toContainText('20 Nov 2026');
+  await page.getByRole('combobox', { name: 'Sort by' }).click();
+  await page.getByRole('option', { name: 'Site' }).click();
+  await expect(reservationCards(page).last()).toContainText('Depot');
 });
