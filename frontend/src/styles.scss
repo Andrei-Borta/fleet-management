@@ -277,6 +277,8 @@ a {
   font-size: var(--icon-md);
   line-height: 1;
   font-weight: normal;
+  // The icon stroke follows the weight of the text next to it (STYLE_GUIDE §6.7).
+  font-variation-settings: 'FILL' var(--icon-fill, 0), 'wght' var(--icon-weight, 400);
   font-style: normal;
   display: inline-block;
   user-select: none;
@@ -885,6 +887,15 @@ html {
 // desktop density (`.compact` row actions, toggles, carousel arrows, card header links). `min-height`
 // wins over the fixed heights the components set, so the desktop look stays untouched.
 @media (max-width: 599px) {
+  // Leaflet's zoom buttons reach the phone touch target too.
+  main .leaflet-bar a {
+    width: var(--target-min);
+    height: var(--target-min);
+    line-height: var(--target-min);
+  }
+}
+
+@media (max-width: 599px) {
   main {
     --mat-icon-button-state-layer-size: var(--target-min);
   }
@@ -898,5 +909,184 @@ html {
   main .mat-mdc-icon-button,
   main .mat-mdc-outlined-button:has(> .mdc-button__label > .material-symbols-rounded:only-child) {
     min-width: var(--target-min);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Interaction and motion (STYLE_GUIDE §6.7)
+// ---------------------------------------------------------------------------
+
+// Icons take the weight of the text they sit with: buttons, links and table heads are 500,
+// headings 600. Plain text stays at 400.
+.mat-mdc-button-base,
+.mat-mdc-tab,
+.mat-mdc-menu-item,
+.header-link,
+.mat-button-toggle,
+.mdc-list-item,
+th,
+.text-label {
+  --icon-weight: 500;
+}
+h1,
+h2,
+h3,
+.card-header {
+  --icon-weight: 600;
+}
+
+// Buttons scale down a little while pressed.
+.mat-mdc-button-base,
+.mat-button-toggle-button,
+.header-link,
+.icon-box {
+  transition: scale var(--motion-press);
+
+  &:active:not(:disabled) {
+    scale: var(--press-scale);
+  }
+}
+
+// Dialogs and menus grow into place from their origin (Material's own transform-origin) from 0.97.
+.mat-mdc-dialog-container .mat-mdc-dialog-surface,
+.mat-mdc-menu-panel,
+.mat-mdc-select-panel,
+.notification-panel {
+  animation: grow-in var(--motion-enter) both;
+}
+
+@keyframes grow-in {
+  from {
+    opacity: 0;
+    scale: var(--press-scale);
+  }
+}
+
+// Shake a field once when a submit finds it invalid (shakeInvalid() in shared/motion).
+.shake {
+  animation: shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shake {
+  20%,
+  80% {
+    translate: -2px 0;
+  }
+  40%,
+  60% {
+    translate: 4px 0;
+  }
+  50% {
+    translate: -4px 0;
+  }
+}
+
+// ThemeService sets this class for one frame while the theme changes, so colours switch at once.
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mat-mdc-button-base,
+  .mat-button-toggle-button,
+  .header-link,
+  .icon-box {
+    &:active:not(:disabled) {
+      scale: none;
+    }
+  }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-surface,
+  .mat-mdc-menu-panel,
+  .mat-mdc-select-panel,
+  .notification-panel,
+  .shake {
+    animation: none;
+  }
+}
+
+// Hold to confirm: a fill grows across the button while it is held.
+.hold-confirm {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: currentColor;
+    opacity: 0.18;
+    pointer-events: none;
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 160ms ease-out;
+  }
+
+  &.holding::after {
+    scale: 1 1;
+    transition: scale var(--hold-ms, 1000ms) linear;
+  }
+
+  > .mdc-button__label {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+// Async buttons: spinner while busy, check when done. The label stays for width and name.
+.async-button {
+  &.async-busy,
+  &.async-done {
+    > .mdc-button__label,
+    > .material-symbols-rounded {
+      opacity: 0;
+    }
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+  }
+
+  &.async-busy {
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      width: var(--icon-sm);
+      height: var(--icon-sm);
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: async-spin 700ms linear infinite;
+    }
+  }
+
+  &.async-done::after {
+    content: 'check' / '';
+    width: 1em;
+    height: 1em;
+    font-family: 'Material Symbols Rounded';
+    font-size: var(--icon-md);
+    line-height: 1;
+    font-variation-settings: 'wght' 600;
+    animation: grow-in var(--motion-enter) both;
+  }
+}
+
+@keyframes async-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .async-button.async-busy::after {
+    animation-duration: 2s;
   }
 }

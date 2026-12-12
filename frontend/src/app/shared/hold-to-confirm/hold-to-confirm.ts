@@ -1,0 +1,68 @@
+import { DestroyRef, Directive, inject, input, output, signal } from '@angular/core';
+
+/** How long a destructive action has to be held. */
+export const HOLD_MS = 1000;
+
+/**
+ * Hold to confirm for destructive buttons (STYLE_GUIDE §6.7), instead of a confirm dialog.
+ * The button fills while held with a pointer, Enter or Space; `confirmed` fires when it is full.
+ * Letting go early cancels, and a plain click only shows the hint.
+ */
+@Directive({
+  selector: 'button[appHoldToConfirm]',
+  host: {
+    class: 'hold-confirm',
+    '[class.holding]': 'holding()',
+    '[style.--hold-ms]': "holdMs() + 'ms'",
+    '[attr.aria-description]': 'hint()',
+    '[attr.title]': 'hint()',
+    '(pointerdown)': 'start($event)',
+    '(pointerup)': 'cancel()',
+    '(pointerleave)': 'cancel()',
+    '(pointercancel)': 'cancel()',
+    '(keydown)': 'key($event, true)',
+    '(keyup)': 'key($event, false)',
+    '(blur)': 'cancel()',
+    '(contextmenu)': '$event.preventDefault()',
+  },
+})
+export class HoldToConfirm {
+  /** Spoken and shown as a tooltip: "Hold to delete". */
+  readonly hint = input('Hold to confirm');
+  readonly holdMs = input(HOLD_MS);
+  readonly confirmed = output<void>();
+
+  protected readonly holding = signal(false);
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  protected start(event: PointerEvent): void {
+    if (event.button !== 0 || this.holding()) return;
+    (event.target as Element).releasePointerCapture?.(event.pointerId);
+    this.begin();
+  }
+
+  protected key(event: KeyboardEvent, down: boolean): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    // The button must not run a click from the key: only the hold counts.
+    event.preventDefault();
+    if (!down) this.cancel();
+    else if (!event.repeat) this.begin();
+  }
+
+  protected cancel(): void {
+    clearTimeout(this.timer);
+    this.holding.set(false);
+  }
+
+  private begin(): void {
+    this.holding.set(true);
+    this.timer = setTimeout(() => {
+      this.holding.set(false);
+      this.confirmed.emit();
+    }, this.holdMs());
+  }
+}

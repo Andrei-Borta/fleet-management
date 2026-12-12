@@ -125,3 +125,35 @@ test('icon-only arrow buttons centre their icon', async ({ page }) => {
   expect(offsets.length).toBeGreaterThan(1);
   expect(offsets).toEqual(offsets.map(() => ({ square: true, centred: true })));
 });
+
+test('interaction rules: press scale, translucent borders, icon weight and an instant theme switch', async ({ page }) => {
+  await page.goto('/dashboard');
+  const styles = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const probe = document.createElement('button');
+    probe.className = 'mat-mdc-button-base';
+    probe.innerHTML = '<span class="material-symbols-rounded">add</span>';
+    document.body.append(probe);
+    const icon = getComputedStyle(probe.querySelector('span')!).fontVariationSettings;
+    const transition = getComputedStyle(probe).transitionProperty;
+    probe.remove();
+    return {
+      border: root.getPropertyValue('--color-border').trim(),
+      press: root.getPropertyValue('--press-scale').trim(),
+      icon,
+      transition,
+    };
+  });
+  expect(styles.border).toMatch(/^rgb\(.+\/ .+\)$/);
+  expect(styles.press).toBe('0.97');
+  expect(styles.icon).toContain('"wght" 500');
+  expect(styles.transition).toContain('scale');
+  // During the switch no transition runs; the class is gone on the next frame.
+  const during = await page.evaluate(async () => {
+    document.querySelector<HTMLButtonElement>('[aria-label*="theme" i]')!.click();
+    const switching = document.documentElement.classList.contains('theme-switching');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { switching, after: document.documentElement.classList.contains('theme-switching') };
+  });
+  expect(during).toEqual({ switching: true, after: false });
+});
