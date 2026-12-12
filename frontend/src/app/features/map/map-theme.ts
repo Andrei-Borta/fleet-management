@@ -60,7 +60,7 @@ function layerKind(layer: { id: string; type: string }): LayerKind | null {
   if (/rail|transit/.test(id)) return 'rail';
   if (/boundary|admin/.test(id)) return 'boundary';
   const casing = /casing|case|outline/.test(id);
-  if (/motorway|trunk|primary/.test(id)) return casing ? 'majorCase' : 'major';
+  if (/motorway|trunk|primary|major/.test(id)) return casing ? 'majorCase' : 'major';
   if (/highway|road|street|tunnel|bridge|secondary|tertiary|minor|service|path|track/.test(id)) {
     return casing ? 'majorCase' : 'minor';
   }

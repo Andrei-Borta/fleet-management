@@ -41,7 +41,10 @@ const TONES = ['available', 'reserved', 'service', 'defective', 'retired'].map((
 interface PlacedMarker {
   marker: maplibregl.Marker;
   element: HTMLElement;
-  popup: maplibregl.Popup;
+  /** The popup's own root element, refilled in place (MapLibre refocuses replaced content). */
+  popupRoot: HTMLElement;
+  /** What the popup shows, so a refresh that changes nothing leaves it alone. */
+  popupKey: string;
   glide?: number;
 }
 
@@ -112,7 +115,8 @@ export class FleetMap {
       if (compact) {
         map.scrollZoom.disable();
         element.dataset['scrollZoom'] = 'off';
-        if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) {
+        // A touch-first device, not a touchscreen laptop (which has a mouse to drag with).
+        if (matchMedia('(pointer: coarse)').matches) {
           map.dragPan.disable();
           element.dataset['dragPan'] = 'off';
         }
@@ -221,6 +225,7 @@ export class FleetMap {
       this.framed = true;
     } else if (center) {
       map.jumpTo({ center, zoom: 15 });
+      this.framed = true;
     }
   }
 
@@ -233,7 +238,11 @@ export class FleetMap {
       const existing = this.placed.get(data.equipmentId);
       if (existing) {
         this.decorate(existing.element, data);
-        existing.popup.setDOMContent(this.popup(data));
+        const key = this.popupKey(data);
+        if (key !== existing.popupKey) {
+          this.fillPopup(existing.popupRoot, data);
+          existing.popupKey = key;
+        }
         this.glide(existing, [data.lng, data.lat]);
         continue;
       }
@@ -241,8 +250,11 @@ export class FleetMap {
       element.dataset['testid'] = 'map-marker-' + data.equipmentId;
       element.setAttribute('role', 'button');
       element.tabIndex = 0;
+      const popupRoot = document.createElement('div');
+      popupRoot.className = 'fleet-popup';
+      this.fillPopup(popupRoot, data);
       const popup = new maplibregl.Popup({ offset: 12, closeButton: false, maxWidth: '260px' }).setDOMContent(
-        this.popup(data),
+        popupRoot,
       );
       const marker = new maplibregl.Marker({ element }).setLngLat([data.lng, data.lat]).setPopup(popup).addTo(map);
       this.decorate(element, data);
@@ -252,7 +264,7 @@ export class FleetMap {
           marker.togglePopup();
         }
       });
-      this.placed.set(data.equipmentId, { marker, element, popup });
+      this.placed.set(data.equipmentId, { marker, element, popupRoot, popupKey: this.popupKey(data) });
     }
     for (const [id, placed] of this.placed) {
       if (seen.has(id)) continue;
@@ -298,11 +310,14 @@ export class FleetMap {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
-  private popup(marker: FleetMapMarker): HTMLElement {
+  private popupKey(marker: FleetMapMarker): string {
+    const seen = marker.offline && marker.lastSeen ? clockTime(marker.lastSeen) : '';
+    return [marker.name, marker.status, seen].join('|');
+  }
+
+  private fillPopup(root: HTMLElement, marker: FleetMapMarker): void {
     // Built with raw DOM, not an Angular template: MapLibre puts popups outside this component's
     // view. Their look comes from the global `.fleet-popup` styles in styles.scss.
-    const root = document.createElement('div');
-    root.className = 'fleet-popup';
     const title = document.createElement('p');
     title.className = 'fleet-popup-name';
     title.textContent = marker.name;
@@ -311,7 +326,7 @@ export class FleetMap {
     const dot = document.createElement('span');
     dot.className = `fleet-popup-dot tone-${statusTone(marker.status)}`;
     status.append(dot, document.createTextNode(STATUS_LABEL[marker.status]));
-    root.append(title, status);
+    root.replaceChildren(title, status);
     if (marker.offline && marker.lastSeen) {
       const seen = document.createElement('p');
       seen.className = 'fleet-popup-seen';
@@ -326,6 +341,5 @@ export class FleetMap {
     link.dataset['testid'] = 'map-popup-view-details';
     link.addEventListener('click', () => this.viewDetails.emit(marker.equipmentId));
     root.append(link);
-    return root;
   }
 }

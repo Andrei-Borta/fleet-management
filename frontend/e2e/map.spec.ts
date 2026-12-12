@@ -233,3 +233,19 @@ test('markers sit where their machines are', async ({ page }) => {
   expect(crane.x).toBeGreaterThan(excavator.x + 20);
   expect(crane.y).toBeLessThan(excavator.y - 20);
 });
+
+test('refreshing an open popup never moves keyboard focus', async ({ page }) => {
+  const calls = await mockMap(page);
+  await page.clock.install();
+  await page.goto('/map');
+  await page.getByTestId('map-marker-1').click();
+  await expect(page.getByTestId('map-popup-view-details')).toBeVisible();
+  // The user moves on to the filters while the popup stays open.
+  const location = page.getByRole('combobox', { name: 'Location' });
+  await location.focus();
+  await expect(location).toBeFocused();
+  await page.clock.fastForward(5_000);
+  await expect.poll(calls).toBe(2);
+  await page.clock.runFor(1_500);
+  await expect(location).toBeFocused();
+});

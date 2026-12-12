@@ -597,3 +597,17 @@ test('the priority carousel does not auto-advance while a finger is on it', asyn
   await page.clock.runFor(8000);
   await expect(count).not.toHaveText(first);
 });
+
+test.describe('on a touchscreen laptop', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the dashboard fleet map still pans with the mouse', async ({ page }) => {
+    // A touchscreen laptop: the mouse is the primary (fine) pointer, but the screen takes touches too.
+    await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 10 }));
+    await mockTwoPositions(page);
+    await page.goto('/dashboard');
+    const map = page.getByRole('region', { name: 'Fleet map' }).getByTestId('fleet-map');
+    await expect(map.getByTestId('map-marker-1')).toBeVisible();
+    await expect(map).not.toHaveAttribute('data-drag-pan', 'off');
+  });
+});
