@@ -1,0 +1,108 @@
+<app-list-toolbar
+  [(search)]="search"
+  searchLabel="Search by name or serial"
+  [count]="rows().length ? countText() : ''"
+  [sortOptions]="sortOptions"
+  [(sort)]="sort"
+>
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select data-testid="today-state-filter" [ngModel]="state()" (ngModelChange)="state.set($event)">
+      <mat-option value="">All statuses</mat-option>
+      <mat-option value="not_checked">Not checked</mat-option>
+      <mat-option value="checked">Checked</mat-option>
+      <mat-option value="blocked">Blocked</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Site</mat-label>
+    <mat-select
+      data-testid="today-site-filter"
+      [canSelectNullableOptions]="true"
+      [ngModel]="siteId()"
+      (ngModelChange)="siteId.set($event)"
+    >
+      <mat-option [value]="null">All sites</mat-option>
+      @for (site of activeSites(); track site.id) {
+        <mat-option [value]="site.id">{{ site.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</app-list-toolbar>
+
+<section [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <div class="card"><app-skeleton label="Loading machines" /></div>
+  } @else if (failed()) {
+    <div class="card empty-state" role="alert">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <p>The machines could not be loaded.</p>
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (!filtered().length) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">construction</span>
+      @if (rows().length) {
+        <p>No machines match</p>
+        <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
+      } @else {
+        <p>There is no active equipment to check.</p>
+      }
+    </div>
+  } @else {
+    <ul class="card-list" aria-label="Machines">
+      @for (row of visible(); track row.machine.id) {
+        <li [attr.data-state]="row.status.state">
+          <app-row-card [heading]="row.machine.name" [subtitle]="row.machine.serial_no">
+            <app-equipment-image rowMedia size="card" [type]="row.machine.type" />
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">location_on</span
+              >{{ row.machine.location?.name ?? 'Not assigned' }}</span
+            >
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">schedule</span
+              >@if (row.hoursToday) {
+                {{ row.hoursToday | number: '1.0-1' }} h today
+              } @else {
+                No hours today
+              }</span
+            >
+            @if (row.status.state === 'blocked') {
+              <span class="fact blocked-reason"
+                ><span class="material-symbols-rounded" aria-hidden="true">report</span>{{ failedText(row) }}</span
+              >
+            }
+            <ng-container rowAside>
+              <app-status-badge [status]="row.status.state" />
+              <span class="actions">
+                @switch (row.status.state) {
+                  @case ('blocked') {
+                    <a mat-stroked-button class="compact" [routerLink]="['/equipment', row.machine.id]">View machine</a>
+                  }
+                  @case ('checked') {
+                    <button mat-stroked-button class="compact" type="button">View check</button>
+                  }
+                  @default {
+                    <button mat-flat-button class="compact" type="button">Start check</button>
+                  }
+                }
+                <button mat-stroked-button class="compact" type="button" disabled>Log hours</button>
+              </span>
+            </ng-container>
+          </app-row-card>
+        </li>
+      }
+    </ul>
+    @if (filtered().length > pageSize) {
+      <mat-paginator
+        class="list-paginator"
+        [length]="filtered().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize"
+        [hidePageSize]="true"
+        aria-label="Machine pages"
+        (page)="page($event)"
+      />
+    }
+  }
+</section>

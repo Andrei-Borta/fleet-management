@@ -17,10 +17,16 @@ export type Status =
   | 'inactive'
   | 'requested'
   | 'completed'
-  | 'archived';
+  | 'archived'
+  | 'not_checked'
+  | 'checked'
+  | 'blocked';
 
 const TONE: Record<Status, string> = {
   planned: 'pending',
+  not_checked: 'pending',
+  checked: 'available',
+  blocked: 'defective',
   in_progress: 'service',
   done: 'available',
   available: 'available',
@@ -82,6 +88,7 @@ export class StatusBadge {
   protected readonly label = computed(() => {
     // On site "in service" means "working", so a machine at the mechanic reads "In workshop" (STYLE_GUIDE §3.4).
     if (this.status() === 'in_service') return 'In workshop';
+    if (this.status() === 'checked') return 'Checked today';
     const s = this.status().replace('_', ' ');
     return s.charAt(0).toUpperCase() + s.slice(1);
   });

@@ -16,6 +16,11 @@ export class OperationsService {
   private readonly http = inject(HttpClient);
   private readonly url = API_URL + '/operations';
 
+  /** Every machine's checklists for one day, newest first. */
+  listChecklists(date: string) {
+    return this.http.get<ChecklistRead[]>(`${this.url}/checklists`, { params: { date } });
+  }
+
   createChecklist(data: ChecklistCreate) {
     return this.http.post<ChecklistRead>(`${this.url}/checklists`, data);
   }

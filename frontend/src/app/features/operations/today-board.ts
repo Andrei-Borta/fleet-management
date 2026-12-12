@@ -1,0 +1,193 @@
+import { DecimalPipe, DOCUMENT } from '@angular/common';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
+import { finalize, forkJoin } from 'rxjs';
+
+import { debounced } from '../../shared/debounce/debounced';
+import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
+import { SortOption, sortItems } from '../../shared/list-toolbar/sort';
+import { RowCard } from '../../shared/row-card/row-card';
+import { Skeleton } from '../../shared/skeleton/skeleton';
+import { StatusBadge } from '../../shared/status-badge/status-badge';
+import { Equipment } from '../equipment/equipment.models';
+import { EquipmentService } from '../equipment/equipment.service';
+import { Site } from '../sites/sites.models';
+import { SitesService } from '../sites/sites.service';
+import { ChecklistRead, UsageRead } from './operations.models';
+import { OperationsService } from './operations.service';
+import { localToday, TodayState, todayStatus, TodayStatus } from './today-status';
+
+const PAGE_SIZE = 20;
+/** Status sort: what still needs doing first. */
+const STATE_ORDER: Record<TodayState, number> = { not_checked: 0, blocked: 1, checked: 2 };
+
+export interface TodayRow {
+  machine: Equipment;
+  status: TodayStatus;
+  /** Hours logged for the machine today, on any site. */
+  hoursToday: number;
+}
+
+/** The Today tab: every active machine with today's safety check and hours. */
+@Component({
+  selector: 'app-today-board',
+  imports: [
+    DecimalPipe,
+    EquipmentImage,
+    FormsModule,
+    ListToolbar,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatPaginatorModule,
+    MatSelectModule,
+    RouterLink,
+    RowCard,
+    Skeleton,
+    StatusBadge,
+  ],
+  templateUrl: './today-board.html',
+  styleUrl: './today-board.scss',
+})
+export class TodayBoard {
+  private readonly equipmentApi = inject(EquipmentService);
+  private readonly sitesApi = inject(SitesService);
+  protected readonly api = inject(OperationsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly sortOptions: SortOption[] = [
+    { value: 'status', label: 'Status' },
+    { value: 'name', label: 'Name' },
+    { value: 'site', label: 'Site' },
+  ];
+  protected readonly machines = signal<Equipment[]>([]);
+  protected readonly checklists = signal<ChecklistRead[]>([]);
+  protected readonly usage = signal<UsageRead[]>([]);
+  protected readonly sites = signal<Site[]>([]);
+  protected readonly activeSites = computed(() => this.sites().filter((site) => !site.archived));
+  /** The day the board was loaded for. */
+  protected readonly day = signal(localToday());
+  protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly search = signal('');
+  private readonly query = debounced(this.search);
+  protected readonly state = signal<TodayState | ''>('');
+  protected readonly siteId = signal<number | null>(null);
+  protected readonly sort = signal('status');
+  protected readonly pageIndex = signal(0);
+
+  protected readonly rows = computed<TodayRow[]>(() => {
+    const day = this.day();
+    const hours = new Map<number, number>();
+    for (const entry of this.usage()) {
+      if (entry.date === day) hours.set(entry.equipment_id, (hours.get(entry.equipment_id) ?? 0) + entry.hours);
+    }
+    return this.machines()
+      .filter((machine) => machine.status !== 'retired')
+      .map((machine) => ({
+        machine,
+        status: todayStatus(machine, this.checklists()),
+        hoursToday: hours.get(machine.id) ?? 0,
+      }));
+  });
+
+  protected readonly filtered = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    const state = this.state();
+    const site = this.activeSites().find((item) => item.id === this.siteId());
+    const rows = this.rows().filter(
+      (row) =>
+        (!query ||
+          row.machine.name.toLowerCase().includes(query) ||
+          row.machine.serial_no.toLowerCase().includes(query)) &&
+        (!state || row.status.state === state) &&
+        (!site || (site.location_id !== null && row.machine.location?.id === site.location_id)),
+    );
+    switch (this.sort()) {
+      case 'name':
+        return sortItems(rows, (row) => row.machine.name);
+      case 'site':
+        return sortItems(rows, (row) => row.machine.location?.name ?? null);
+      default:
+        return sortItems(sortItems(rows, (row) => row.machine.name), (row) => STATE_ORDER[row.status.state]);
+    }
+  });
+
+  protected readonly visible = computed(() => {
+    const start = this.pageIndex() * PAGE_SIZE;
+    return this.filtered().slice(start, start + PAGE_SIZE);
+  });
+
+  protected readonly countText = computed(() => {
+    const count = this.filtered().length;
+    return `${count} ${count === 1 ? 'machine' : 'machines'}`;
+  });
+
+  constructor() {
+    // A new search, filter or sort starts again from the first page.
+    effect(() => {
+      this.query();
+      this.state();
+      this.siteId();
+      this.sort();
+      untracked(() => this.pageIndex.set(0));
+    });
+    // A board left open overnight reloads for the new day when the operator comes back to it.
+    const onVisible = () => {
+      if (this.document.visibilityState === 'visible' && localToday() !== this.day()) this.load();
+    };
+    this.document.addEventListener('visibilitychange', onVisible);
+    this.destroyRef.onDestroy(() => this.document.removeEventListener('visibilitychange', onVisible));
+    this.load();
+  }
+
+  load(quiet = false): void {
+    const day = localToday();
+    if (!quiet) this.loading.set(true);
+    this.failed.set(false);
+    forkJoin({
+      machines: this.equipmentApi.list(),
+      checklists: this.api.listChecklists(day),
+      usage: this.api.listUsage(),
+      sites: this.sitesApi.list(),
+    })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: ({ machines, checklists, usage, sites }) => {
+          this.day.set(day);
+          this.machines.set(machines);
+          this.checklists.set(checklists);
+          this.usage.set(usage.items);
+          this.sites.set(sites);
+        },
+        error: () => {
+          if (!quiet) this.failed.set(true);
+        },
+      });
+  }
+
+  protected clearFilters(): void {
+    this.search.set('');
+    this.state.set('');
+    this.siteId.set(null);
+  }
+
+  protected page(event: PageEvent): void {
+    this.pageIndex.set(event.pageIndex);
+  }
+
+  protected failedText(row: TodayRow): string {
+    return row.status.failed.length ? row.status.failed.join(', ') : 'Open critical defect';
+  }
+}
