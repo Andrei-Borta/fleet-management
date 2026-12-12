@@ -51,8 +51,10 @@ def delete_depot(db: DbSession, location_id: int) -> Response:
 
 
 @positions_router.get("/positions/latest", response_model=list[LatestPositionRead])
-def list_latest_positions(db: DbSession) -> list[LatestPositionRead]:
-    return service.list_latest_positions(db)
+def list_latest_positions(
+    db: DbSession, location_id: int | None = None
+) -> list[LatestPositionRead]:
+    return service.list_latest_positions(db, location_id=location_id)
 
 
 transfers_router = APIRouter(prefix="/transfers", tags=["transfers"])

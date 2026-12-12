@@ -3,7 +3,7 @@
 Every public function here MUST have pytest tests (see AGENTS.md).
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import exists, or_, select
@@ -172,8 +172,18 @@ def record_position(db: Session, equipment_id: int, data: PositionCreate) -> Equ
     return position
 
 
-def list_latest_positions(db: Session) -> list[LatestPositionRead]:
-    """One row per machine with its latest recorded position."""
+# A tracker that has not reported for this long is shown as offline at its last position.
+OFFLINE_AFTER = timedelta(minutes=5)
+
+
+def list_latest_positions(
+    db: Session, *, location_id: int | None = None, now: datetime | None = None
+) -> list[LatestPositionRead]:
+    """One row per working machine with its latest recorded position, optionally at one location.
+
+    Retired machines are left out. ``is_offline`` marks fixes older than ``OFFLINE_AFTER``.
+    """
+    now = now or datetime.now(UTC)
     latest_id = (
         select(EquipmentPosition.id)
         .where(EquipmentPosition.equipment_id == Equipment.id)
@@ -182,20 +192,27 @@ def list_latest_positions(db: Session) -> list[LatestPositionRead]:
         .correlate(Equipment)
         .scalar_subquery()
     )
-    rows = db.execute(
+    query = (
         select(Equipment, EquipmentPosition)
         .join(EquipmentPosition, EquipmentPosition.id == latest_id)
+        .where(Equipment.status != EquipmentStatus.RETIRED)
         .order_by(Equipment.id)
-    ).all()
+    )
+    if location_id is not None:
+        query = query.where(Equipment.location_id == location_id)
+    rows = db.execute(query).all()
     return [
         LatestPositionRead(
             equipment_id=equipment.id,
             equipment_name=equipment.name,
             equipment_status=equipment.status,
+            equipment_type=equipment.type,
             location=equipment.location,
+            location_id=equipment.location_id,
             lat=position.lat,
             lng=position.lng,
             recorded_at=position.recorded_at,
+            is_offline=now - position.recorded_at > OFFLINE_AFTER,
         )
         for equipment, position in rows
     ]

@@ -202,3 +202,20 @@ def test_get_location_returns_boundary(client: TestClient, db: Session) -> None:
 
     assert response.status_code == 200
     assert response.json()["boundary"] == RING
+
+
+def test_latest_positions_location_filter_api(client: TestClient, db: Session) -> None:
+    here = make_depot(db, "Here")
+    there = make_depot(db, "There")
+    mine = make_equipment(db, here)
+    other = make_equipment(db, there)
+    for machine in (mine, other):
+        record_position(db, machine.id, PositionCreate(lat=Decimal("44.4"), lng=Decimal("26.1")))
+
+    response = client.get(f"/api/v1/logistics/positions/latest?location_id={here.id}")
+
+    assert response.status_code == 200
+    rows = response.json()
+    assert [row["equipment_id"] for row in rows] == [mine.id]
+    assert rows[0]["is_offline"] is False
+    assert rows[0]["location_id"] == here.id
