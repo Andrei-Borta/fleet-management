@@ -328,6 +328,11 @@ tr.mat-mdc-row {
     background: var(--color-surface);
     border: 1px solid var(--network-transfer);
   }
+
+  &.done {
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+  }
 }
 
 .visually-hidden {

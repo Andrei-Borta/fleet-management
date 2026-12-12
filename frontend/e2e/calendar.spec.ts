@@ -153,10 +153,40 @@ test('approved transfers are labelled as transfers', async ({ page }) => {
   await expect(toSite).toContainText('Transfer');
   await toSite.click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Transfer #7' })).toBeVisible();
+  // The title names the event and the machine, never an internal id.
+  await expect(dialog.getByRole('heading', { name: 'Transfer · Excavator' })).toBeVisible();
+  await expect(dialog).not.toContainText('#7');
   await expect(dialog.getByText('Bridge', { exact: true })).toBeVisible();
+  // A one-day event shows one date, not identical start and end rows.
+  await expect(dialog.getByText('Date', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Starts', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   await page.getByRole('button', { name: 'transfer 8 for Crane on 2026-11-12' }).click();
   await expect(dialog.getByText('Between depots')).toBeVisible();
+});
+
+test('event details capitalise the type and the legend lists finished maintenance', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-10T12:00:00Z') });
+  await page.route('**/reservations/calendar?**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 3,
+          type: 'maintenance',
+          equipment: { id: 2, name: 'Crane', type: 'mobile crane' },
+          site: null,
+          start: '2026-11-09',
+          end: '2026-11-11',
+          status: 'done',
+        },
+      ],
+    }),
+  );
+  await page.goto('/calendar');
+  await expect(page.getByTestId('calendar-legend')).toContainText('Maintenance done');
+  await page.getByRole('button', { name: /maintenance 3 for Crane/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Mobile crane', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Starts', { exact: true })).toBeVisible();
 });

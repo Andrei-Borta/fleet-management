@@ -95,3 +95,9 @@ test('login shows the product and the demo roles in one island', async ({ page }
   // One card holds the form and the demo roles.
   await expect(page.locator('.card')).toHaveCount(1);
 });
+
+test('login mark matches the sidebar logo size', async ({ page }) => {
+  await page.goto('/login');
+  const box = await page.locator('.login-mark').boundingBox();
+  expect(box).toMatchObject({ width: 32, height: 32 });
+});

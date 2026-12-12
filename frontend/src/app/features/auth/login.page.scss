@@ -24,12 +24,12 @@
 .login-mark {
   display: grid;
   place-items: center;
-  width: var(--space-7);
-  height: var(--space-7);
+  width: var(--space-6);
+  height: var(--space-6);
   border-radius: var(--radius-md);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: 1.375rem;
+  font-size: var(--icon-md);
 }
 
 .login-brand-name {
@@ -59,7 +59,7 @@ form {
   font-size: var(--text-caption);
 
   .material-symbols-rounded {
-    font-size: 1.125rem;
+    font-size: var(--icon-sm);
   }
 }
 
