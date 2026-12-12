@@ -67,3 +67,18 @@ test('component styles size text only with tokens', async () => {
   );
   expect(offenders).toEqual([]);
 });
+
+test('headings use the guide weights (h1 and h3 600, h2 500)', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('page-title')).toBeVisible();
+  const weights = await page.evaluate(() =>
+    ['h1', 'h2', 'h3'].map((tag) => {
+      const el = document.createElement(tag);
+      document.querySelector('main')!.append(el);
+      const weight = getComputedStyle(el).fontWeight;
+      el.remove();
+      return weight;
+    }),
+  );
+  expect(weights).toEqual(['600', '500', '600']);
+});

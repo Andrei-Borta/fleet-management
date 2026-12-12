@@ -35,19 +35,26 @@ test.describe('notifications', () => {
 
 test('success and error messages have different icons and colours', async ({ page }) => {
   // Messages are islands with a leading icon in the feedback colour (no coloured edge down one side).
-  const icon = (selector: string) =>
-    page.locator(`${selector} .mdc-snackbar__label`).evaluate((el) => {
-      const before = getComputedStyle(el, '::before');
-      return { glyph: before.content, color: before.color };
+  // The icon is decoration: screen readers hear the message, not the ligature name.
+  const show = async (button: string, selector: string) => {
+    await page.getByTestId(button).click();
+    const label = page.locator(`${selector} .mdc-snackbar__label`);
+    await expect(label).toBeVisible();
+    const before = await label.evaluate((el) => {
+      const style = getComputedStyle(el, '::before');
+      return { glyph: style.content, color: style.color };
     });
+    return { ...before, label };
+  };
 
-  await page.getByTestId('notify-success').click();
-  const success = await icon('.snackbar-success');
-  await page.getByTestId('notify-error').click();
-  const error = await icon('.snackbar-error');
+  const success = await show('notify-success', '.snackbar-success');
+  expect(success.glyph).toMatch(/^"check_circle"/);
+  await expect(success.label).toMatchAriaSnapshot('- text: Sample saved');
 
-  expect(success.glyph).toBe('"check_circle"');
-  expect(error.glyph).toBe('"error"');
+  const error = await show('notify-error', '.snackbar-error');
+  expect(error.glyph).toMatch(/^"error"/);
+  await expect(error.label).toMatchAriaSnapshot('- text: Sample could not be saved');
+
   expect(success.color).not.toBe(error.color);
 });
 
