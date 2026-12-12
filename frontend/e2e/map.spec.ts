@@ -9,7 +9,10 @@ const positions = [
     equipment_id: 1,
     equipment_name: 'Excavator 1',
     equipment_status: 'available',
+    equipment_type: 'excavator',
     location: depot,
+    location_id: 1,
+    is_offline: false,
     lat: 44.4268,
     lng: 26.1025,
     recorded_at: '2026-12-10T08:00:00Z',
@@ -18,7 +21,10 @@ const positions = [
     equipment_id: 2,
     equipment_name: 'Crane 2',
     equipment_status: 'defective',
+    equipment_type: 'crane',
     location: site,
+    location_id: 2,
+    is_offline: false,
     lat: 44.5,
     lng: 26.2,
     recorded_at: '2026-12-10T08:05:00Z',
@@ -105,14 +111,58 @@ test('shows an error state with retry when the positions request fails', async (
   await expect(page.getByTestId('map-marker-1')).toBeVisible();
 });
 
-test('refreshes positions every 30 seconds', async ({ page }) => {
-  const getPositionCalls = await mockMap(page);
+test('refreshes positions every five seconds and moves the markers', async ({ page }) => {
+  let calls = 0;
+  await mockMap(page);
+  await page.route('**/api/v1/logistics/positions/latest', (route) => {
+    calls++;
+    // The second fix has the excavator 3 km further east.
+    const moved = calls > 1 ? [{ ...positions[0], lng: 26.14 }, positions[1]] : positions;
+    return route.fulfill({ json: moved });
+  });
   await page.clock.install();
   await page.goto('/map');
-  await expect(page.getByTestId('map-marker-1')).toBeVisible();
-  expect(getPositionCalls()).toBe(1);
-  await page.clock.fastForward(30_000);
-  await expect.poll(() => getPositionCalls()).toBe(2);
+  const marker = page.getByTestId('map-marker-1');
+  await expect(marker).toBeVisible();
+  const before = (await marker.boundingBox())!;
+  expect(calls).toBe(1);
+  await page.clock.fastForward(5_000);
+  await expect.poll(() => calls).toBe(2);
+  await page.clock.runFor(1_500);
+  await expect.poll(async () => (await marker.boundingBox())!.x).toBeGreaterThan(before.x + 5);
+});
+
+test.describe('offline trackers', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('offline machines show as rings with last seen and can be filtered', async ({ page }) => {
+    const broken = {
+      ...positions[0],
+      equipment_id: 3,
+      equipment_name: 'JCB 3CX',
+      equipment_type: 'backhoe',
+      is_offline: true,
+      lat: 44.43,
+      lng: 26.11,
+      recorded_at: '2026-12-10T09:42:00Z',
+    };
+    await mockMap(page, { positions: [...positions, broken] });
+    await page.goto('/map');
+    const marker = page.getByTestId('map-marker-3');
+    await expect(marker).toHaveClass(/offline/);
+    await expect(marker).toHaveAccessibleName('JCB 3CX, offline, last seen 09:42');
+    await expect(page.getByTestId('map-marker-1')).not.toHaveClass(/offline/);
+    await expect(page.getByTestId('map-legend-offline')).toContainText('1');
+
+    await marker.click();
+    await expect(page.getByTestId('map-popup-last-seen')).toContainText('last seen 09:42');
+
+    await page.getByRole('switch', { name: 'Offline only' }).click();
+    await expect(page.getByTestId('map-count')).toHaveText('1');
+    await expect(page.getByTestId('map-marker-1')).toBeHidden();
+    await expect(page.getByTestId('map-marker-2')).toBeHidden();
+    await expect(marker).toBeVisible();
+  });
 });
 
 for (const [width, height] of [

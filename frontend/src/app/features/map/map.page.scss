@@ -10,7 +10,7 @@
 
 .map-card {
   overflow: hidden;
-  // Leaflet's own panes and controls use high z-indexes; isolate them so they can never
+  // The map's own markers, popups and controls use z-indexes; isolate them so they can never
   // stack above the nav drawer or other shell chrome.
   isolation: isolate;
 
@@ -40,6 +40,18 @@
     align-items: center;
     gap: var(--space-1);
   }
+}
+
+.offline-filter {
+  align-self: center;
+}
+
+// Same dashed ring as an offline marker on the map.
+.offline-ring {
+  width: 10px;
+  height: 10px;
+  border: 2px dashed var(--color-text-muted);
+  border-radius: 50%;
 }
 
 .legend-count {

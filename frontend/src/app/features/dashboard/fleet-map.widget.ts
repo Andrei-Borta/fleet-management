@@ -11,6 +11,7 @@ import { FleetMap, FleetMapMarker } from '../map/fleet-map';
 import { LatestPosition } from '../map/map.models';
 import { MapService } from '../map/map.service';
 
+const REFRESH_MS = 5_000;
 const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 'defective', 'retired'];
 
 /** Where the fleet is right now: a compact fleet map on the dashboard, linked to the full map page. */
@@ -94,6 +95,8 @@ export class FleetMapWidget {
       status: p.equipment_status,
       lat: p.lat,
       lng: p.lng,
+      offline: p.is_offline,
+      lastSeen: p.recorded_at,
     })),
   );
   protected readonly legend = computed(() => {
@@ -104,20 +107,32 @@ export class FleetMapWidget {
 
   constructor() {
     this.load();
+    // Live like the map page; a refresh that fails keeps the last positions on screen.
+    const timer = setInterval(() => this.load(false), REFRESH_MS);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
-  protected load(): void {
-    this.loading.set(true);
-    this.failed.set(false);
+  protected load(initial = true): void {
+    if (initial) {
+      this.loading.set(true);
+      this.failed.set(false);
+    }
     this.mapService
       .latestPositions()
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.loading.set(false)),
+        finalize(() => {
+          if (initial) this.loading.set(false);
+        }),
       )
       .subscribe({
-        next: (positions) => this.positions.set(positions),
-        error: () => this.failed.set(true),
+        next: (positions) => {
+          this.failed.set(false);
+          this.positions.set(positions);
+        },
+        error: () => {
+          if (initial) this.failed.set(true);
+        },
       });
   }
 
