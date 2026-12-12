@@ -111,6 +111,8 @@ test('square top bar buttons keep square hover and focus layers, and the count s
 
 test('icon-only arrow buttons centre their icon', async ({ page }) => {
   await page.goto('/calendar');
+  // Measure once the period arrows have rendered (slow machines draw the bar after goto returns).
+  await expect(page.getByRole('button', { name: 'Next period' })).toBeVisible();
   const offsets = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('.mat-mdc-outlined-button')]
       .filter((b) => b.querySelector('.mdc-button__label > .material-symbols-rounded:only-child'))
