@@ -2,7 +2,7 @@ import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v1/sites', (route) =>
+  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) =>
     route.fulfill({
       json: [
         { id: 1, name: 'Bridge' },
@@ -149,4 +149,66 @@ test('paginates requests and exposes tooltip-labelled row actions', async ({ pag
   ).toBeVisible();
   await page.getByRole('tab', { name: 'All', exact: true }).click();
   await expect(page.getByRole('row')).toHaveCount(21);
+});
+
+test('a failed approval lists the conflicting booking and maintenance', async ({ page }) => {
+  await page.route('**/reservations/1/approve', (route) =>
+    route.fulfill({
+      status: 409,
+      json: {
+        detail: 'Equipment is already booked or in maintenance for this period',
+        conflicts: [
+          { kind: 'reservation', id: 2, start_date: '2026-11-15', end_date: '2026-11-16', status: 'approved' },
+          { kind: 'maintenance', id: 9, start_date: '2026-11-11', end_date: null, status: 'in_progress' },
+        ],
+        alternatives: [],
+      },
+    }),
+  );
+  await page.goto('/reservations');
+  await page.getByRole('button', { name: 'Approve reservation 1', exact: true }).click();
+
+  const alert = page.getByTestId('approval-conflict');
+  await expect(alert).toHaveAttribute('role', 'alert');
+  await expect(alert).toContainText('Equipment is already booked or in maintenance for this period');
+  const items = alert.getByRole('list', { name: 'Conflicting bookings' }).getByRole('listitem');
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toHaveText('Booking #2 at Depot, 15–16 Nov 2026 (approved)');
+  await expect(items.nth(1)).toHaveText('In maintenance since 11 Nov 2026, no end date yet');
+  // The request stays pending so it can be rejected instead.
+  await expect(page.getByRole('button', { name: 'Reject reservation 1', exact: true })).toBeVisible();
+});
+
+test('site managers can cancel approved bookings only before they start', async ({ page }) => {
+  const booking = (id: number, start_date: string, end_date: string) => ({
+    id,
+    equipment_id: 1,
+    site_id: 1,
+    start_date,
+    end_date,
+    status: 'approved',
+    requested_by_role: 'site_manager',
+    note: null,
+  });
+  const cancelled: number[] = [];
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: [booking(3, '2099-01-10', '2099-01-12'), booking(4, '2020-01-10', '2099-12-31')],
+    }),
+  );
+  await page.route('**/reservations/3/cancel', (route) => {
+    cancelled.push(3);
+    return route.fulfill({ json: { ...booking(3, '2099-01-10', '2099-01-12'), status: 'cancelled' } });
+  });
+  await page.goto('/');
+  await loginAs(page, 'site_manager');
+  await page.goto('/reservations');
+  await page.getByRole('tab', { name: 'Approved' }).click();
+
+  await expect(page.getByRole('button', { name: 'Cancel reservation 4', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel reservation 3', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel reservation', exact: true }).click();
+  await expect(page.getByText('Reservation cancelled', { exact: true })).toBeVisible();
+  expect(cancelled).toEqual([3]);
+  await expect(page.getByRole('row')).toHaveCount(2);
 });

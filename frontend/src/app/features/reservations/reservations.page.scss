@@ -11,6 +11,16 @@ td {
   margin: var(--space-3) var(--space-4) 0;
   color: var(--color-danger);
 }
+.approval-conflict {
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-5);
+    color: var(--color-text-2);
+  }
+}
 .empty-state {
   padding: var(--space-6) var(--space-4);
 }

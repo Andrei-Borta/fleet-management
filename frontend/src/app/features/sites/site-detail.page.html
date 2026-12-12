@@ -1,10 +1,15 @@
 <app-page-header [title]="site()?.name || 'Site details'">
-  <a mat-button routerLink="/sites"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">arrow_back</span>Back to sites</a>
-  @if (site()) {
+  <a mat-button routerLink="/sites" [queryParams]="site()?.archived ? { archived: 1 } : {}"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">arrow_back</span>Back to sites</a>
+  @if (site(); as current) {
     @if (roles.can('sites.manage')) {
+      @if (current.archived) {
+        <button mat-button data-testid="restore-site" [disabled]="archiving()" (click)="restore()"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">unarchive</span>Restore site</button>
+      } @else {
+        <button mat-button data-testid="archive-site" [disabled]="archiving()" (click)="archive()"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">inventory_2</span>Archive site</button>
+      }
       <a mat-button [routerLink]="['/sites', id, 'edit']"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">edit</span>Edit site</a>
     }
-    @if (roles.can('reservations.request')) {
+    @if (roles.can('reservations.request') && !current.archived) {
       <a mat-flat-button routerLink="/reservations/new" [queryParams]="{ site_id: id }">
         Reserve equipment
       </a>
@@ -22,6 +27,12 @@
       <button mat-stroked-button (click)="load()">Retry</button>
     </div>
   } @else if (site(); as item) {
+    @if (item.archived) {
+      <p class="archived-note" data-testid="site-archived" role="status">
+        <app-status-badge status="archived" />
+        This site is finished. It is hidden from site lists and cannot be booked.
+      </p>
+    }
     <dl class="form-grid">
       <div>
         <dt>Address</dt>

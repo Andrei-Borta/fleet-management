@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type Page } from '@playwright/test';
+import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
 
 import type { Equipment } from '../src/app/features/equipment/equipment.models';
@@ -158,3 +159,137 @@ for (const width of [375, 1440]) {
     }
   });
 }
+
+function finishedSite(): Site {
+  return {
+    id: 987655,
+    name: 'Finished site',
+    address: 'Old Road 1',
+    budget: 100,
+    start_date: '2026-01-01',
+    end_date: '2026-06-30',
+    location_id: null,
+    lat: null,
+    lng: null,
+    archived: false,
+  };
+}
+
+test('archives a finished site, shows it with "Include archived" and restores it', async ({ page }) => {
+  const site = finishedSite();
+  const patches: Partial<Site>[] = [];
+  await page.route('**/api/v1/sites/987655', (route) => {
+    if (route.request().method() === 'PATCH') {
+      const body: Partial<Site> = route.request().postDataJSON();
+      patches.push(body);
+      Object.assign(site, body);
+    }
+    return route.fulfill({ json: site });
+  });
+  await page.route('**/api/v1/reservations?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/sites', (route) => route.fulfill({ json: site.archived ? [] : [site] }));
+  await page.route('**/api/v1/sites?include_archived=true', (route) => route.fulfill({ json: [site] }));
+
+  await page.goto('/sites/987655');
+  await page.getByRole('button', { name: 'Archive site' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Archive site?');
+  await dialog.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(page.getByText('Site archived', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/sites$/);
+  expect(patches).toEqual([{ archived: true }]);
+
+  // Hidden by default.
+  await expect(page.getByRole('link', { name: 'Finished site' })).toHaveCount(0);
+  await expect(page.getByText('No active sites.', { exact: false })).toBeVisible();
+
+  const shown = page.getByRole('radiogroup', { name: 'Sites shown' });
+  await shown.getByRole('radio', { name: 'Include archived' }).click();
+  await expect(page).toHaveURL(/\/sites\?archived=1$/);
+  const row = page.getByRole('table', { name: 'Sites' }).getByRole('row').filter({ hasText: 'Finished site' });
+  await expect(row.locator('app-status-badge[data-status="archived"]')).toHaveText('Archived');
+
+  await row.getByRole('link', { name: 'Finished site' }).click();
+  await expect(page.getByTestId('site-archived')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Archive site' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Reserve equipment' })).toHaveCount(0);
+
+  // Back to the list keeps the archived sites shown.
+  await page.getByRole('link', { name: 'Back to sites' }).click();
+  await expect(page).toHaveURL(/\/sites\?archived=1$/);
+  await expect(shown.getByRole('radio', { name: 'Include archived' })).toBeChecked();
+  await expect(row).toBeVisible();
+
+  // An archive can be undone, without a confirmation.
+  await row.getByRole('link', { name: 'Finished site' }).click();
+  await page.getByRole('button', { name: 'Restore site' }).click();
+  await expect(page.getByText('Site restored', { exact: true })).toBeVisible();
+  expect(patches).toEqual([{ archived: true }, { archived: false }]);
+  await expect(page.getByTestId('site-archived')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Archive site' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restore site' })).toHaveCount(0);
+});
+
+test('archives and restores a site using the API', async ({ page, request }) => {
+  const created = await request.post('/api/v1/sites', {
+    data: { name: `Archive test ${randomUUID()}`, address: 'Old Road 2', budget: 500, start_date: '2026-01-01', end_date: '2026-06-30' },
+  });
+  expect(created.status()).toBe(201);
+  const site: Site = await created.json();
+  try {
+    await page.goto(`/sites/${site.id}`);
+    await page.getByRole('button', { name: 'Archive site' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(page).toHaveURL(/\/sites$/);
+    await expect(page.getByRole('link', { name: site.name })).toHaveCount(0);
+
+    // Earlier runs leave archived sites behind, so the row may be on a later page: check the list itself.
+    const listed = page.waitForResponse((response) => response.url().endsWith('/api/v1/sites?include_archived=true'));
+    await page.getByRole('radiogroup', { name: 'Sites shown' }).getByRole('radio', { name: 'Include archived' }).click();
+    const all: Site[] = await (await listed).json();
+    expect(all.find((item) => item.id === site.id)?.archived).toBe(true);
+
+    await page.goto(`/sites/${site.id}`);
+    await expect(page.getByTestId('site-archived')).toBeVisible();
+    await page.getByRole('button', { name: 'Restore site' }).click();
+    await expect(page.getByRole('button', { name: 'Archive site' })).toBeVisible();
+
+    const active: Site[] = await (await request.get('/api/v1/sites')).json();
+    expect(active.find((item) => item.id === site.id)?.archived).toBe(false);
+  } finally {
+    await request.delete(`/api/v1/sites/${site.id}`);
+  }
+});
+
+test('explains why a site in use cannot be archived', async ({ page }) => {
+  const site = finishedSite();
+  await page.route('**/api/v1/sites/987655', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({
+          status: 409,
+          json: { detail: 'Cannot archive a site where machines are located; move them first' },
+        })
+      : route.fulfill({ json: site }),
+  );
+  await page.route('**/api/v1/reservations?*', (route) => route.fulfill({ json: [] }));
+
+  await page.goto('/sites/987655');
+  await page.getByRole('button', { name: 'Archive site' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(
+    page.getByText('Cannot archive a site where machines are located; move them first'),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/sites\/987655$/);
+  await expect(page.getByRole('button', { name: 'Archive site' })).toBeEnabled();
+});
+
+test('site managers cannot archive sites', async ({ page }) => {
+  await page.route('**/api/v1/sites/987655', (route) => route.fulfill({ json: finishedSite() }));
+  await page.route('**/api/v1/reservations?*', (route) => route.fulfill({ json: [] }));
+  await page.goto('/');
+  await loginAs(page, 'site_manager');
+  await page.goto('/sites/987655');
+  await expect(page.getByRole('heading', { name: 'Finished site' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Archive site' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Restore site' })).toHaveCount(0);
+});

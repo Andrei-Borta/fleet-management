@@ -14,14 +14,14 @@ import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
-import { formatDateRange } from '../../shared/date-utils';
+import { formatDateRange, toLocalIsoDate } from '../../shared/date-utils';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
 import { TransfersInbox } from '../transfers/transfers-inbox';
-import { Reservation } from './reservations.models';
+import { Reservation, ReservationConflict, ReservationConflictBody } from './reservations.models';
 import { ReservationsService } from './reservations.service';
 
 @Component({
@@ -57,6 +57,8 @@ export class ReservationsPage {
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly message = signal('');
+  /** What blocked the last approval: bookings and maintenance of the same machine. */
+  protected readonly conflicts = signal<ReservationConflict[]>([]);
   protected readonly busy = signal<number | null>(null);
   protected readonly tab = signal(0);
   protected readonly site = signal<number | null>(null);
@@ -82,7 +84,7 @@ export class ReservationsPage {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    forkJoin({ items: this.api.list(), sites: this.api.sites(), equipment: this.api.equipment() })
+    forkJoin({ items: this.api.list(), sites: this.api.sites(true), equipment: this.api.equipment() })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => {
@@ -112,11 +114,23 @@ export class ReservationsPage {
   }
   protected canCancel(r: Reservation): boolean {
     // The MVP identifies request ownership by role, not by individual user.
+    // Approved bookings can only be cancelled before they start (the backend refuses afterwards).
     return (
       this.roles.role() === 'site_manager' &&
       r.requested_by_role === 'site_manager' &&
-      r.status === 'pending'
+      (r.status === 'pending' || (r.status === 'approved' && r.start_date > toLocalIsoDate(new Date())))
     );
+  }
+  /** One line per conflict, naming the booking's site from the reloaded list when it is there. */
+  protected conflictText(conflict: ReservationConflict): string {
+    if (conflict.kind === 'maintenance') {
+      return conflict.end_date
+        ? `Maintenance on ${this.dateRange(conflict.start_date, conflict.end_date)}`
+        : `In maintenance since ${this.dateRange(conflict.start_date, conflict.start_date)}, no end date yet`;
+    }
+    const booking = this.items().find((item) => item.id === conflict.id);
+    const where = booking ? ` at ${this.siteName(booking.site_id)}` : '';
+    return `Booking #${conflict.id}${where}, ${this.dateRange(conflict.start_date, conflict.end_date ?? conflict.start_date)} (${conflict.status})`;
   }
   protected act(r: Reservation, action: 'approve' | 'reject' | 'cancel'): void {
     if (
@@ -150,6 +164,7 @@ export class ReservationsPage {
       return;
     this.busy.set(r.id);
     this.message.set('');
+    this.conflicts.set([]);
     this.api
       .act(r.id, action)
       .pipe(finalize(() => this.busy.set(null)))
@@ -163,8 +178,11 @@ export class ReservationsPage {
         },
         error: (error: unknown) => {
           // Other failures already get a snackbar from the error interceptor.
-          const conflict = asConflict(error);
-          if (conflict) this.message.set(conflict.detail);
+          const conflict = asConflict<ReservationConflictBody>(error);
+          if (conflict) {
+            this.message.set(conflict.detail);
+            this.conflicts.set(conflict.conflicts ?? []);
+          }
           // The request may have changed meanwhile (approved, cancelled, machine blocked).
           this.load();
         },

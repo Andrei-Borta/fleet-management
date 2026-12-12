@@ -13,15 +13,15 @@
       <p>Usage data could not be loaded.</p>
       <button mat-stroked-button type="button" (click)="load()">Retry</button>
     </div>
-  } @else if (!equipment().length || !sites().length) {
+  } @else if (!equipment().length || !activeSites().length) {
     <div class="empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">construction</span>
-      @if (!equipment().length && !sites().length) {
+      @if (!equipment().length && !activeSites().length) {
         <p>Add equipment and a site before logging usage.</p>
       } @else if (!equipment().length) {
         <p>Add equipment before logging usage.</p>
       } @else {
-        <p>Add a site before logging usage.</p>
+        <p>{{ sites().length ? 'Every site is archived. Restore or add a site before logging usage.' : 'Add a site before logging usage.' }}</p>
       }
     </div>
   } @else {
@@ -41,7 +41,7 @@
         <mat-form-field appearance="outline">
           <mat-label>Site</mat-label>
           <mat-select formControlName="site_id" required>
-            @for (site of sites(); track site.id) {
+            @for (site of activeSites(); track site.id) {
               <mat-option [value]="site.id">{{ site.name }}</mat-option>
             }
           </mat-select>

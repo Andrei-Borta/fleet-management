@@ -7,13 +7,15 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 
 import { RoleService } from '../../core/role.service';
 import { EquipmentHero } from '../../shared/equipment-hero/equipment-hero';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Intervention } from '../maintenance/maintenance.models';
+import { MaintenanceForecast } from '../recommendations/recommendations.models';
+import { forecastBasis, RecommendationsService } from '../recommendations/recommendations.service';
 import { Reservation } from '../reservations/reservations.models';
 import { TransferRequestDialog } from '../transfers/transfer-request-dialog';
 import { Transfer } from '../transfers/transfers.models';
@@ -86,6 +88,7 @@ import { serviceDueInDays } from './service-due-days';
 export class EquipmentDetailPage {
   private readonly service = inject(EquipmentService);
   private readonly dialog = inject(MatDialog);
+  private readonly recommendations = inject(RecommendationsService);
   protected readonly roles = inject(RoleService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
@@ -105,9 +108,26 @@ export class EquipmentDetailPage {
   protected readonly transfers = signal<Transfer[] | null>(null);
   protected readonly loadingTransfers = signal(false);
   protected readonly transfersFailed = signal(false);
+  /** Predicted next service from recent usage; null until loaded or when there is none. */
+  protected readonly forecast = signal<MaintenanceForecast | null>(null);
+  protected readonly forecastBasis = forecastBasis;
 
   constructor() {
     this.load();
+    this.loadForecast();
+  }
+
+  /** Optional: if the forecast can't be loaded the row just shows a dash. */
+  private loadForecast(): void {
+    this.recommendations
+      .maintenanceForecast()
+      .pipe(
+        catchError(() => of([] as MaintenanceForecast[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((items) =>
+        this.forecast.set(items.find((item) => String(item.equipment_id) === this.id) ?? null),
+      );
   }
 
   protected serviceInterval(item: Equipment): string {
@@ -118,8 +138,19 @@ export class EquipmentDetailPage {
     return parts.length ? parts.join(' / ') : '—';
   }
 
-  protected serviceDueInDays(item: Equipment): number | null {
-    return serviceDueInDays(item);
+  /**
+   * Days until the next service, matching "Predicted next service" in Details: negative while the
+   * calendar interval is late, otherwise the forecast (the earlier of days and engine hours), else
+   * the calendar interval alone.
+   */
+  protected nextServiceInDays(item: Equipment): number | null {
+    const calendar = serviceDueInDays(item);
+    const predicted = this.forecast()?.predicted_service_date;
+    if (!predicted || (calendar !== null && calendar < 0)) return calendar;
+    const [year, month, day] = predicted.split('-').map(Number);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((new Date(year, month - 1, day).getTime() - today.getTime()) / 86_400_000));
   }
 
   protected hoursSinceService(item: Equipment): number | null {

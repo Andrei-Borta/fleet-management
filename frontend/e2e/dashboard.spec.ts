@@ -104,7 +104,7 @@ test('shows pending requests and opens the pending reservations tab', async ({ p
     route.fulfill({ json: [pendingRequest, { ...pendingRequest, id: 2 }] }),
   );
   await page.route('**/api/v1/reservations', (route) => route.fulfill({ json: [pendingRequest] }));
-  await page.route('**/api/v1/sites', (route) => route.fulfill({ json: [{ id: 1, name: 'Bridge' }] }));
+  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) => route.fulfill({ json: [{ id: 1, name: 'Bridge' }] }));
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [{ id: 1, name: 'Excavator' }] }));
   await page.goto('/dashboard');
   const widget = page.getByRole('region', { name: 'Pending requests' });

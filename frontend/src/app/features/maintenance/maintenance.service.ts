@@ -26,6 +26,11 @@ export class MaintenanceService {
     return this.http.get<Defect[]>(`${this.url}/defects`, { params: { open: true } });
   }
 
+  /** Closes a false alarm without a repair; the backend recomputes the machine's status. */
+  resolveDefect(id: number) {
+    return this.http.post<Defect>(`${this.url}/defects/${id}/resolve`, {});
+  }
+
   interventions() {
     return this.http.get<Intervention[]>(`${this.url}/interventions`);
   }

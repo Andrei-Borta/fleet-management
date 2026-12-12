@@ -82,6 +82,7 @@ The badge is a neutral pill (border, `--color-text-2`) and the colour is only in
 | `active` / `inactive` | = available / retired | Account sign-in enabled or disabled |
 | `requested` | = pending | Transfer awaiting approval |
 | `completed` | = available | Transfer arrived at its destination |
+| `archived` | = retired | Site finished and hidden from lists |
 
 ### 3.5 Charts
 Series order: `--chart-1` (soft blue), `--chart-2` (dark amber), `--chart-3` (green), `--chart-4` (steel),

@@ -5,6 +5,21 @@
 </app-page-header>
 
 <section class="card table-card" [attr.aria-busy]="loading()">
+  <div class="toolbar">
+    <span class="spacer"></span>
+    <mat-button-toggle-group
+      class="archived-toggle"
+      data-testid="show-archived"
+      aria-label="Sites shown"
+      [value]="showArchived() ? 'all' : 'active'"
+      [disabled]="loading()"
+      (change)="toggleArchived($event.value === 'all')"
+      hideSingleSelectionIndicator
+    >
+      <mat-button-toggle value="active">Active</mat-button-toggle>
+      <mat-button-toggle value="all">Include archived</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading sites" />
   } @else if (failed()) {
@@ -16,7 +31,7 @@
   } @else if (!items().length) {
     <div class="empty-state" role="status">
       <span class="material-symbols-rounded" aria-hidden="true">construction</span>
-      <p>No sites have been added yet.</p>
+      <p>{{ showArchived() ? 'No sites have been added yet.' : 'No active sites. Finished sites are listed under "Include archived".' }}</p>
     </div>
   } @else {
     <div class="table-scroll">
@@ -27,7 +42,12 @@
             <span class="site-cell">
               <span class="site-tile material-symbols-rounded" aria-hidden="true">location_city</span>
               <span class="site-text">
-                <a [routerLink]="['/sites', site.id]">{{ site.name }}</a>
+                <span class="site-name">
+                  <a [routerLink]="['/sites', site.id]">{{ site.name }}</a>
+                  @if (site.archived) {
+                    <app-status-badge status="archived" />
+                  }
+                </span>
                 @if (site.address) {
                   <span class="row-sub hide-phone">{{ site.address }}</span>
                 }

@@ -56,6 +56,12 @@ import { ReservationsService } from './reservations.service';
     .alternatives { display: grid; gap: var(--space-3); }
     .alternative { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-alt); }
     .conflict-actions { margin-top: var(--space-5); }
+    .alternative.recommended { border-color: var(--color-primary-outline); background: var(--color-primary-wash); }
+    .alternative-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+    .alternative-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 500; }
+    .alternative-reason { color: var(--color-text-2); overflow-wrap: anywhere; }
+    .recommended-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 8px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-text); font-size: var(--text-caption); font-weight: 500; }
+    .recommended-tag .material-symbols-rounded { font-size: 14px; }
   `,
 })
 export class ReservationFormPage {

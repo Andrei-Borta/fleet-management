@@ -56,7 +56,10 @@ export class UsageLog {
   private readonly fb = inject(FormBuilder);
 
   protected readonly equipment = signal<Equipment[]>([]);
+  /** Every site, archived ones included, so past entries keep their site name and can be filtered. */
   protected readonly sites = signal<Site[]>([]);
+  /** New usage can only be logged on a site that is still active. */
+  protected readonly activeSites = computed(() => this.sites().filter((site) => !site.archived));
   protected readonly items = signal<UsageRead[]>([]);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -139,7 +142,7 @@ export class UsageLog {
     this.failed.set(false);
     forkJoin({
       equipment: this.equipmentApi.list(),
-      sites: this.sitesApi.list(),
+      sites: this.sitesApi.list(true),
       usage: this.api.listUsage(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
