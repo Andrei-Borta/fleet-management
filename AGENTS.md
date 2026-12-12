@@ -71,10 +71,31 @@ Details: [frontend/src/app/core/README.md](frontend/src/app/core/README.md) and 
 - **409 Conflict is never shown automatically.** Handle it in the calling page with `asConflict()` from
   `core/api-error.ts`; `alternatives` is optional in the body.
 - **Feedback:** `NotificationService` (`success()` 3s, `error()` until dismissed). Never use `MatSnackBar` directly.
-- **Destructive actions** always go through `ConfirmService.confirm({ …, destructive: true })` from `shared/confirm-dialog/`.
-- **Loading and error state:** signals plus `mat-progress-bar` in the card, as in the pattern in `core/README.md`.
+- **Destructive actions** use hold to confirm: `<button appHoldToConfirm (confirmed)="…">` from `shared/hold-to-confirm/`
+  (hold about 1s with pointer, Enter or Space). Don't open a confirm dialog for them.
+- **Loading and error state:** signals plus `<app-skeleton>` (shared/skeleton) in the card, never a spinner or a progress bar.
 - **Models:** `features/<x>/<x>.models.ts`, mirroring the backend response schemas (snake_case, ISO dates, money as `number`).
 - **Theme:** use `ThemeService` only; it saves the choice in `localStorage`.
+
+## Frontend interaction rules (binding, details in STYLE_GUIDE §6.7)
+1. Skeleton loaders (`<app-skeleton>`) instead of spinners or progress bars.
+2. Optimistic updates: change the UI at once, call the API, roll back and show the error if it fails.
+   Not for requests that can answer 409 with alternatives (reservation create keeps its flow).
+3. Equipment images show a blurred placeholder until the photo has loaded (`<app-equipment-image>` does it).
+4. Search inputs debounce their query (250 ms) before filtering or calling the API.
+5. Safe controls (tabs, toggles, filters, nav, carousel arrows, theme switch) act on `pointerdown` with
+   `appPress` from `shared/press/`. Submit, approve/reject, destructive actions and list rows keep `click`.
+6. Async submit buttons use `appAsyncButton`: the label turns into a spinner while saving, then a check.
+7. Destructive actions use hold to confirm (`appHoldToConfirm`), see above.
+8. Invalid fields shake once on a failed submit (`shakeInvalid()` from `shared/motion`).
+9. Dialogs and menus grow into place from their origin, starting at `scale(0.97)`.
+10. Buttons scale to 0.97 while pressed.
+11. Transitions are switched off for the frame of a theme switch (`ThemeService` does it).
+12. Carousels resist dragging past their first and last item (rubber band) and fade their edges with a mask.
+13. Nested rounded corners: inner radius = outer radius − the padding between them (never equal radii).
+14. Borders use the alpha tokens (`--color-border`, `--color-border-soft` are translucent) so they blend with what is behind.
+15. Icon weight matches the text weight next to it (Material Symbols `wght` axis via `--icon-weight`).
+16. Every motion has a `prefers-reduced-motion` fallback with the same end state.
 
 ## Style
 - Python: type hints everywhere, ruff-clean, functions in `service.py` take a `Session` as the first arg,

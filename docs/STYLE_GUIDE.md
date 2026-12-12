@@ -163,10 +163,10 @@ Bars are thin (14px) with 4px rounded ends. Fleet status is drawn in HTML, not a
 | **Status** | Only `<app-status-badge [status]="…">`. Never colour statuses by hand. |
 | **Equipment photo** | Only `<app-equipment-image [type]="…" size="thumb|hero">` (§6.5). |
 | **Dialogs** | `MatDialog`, max width 560px, title in `h2`, actions bottom right. Confirm dialog for every destructive action. |
-| **Confirm dialog** | `ConfirmService.confirm({ title, message, confirmLabel, destructive })` from `shared/confirm-dialog/`. Returns `Observable<boolean>`. Title is a question ("Delete site?"), confirm label is the verb ("Delete"), `destructive: true` makes the button red. Cancel gets the initial focus. Never open the dialog component directly. |
+| **Hold to confirm** | Destructive actions (deactivate, cancel, archive, delete) are a red button with `appHoldToConfirm` from `shared/hold-to-confirm/`: it fills while held about 1s (pointer, Enter or Space) and fires `(confirmed)` at the end; releasing early cancels. The label is the verb ("Hold to deactivate" as its accessible description). No confirm dialog. |
 | **Feedback** | `NotificationService` from `core/` (never `MatSnackBar` directly): `success()` closes after 3s, `error()` stays until dismissed. Messages are islands (surface, 1px border, `--shadow-2`) with a leading icon in the feedback colour. Failed HTTP requests already show an error through the interceptor, so don't add another (see `frontend/src/app/core/README.md`). Messages short, in sentence case, no exclamation marks. |
 | **Empty state** | Centered icon (48px, muted) + one line + primary action when relevant. Never a blank table. |
-| **Loading** | `mat-progress-bar` (indeterminate) at the top of the card, or skeleton rows. No full-page spinners. Pattern with signals: `frontend/src/app/core/README.md`. |
+| **Loading** | `<app-skeleton>` rows shaped like the content, never a spinner or progress bar. It keeps `role="progressbar"` and an `aria-label` ("Loading users"). |
 | **Errors** | Inline error card with a retry button inside the affected card; the global interceptor shows a snackbar. |
 | **Dates** | Display `dd MMM yyyy` (e.g. `12 Nov 2026`); date ranges as `12–14 Nov 2026`. Money: `1.250,00 RON`. |
 
@@ -193,6 +193,22 @@ Big "% ready to work", a thin split bar by status (`data-testid="fleet-status-ba
 label), one row per equipment type with one soft cell per machine (links to the machine, tooltip with name and
 status; defective cells are striped so it is not colour alone), then the status legend list with counts.
 
+### 6.7 Interaction and motion
+- **Press:** buttons scale to 0.97 while pressed (`:active`, 120ms). Safe controls (tabs, toggles, filters, nav,
+  carousel arrows, theme switch) act on `pointerdown` through `appPress`; submit, approve/reject, destructive actions
+  and list rows act on click so a scroll on a phone never triggers them.
+- **Async buttons:** `appAsyncButton` swaps the label for a spinner while the request runs, then a check for 1.2s.
+- **Optimistic updates:** the UI changes before the server answers and rolls back with the error message if it fails.
+- **Validation:** a failed submit shakes the invalid fields once (`shakeInvalid()`), then focuses the first.
+- **Overlays:** dialogs and menus grow from their origin, from `scale(0.97)` and transparent to full size.
+- **Theme switch:** no transitions run during the switch, so colours change in one frame.
+- **Carousels:** drag with rubber-band resistance past the ends; edges fade with a `mask-image`.
+- **Images:** a blurred placeholder fills the frame until the photo loads, so nothing jumps.
+- **Search:** queries are debounced by 250ms.
+- **Shape:** an inner radius is the outer radius minus the padding between them. Borders are translucent
+  (`--color-border*` are alpha colours). Icons use the weight of the text next to them (`--icon-weight`).
+- **Reduced motion:** every animation has a still fallback with the same end state.
+
 ## 7. Copy and tone
 English, sentence case ("Add equipment", not "Add Equipment"), short, verbs on buttons ("Approve", "Report defect").
 Don't write "Click here". Use the same domain words everywhere: *equipment*, *site*, *reservation*, *defect*, *intervention*.
@@ -211,7 +227,8 @@ Don't write "Click here". Use the same domain words everywhere: *equipment*, *si
 - [ ] No inline `style="…"`. No new global CSS outside `src/styles/`.
 - [ ] Statuses rendered with `<app-status-badge>`; one primary button per view
 - [ ] Empty, loading and error states implemented
-- [ ] Destructive actions go through `ConfirmService`; feedback goes through `NotificationService`; no extra message for failed HTTP requests
+- [ ] Destructive actions use `appHoldToConfirm`; feedback goes through `NotificationService`; no extra message for failed HTTP requests
+- [ ] Interaction rules from §6.7 (skeletons, optimistic updates, async buttons, press scale, appPress on safe controls, shake on invalid)
 - [ ] Looks right at 375px and 1440px widths and in dark mode (`document.documentElement.dataset['theme']='dark'`)
 - [ ] One card recipe (ruled header, no description); no nested cards; outlined primary action
 - [ ] Targets at least `--target-min` on site-role pages; numbers tabular
