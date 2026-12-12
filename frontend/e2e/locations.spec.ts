@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 import { loginAs } from './support/auth';
 
 test('equipment filters locations together with name, type and status, and resets pagination', async ({
@@ -107,11 +108,12 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
     await dialog.getByRole('spinbutton', { name: 'Longitude' }).fill('26.123456');
     await dialog.getByRole('button', { name: 'Save depot' }).click();
     await expect(row).toContainText('2 Depot Street');
-    await row.getByRole('button', { name: 'Delete depot ' + name, exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    // A click doesn't delete; only a full hold does.
+    const remove = row.getByRole('button', { name: 'Delete depot ' + name, exact: true });
+    await remove.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(row).toBeVisible();
-    await row.getByRole('button', { name: 'Delete depot ' + name, exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await holdToConfirm(remove);
     await expect(row).toHaveCount(0);
     id = undefined;
 
@@ -159,8 +161,7 @@ test('location list handles failure, empty results and depot deletion conflicts'
   await expect(page.getByText('Locations could not be loaded.')).toBeVisible();
   failing = false;
   await page.getByRole('button', { name: 'Retry' }).click();
-  await page.getByRole('button', { name: 'Delete depot Occupied depot' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await holdToConfirm(page.getByRole('button', { name: 'Delete depot Occupied depot' }));
   await expect(page.getByRole('alert')).toHaveText('Depot still holds equipment');
   await expect(page.getByRole('row').filter({ hasText: 'Occupied depot' })).toBeVisible();
   empty = true;

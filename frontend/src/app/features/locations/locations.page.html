@@ -76,7 +76,10 @@
                 </button>
                 <button
                   mat-button
-                  (click)="remove(item)"
+                  class="danger-text"
+                  appHoldToConfirm
+                  [hint]="'Hold to delete ' + item.name"
+                  (confirmed)="remove(item)"
                   [disabled]="busy()"
                   [attr.aria-label]="'Delete depot ' + item.name"
                 >

@@ -1091,3 +1091,10 @@ h3,
     animation-duration: 2s;
   }
 }
+
+// Destructive text buttons and menu items (hold to confirm) read as danger.
+.mat-mdc-button.danger-text:not(:disabled),
+.mat-mdc-menu-item.danger-item {
+  --mat-button-text-label-text-color: var(--color-danger);
+  color: var(--color-danger);
+}
