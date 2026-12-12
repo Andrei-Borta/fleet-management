@@ -18,6 +18,7 @@ import { Site } from '../sites/sites.models';
 import { CalendarEvent } from './calendar.models';
 import { CalendarService } from './calendar.service';
 import { CalendarEventDialog } from './event-dialog';
+import { Press } from '../../shared/press/press';
 
 function iso(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -36,7 +37,7 @@ const OPEN_END = '9999-12-31';
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [Skeleton, 
+  imports: [Press, Skeleton, 
     MatTableModule,
     MatPaginatorModule,
     DatePipe,

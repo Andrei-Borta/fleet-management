@@ -157,3 +157,22 @@ test('interaction rules: press scale, translucent borders, icon weight and an in
   });
   expect(during).toEqual({ switching: true, after: false });
 });
+
+test('safe controls act on pointerdown and fire once per press', async ({ page }) => {
+  await page.goto('/calendar');
+  const range = page.locator('.period-nav h2');
+  const before = await range.textContent();
+  const next = page.getByRole('button', { name: 'Next period' });
+  const box = (await next.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  // The period moves on press, before the button is released.
+  await expect(range).not.toHaveText(before!);
+  const afterPress = await range.textContent();
+  await page.mouse.up();
+  await expect(range).toHaveText(afterPress!);
+  // Keyboard still works.
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(range).not.toHaveText(afterPress!);
+});

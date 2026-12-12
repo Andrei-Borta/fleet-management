@@ -8,13 +8,14 @@ import { finalize } from 'rxjs';
 import { formatRon } from './costs.format';
 import { SiteCost } from './costs.models';
 import { CostsService } from './costs.service';
+import { Press } from '../../shared/press/press';
 
 /** Sites shown per page; the card stays as short as the cards above it. */
 const PAGE_SIZE = 6;
 
 @Component({
   selector: 'app-operating-costs-widget',
-  imports: [Skeleton, MatButtonModule, RouterLink],
+  imports: [Press, Skeleton, MatButtonModule, RouterLink],
   template: `
     <section class="card costs-card" aria-labelledby="operating-costs-heading" [attr.aria-busy]="loading()">
       <div class="card-header">
@@ -65,11 +66,11 @@ const PAGE_SIZE = 6;
         </ul>
         @if (pageCount() > 1) {
           <div class="list-pager">
-            <button mat-stroked-button class="compact" type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (click)="pageIndex.set(pageIndex() - 1)">
+            <button mat-stroked-button class="compact" type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (appPress)="pageIndex.set(pageIndex() - 1)">
               <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
             </button>
             <span class="num">{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
-            <button mat-stroked-button class="compact" type="button" aria-label="Next page" [disabled]="pageIndex() + 1 >= pageCount()" (click)="pageIndex.set(pageIndex() + 1)">
+            <button mat-stroked-button class="compact" type="button" aria-label="Next page" [disabled]="pageIndex() + 1 >= pageCount()" (appPress)="pageIndex.set(pageIndex() + 1)">
               <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
             </button>
           </div>

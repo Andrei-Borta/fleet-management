@@ -5,11 +5,11 @@
   }
   <div class="cal-bar">
     <div class="period-nav">
-      <button mat-stroked-button class="nav-btn" (click)="navigate(-1)" aria-label="Previous period">
+      <button mat-stroked-button class="nav-btn" (appPress)="navigate(-1)" aria-label="Previous period">
         <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
       </button>
-      <button mat-stroked-button class="nav-btn today-btn" (click)="today()">Today</button>
-      <button mat-stroked-button class="nav-btn" (click)="navigate(1)" aria-label="Next period">
+      <button mat-stroked-button class="nav-btn today-btn" (appPress)="today()">Today</button>
+      <button mat-stroked-button class="nav-btn" (appPress)="navigate(1)" aria-label="Next period">
         <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
       </button>
       <h2 aria-live="polite">

@@ -34,6 +34,7 @@ import { ServiceDueWidget } from './service-due.widget';
 import { ServiceForecastWidget } from './service-forecast.widget';
 import { OperatingCostsWidget } from './operating-costs.widget';
 import { pickSpotlights, Spotlight } from './spotlight';
+import { Press } from '../../shared/press/press';
 
 /** Status → token family (`--status-<tone>-*`). */
 const STATUS_TONE: Record<EquipmentStatus, string> = {
@@ -59,7 +60,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Skeleton, 
+  imports: [Press, Skeleton, 
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink, BaseChartDirective, PendingRequestsWidget, FleetMapWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
@@ -145,11 +146,11 @@ const CAROUSEL_INTERVAL_MS = 7000;
             }
             @if (spotlights().length > 1) {
               <div heroFacts class="carousel-controls">
-                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (click)="step(-1)">
+                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Previous priority" (appPress)="step(-1)">
                   <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
                 </button>
                 <span class="carousel-count num" aria-live="polite">{{ spotIndex() + 1 }} / {{ spotlights().length }}</span>
-                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (click)="step(1)">
+                <button mat-stroked-button class="carousel-arrow" type="button" aria-label="Next priority" (appPress)="step(1)">
                   <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
                 </button>
               </div>
@@ -246,9 +247,9 @@ const CAROUSEL_INTERVAL_MS = 7000;
               </ul>
               @if (data.utilization.length > pageSize) {
                 <div class="chart-pagination">
-                  <button mat-stroked-button (click)="changePage(-1)" [disabled]="page() === 0"><span class="pagination-label"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Previous</span></button>
+                  <button mat-stroked-button (appPress)="changePage(-1)" [disabled]="page() === 0"><span class="pagination-label"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Previous</span></button>
                   <span class="text-muted num">{{ page() + 1 }} / {{ pageCount() }}</span>
-                  <button mat-stroked-button (click)="changePage(1)" [disabled]="page() + 1 >= pageCount()"><span class="pagination-label">Next <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></span></button>
+                  <button mat-stroked-button (appPress)="changePage(1)" [disabled]="page() + 1 >= pageCount()"><span class="pagination-label">Next <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></span></button>
                 </div>
               }
             }
