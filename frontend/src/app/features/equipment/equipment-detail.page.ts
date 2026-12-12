@@ -23,6 +23,9 @@ import { Equipment } from './equipment.models';
 import { EquipmentService } from './equipment.service';
 import { serviceDueInDays } from './service-due-days';
 
+import { LatestPosition } from '../map/map.models';
+import { MapService } from '../map/map.service';
+
 @Component({
   selector: 'app-equipment-detail-page',
   imports: [Skeleton, 
@@ -39,6 +42,10 @@ import { serviceDueInDays } from './service-due-days';
   ],
   templateUrl: './equipment-detail.page.html',
   styles: `
+    .gps { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .gps.offline { color: var(--color-text-muted); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--status-available-dot); }
+    .ring { width: 10px; height: 10px; border: 2px dashed var(--color-text-muted); border-radius: 50%; }
     .hero {
       margin-bottom: var(--space-3);
     }
@@ -88,6 +95,7 @@ export class EquipmentDetailPage {
   private readonly service = inject(EquipmentService);
   private readonly dialog = inject(MatDialog);
   private readonly recommendations = inject(RecommendationsService);
+  private readonly mapService = inject(MapService);
   protected readonly roles = inject(RoleService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
@@ -110,10 +118,24 @@ export class EquipmentDetailPage {
   /** Predicted next service from recent usage; null until loaded or when there is none. */
   protected readonly forecast = signal<MaintenanceForecast | null>(null);
   protected readonly forecastBasis = forecastBasis;
+  /** The machine's latest GPS fix; undefined while loading or when it can't be read, null if none. */
+  protected readonly gps = signal<LatestPosition | null | undefined>(undefined);
 
   constructor() {
     this.load();
     this.loadForecast();
+    this.loadGps();
+  }
+
+  /** Optional: if positions can't be loaded the row just shows a dash. */
+  private loadGps(): void {
+    this.mapService
+      .latestPositions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => this.gps.set(rows.find((row) => String(row.equipment_id) === this.id) ?? null),
+        error: () => this.gps.set(undefined),
+      });
   }
 
   /** Optional: if the forecast can't be loaded the row just shows a dash. */

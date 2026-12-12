@@ -66,6 +66,7 @@ class LocationRead(LocationSummary):
     address: str
     lat: Decimal | None
     lng: Decimal | None
+    boundary: list[list[float]] | None = None
 
     @field_serializer("lat", "lng", when_used="json")
     def serialize_coordinate(self, value: Decimal | None) -> float | None:
@@ -95,10 +96,14 @@ class LatestPositionRead(BaseModel):
     equipment_id: int
     equipment_name: str
     equipment_status: EquipmentStatus
+    equipment_type: str
     location: LocationSummary | None
+    location_id: int | None
     lat: Decimal
     lng: Decimal
     recorded_at: datetime
+    # True when the tracker has been silent longer than OFFLINE_AFTER: shown at its last position.
+    is_offline: bool
 
     @field_serializer("lat", "lng", when_used="json")
     def serialize_coordinate(self, value: Decimal) -> float:

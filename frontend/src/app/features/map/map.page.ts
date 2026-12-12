@@ -5,18 +5,19 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Router } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
-import { EquipmentService } from '../equipment/equipment.service';
 import { EquipmentStatus } from '../equipment/equipment.models';
 import { FleetMap, FleetMapMarker } from './fleet-map';
 import { MachineMarker } from './map.models';
 import { MapService } from './map.service';
 
-const REFRESH_MS = 30_000;
+/** The GPS simulator and real trackers report every few seconds; the map follows them. */
+const REFRESH_MS = 5_000;
 
 /** Legend order: the same order as the status filter. */
 const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 'defective', 'retired'];
@@ -29,6 +30,7 @@ const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 
     MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
+    MatSlideToggleModule,
     PageHeader,
     StatusBadge,
   ],
@@ -37,7 +39,6 @@ const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 
 })
 export class MapPage {
   private readonly mapService = inject(MapService);
-  private readonly equipmentService = inject(EquipmentService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -47,6 +48,7 @@ export class MapPage {
   protected readonly type = signal('');
   protected readonly status = signal<EquipmentStatus | ''>('');
   protected readonly location = signal('');
+  protected readonly offlineOnly = signal(false);
 
   protected readonly locations = computed(() => {
     const locations = new Map(
@@ -67,13 +69,17 @@ export class MapPage {
     const type = this.type();
     const status = this.status();
     const location = this.location();
+    const offlineOnly = this.offlineOnly();
     return this.items().filter(
       (item) =>
         (!type || item.equipment_type === type) &&
         (!status || item.equipment_status === status) &&
-        (!location || String(item.location?.id ?? '') === location),
+        (!location || String(item.location?.id ?? '') === location) &&
+        (!offlineOnly || item.is_offline),
     );
   });
+  /** Machines on the map whose tracker stopped reporting. */
+  protected readonly offlineCount = computed(() => this.filtered().filter((item) => item.is_offline).length);
   /** One legend entry per status shown on the map, with its machine count. */
   protected readonly legend = computed(() => {
     const counts = new Map<EquipmentStatus, number>();
@@ -92,6 +98,8 @@ export class MapPage {
       status: item.equipment_status,
       lat: item.lat,
       lng: item.lng,
+      offline: item.is_offline,
+      lastSeen: item.recorded_at,
     })),
   );
 
@@ -108,10 +116,8 @@ export class MapPage {
       this.loading.set(true);
       this.failed.set(false);
     }
-    forkJoin({
-      positions: this.mapService.latestPositions(),
-      equipment: this.equipmentService.list(),
-    })
+    this.mapService
+      .latestPositions()
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
@@ -119,16 +125,10 @@ export class MapPage {
         }),
       )
       .subscribe({
-        next: ({ positions, equipment }) => {
+        next: (positions) => {
           // A refresh that works after a failed first load replaces the error with the map.
           this.failed.set(false);
-          const types = new Map(equipment.map((item) => [item.id, item.type]));
-          this.items.set(
-            positions.map((position) => ({
-              ...position,
-              equipment_type: types.get(position.equipment_id) ?? null,
-            })),
-          );
+          this.items.set(positions);
         },
         error: () => {
           if (initial) this.failed.set(true);
@@ -140,6 +140,7 @@ export class MapPage {
     this.type.set('');
     this.status.set('');
     this.location.set('');
+    this.offlineOnly.set(false);
   }
 
   protected goToEquipment(equipmentId: number): void {

@@ -1,9 +1,5 @@
 import { expect, test } from './support/fixtures';
-
-const TILE_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-  'base64',
-);
+import { stubMapTiles } from './support/map-stub';
 
 const depot = { id: 1, name: 'Main depot', kind: 'depot' };
 const site = { id: 2, name: 'Bridge site', kind: 'site' };
@@ -13,7 +9,10 @@ const positions = [
     equipment_id: 1,
     equipment_name: 'Excavator 1',
     equipment_status: 'available',
+    equipment_type: 'excavator',
     location: depot,
+    location_id: 1,
+    is_offline: false,
     lat: 44.4268,
     lng: 26.1025,
     recorded_at: '2026-12-10T08:00:00Z',
@@ -22,7 +21,10 @@ const positions = [
     equipment_id: 2,
     equipment_name: 'Crane 2',
     equipment_status: 'defective',
+    equipment_type: 'crane',
     location: site,
+    location_id: 2,
+    is_offline: false,
     lat: 44.5,
     lng: 26.2,
     recorded_at: '2026-12-10T08:05:00Z',
@@ -39,9 +41,6 @@ async function mockMap(
   overrides: { positions?: unknown[] } = {},
 ) {
   let positionCalls = 0;
-  await page.route('**/tile.openstreetmap.org/**', (route) =>
-    route.fulfill({ contentType: 'image/png', body: TILE_PNG }),
-  );
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
   await page.route('**/api/v1/logistics/positions/latest', (route) => {
     positionCalls++;
@@ -97,9 +96,6 @@ test('shows an empty state when no machine has a recorded position', async ({ pa
 });
 
 test('shows an error state with retry when the positions request fails', async ({ page }) => {
-  await page.route('**/tile.openstreetmap.org/**', (route) =>
-    route.fulfill({ contentType: 'image/png', body: TILE_PNG }),
-  );
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
   let failFirst = true;
   await page.route('**/api/v1/logistics/positions/latest', (route) => {
@@ -115,14 +111,58 @@ test('shows an error state with retry when the positions request fails', async (
   await expect(page.getByTestId('map-marker-1')).toBeVisible();
 });
 
-test('refreshes positions every 30 seconds', async ({ page }) => {
-  const getPositionCalls = await mockMap(page);
+test('refreshes positions every five seconds and moves the markers', async ({ page }) => {
+  let calls = 0;
+  await mockMap(page);
+  await page.route('**/api/v1/logistics/positions/latest', (route) => {
+    calls++;
+    // The second fix has the excavator 3 km further east.
+    const moved = calls > 1 ? [{ ...positions[0], lng: 26.14 }, positions[1]] : positions;
+    return route.fulfill({ json: moved });
+  });
   await page.clock.install();
   await page.goto('/map');
-  await expect(page.getByTestId('map-marker-1')).toBeVisible();
-  expect(getPositionCalls()).toBe(1);
-  await page.clock.fastForward(30_000);
-  await expect.poll(() => getPositionCalls()).toBe(2);
+  const marker = page.getByTestId('map-marker-1');
+  await expect(marker).toBeVisible();
+  const before = (await marker.boundingBox())!;
+  expect(calls).toBe(1);
+  await page.clock.fastForward(5_000);
+  await expect.poll(() => calls).toBe(2);
+  await page.clock.runFor(1_500);
+  await expect.poll(async () => (await marker.boundingBox())!.x).toBeGreaterThan(before.x + 5);
+});
+
+test.describe('offline trackers', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('offline machines show as rings with last seen and can be filtered', async ({ page }) => {
+    const broken = {
+      ...positions[0],
+      equipment_id: 3,
+      equipment_name: 'JCB 3CX',
+      equipment_type: 'backhoe',
+      is_offline: true,
+      lat: 44.43,
+      lng: 26.11,
+      recorded_at: '2026-12-10T09:42:00Z',
+    };
+    await mockMap(page, { positions: [...positions, broken] });
+    await page.goto('/map');
+    const marker = page.getByTestId('map-marker-3');
+    await expect(marker).toHaveClass(/offline/);
+    await expect(marker).toHaveAccessibleName('JCB 3CX, offline, last seen 09:42');
+    await expect(page.getByTestId('map-marker-1')).not.toHaveClass(/offline/);
+    await expect(page.getByTestId('map-legend-offline')).toContainText('1');
+
+    await marker.click();
+    await expect(page.getByTestId('map-popup-last-seen')).toContainText('last seen 09:42');
+
+    await page.getByRole('switch', { name: 'Offline only' }).click();
+    await expect(page.getByTestId('map-count')).toHaveText('1');
+    await expect(page.getByTestId('map-marker-1')).toBeHidden();
+    await expect(page.getByTestId('map-marker-2')).toBeHidden();
+    await expect(marker).toBeVisible();
+  });
 });
 
 for (const [width, height] of [
@@ -147,22 +187,65 @@ for (const [width, height] of [
   });
 }
 
-test('dark mode map has no light background behind the tiles', async ({ page }) => {
+test('dark theme applies when switched before the style loads', async ({ page }) => {
   await mockMap(page);
-  await page.addInitScript(() => localStorage.setItem('fleet.theme', 'dark'));
+  await page.unroute('**/tiles.openfreemap.org/**');
+  await stubMapTiles(page, { delayMs: 1500 });
   await page.goto('/map');
-  await expect(page.getByTestId('map-marker-1')).toBeVisible();
-  // Leaflet's own background is #ddd; in dark mode the gaps between tiles use the dark well instead.
-  const [container, well] = await page.evaluate(() => {
-    const probe = document.createElement('div');
-    probe.style.background = 'var(--color-surface-alt)';
-    document.body.append(probe);
-    const colours = [
-      getComputedStyle(document.querySelector('.leaflet-container')!).backgroundColor,
-      getComputedStyle(probe).backgroundColor,
-    ];
-    probe.remove();
-    return colours;
-  });
-  expect(container).toBe(well);
+  const map = page.getByTestId('fleet-map');
+  await expect(map).toBeVisible();
+  await expect(map).not.toHaveAttribute('data-map-theme', /.+/);
+  await page.getByTestId('theme-toggle').click();
+  // Applied to the style once it arrives: the land (background layer) is the dark Quiet colour.
+  await expect(map).toHaveAttribute('data-map-theme', 'dark');
+  await expect(map).toHaveAttribute('data-map-land', '#14171b');
+  await page.getByTestId('theme-toggle').click();
+  await expect(map).toHaveAttribute('data-map-land', '#f2f3f5');
+});
+
+test('markers carry an accessible name', async ({ page }) => {
+  await mockMap(page);
+  await page.goto('/map');
+  await expect(page.getByRole('button', { name: 'Excavator 1, Available' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crane 2, Defective' })).toBeVisible();
+});
+
+test('the map credits OpenFreeMap, OpenMapTiles and OpenStreetMap', async ({ page }) => {
+  await mockMap(page);
+  await page.goto('/map');
+  const credits = page.getByTestId('fleet-map').locator('.maplibregl-ctrl-attrib');
+  await expect(credits).toContainText('OpenFreeMap');
+  await expect(credits).toContainText('OpenMapTiles');
+  await expect(credits).toContainText('OpenStreetMap');
+});
+
+test('markers sit where their machines are', async ({ page }) => {
+  // A third machine parked exactly where Excavator 1 is: the two dots must share one spot.
+  const twin = { ...positions[0], equipment_id: 3, equipment_name: 'Excavator 3' };
+  await mockMap(page, { positions: [...positions, twin] });
+  await page.goto('/map');
+  const excavator = (await page.getByTestId('map-marker-1').boundingBox())!;
+  const parked = (await page.getByTestId('map-marker-3').boundingBox())!;
+  const crane = (await page.getByTestId('map-marker-2').boundingBox())!;
+  expect(Math.abs(parked.x - excavator.x)).toBeLessThan(1);
+  expect(Math.abs(parked.y - excavator.y)).toBeLessThan(1);
+  // Crane 2 (44.5, 26.2) is north-east of Excavator 1 (44.4268, 26.1025).
+  expect(crane.x).toBeGreaterThan(excavator.x + 20);
+  expect(crane.y).toBeLessThan(excavator.y - 20);
+});
+
+test('refreshing an open popup never moves keyboard focus', async ({ page }) => {
+  const calls = await mockMap(page);
+  await page.clock.install();
+  await page.goto('/map');
+  await page.getByTestId('map-marker-1').click();
+  await expect(page.getByTestId('map-popup-view-details')).toBeVisible();
+  // The user moves on to the filters while the popup stays open.
+  const location = page.getByRole('combobox', { name: 'Location' });
+  await location.focus();
+  await expect(location).toBeFocused();
+  await page.clock.fastForward(5_000);
+  await expect.poll(calls).toBe(2);
+  await page.clock.runFor(1_500);
+  await expect(location).toBeFocused();
 });

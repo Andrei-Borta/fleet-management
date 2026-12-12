@@ -171,3 +171,17 @@ def test_delete_site_with_machines_returns_409(
     assert response.json() == {
         "detail": "Cannot archive a site where machines are located; move them first"
     }
+
+
+def test_get_site_returns_its_boundary(
+    sites_client: TestClient, payload: dict[str, object], db: Session
+) -> None:
+    site = sites_client.post("/api/v1/sites", json={**payload, "lat": 44.43, "lng": 26.09}).json()
+    assert site["boundary"] is None
+    ring = [[26.08, 44.43], [26.09, 44.43], [26.09, 44.44], [26.08, 44.43]]
+    db.get(Location, site["location_id"]).boundary = ring
+    db.flush()
+
+    response = sites_client.get(f"/api/v1/sites/{site['id']}")
+
+    assert response.json()["boundary"] == ring

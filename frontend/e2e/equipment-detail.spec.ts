@@ -98,3 +98,49 @@ test('shows reservation history and retries unavailable maintenance history', as
   await expect(history.getByText('Replace hydraulic hose')).toBeVisible();
   await expect(history.getByText('Done')).toBeVisible();
 });
+
+test.describe('GPS tracker', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  const machine = {
+    id: 90001,
+    name: 'JCB 3CX Backhoe Loader',
+    type: 'backhoe',
+    serial_no: 'DEMO-BHL-01',
+    status: 'available',
+    engine_hours: 380,
+    hourly_cost: 95,
+    service_interval_days: 180,
+    service_interval_hours: 500,
+    last_service_at: null,
+    last_service_hours: null,
+    location_id: null,
+    location: null,
+  };
+  const fix = {
+    equipment_id: 90001,
+    equipment_name: machine.name,
+    equipment_status: 'available',
+    equipment_type: 'backhoe',
+    location: null,
+    location_id: null,
+    lat: 44.43,
+    lng: 26.08,
+    recorded_at: '2026-12-12T09:42:00Z',
+  };
+
+  for (const [name, positions, text] of [
+    ['live', [{ ...fix, is_offline: false }], 'Live'],
+    ['offline', [{ ...fix, is_offline: true }], 'Offline · last seen 12 Dec, 09:42'],
+    ['without a fix', [], 'No position yet'],
+  ] as const) {
+    test(`equipment detail shows whether its tracker is live: ${name}`, async ({ page }) => {
+      await page.route('**/api/v1/equipment/90001', (route) => route.fulfill({ json: machine }));
+      await page.route('**/api/v1/logistics/positions/latest', (route) =>
+        route.fulfill({ json: positions }),
+      );
+      await page.goto('/equipment/90001');
+      await expect(page.getByTestId('equipment-gps')).toHaveText(text);
+    });
+  }
+});

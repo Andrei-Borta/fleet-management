@@ -38,6 +38,13 @@
       <mat-option value="retired">Retired</mat-option>
     </mat-select>
   </mat-form-field>
+  <mat-slide-toggle
+    class="offline-filter"
+    data-testid="map-offline-filter"
+    [checked]="offlineOnly()"
+    (change)="offlineOnly.set($event.checked)"
+    >Offline only</mat-slide-toggle
+  >
 </section>
 
 <section class="card map-card" [attr.aria-busy]="loading()" aria-labelledby="map-card-title">
@@ -53,6 +60,12 @@
             <li>
               <app-status-badge [status]="entry.status" />
               <span class="legend-count">{{ entry.count }}</span>
+            </li>
+          }
+          @if (offlineCount()) {
+            <li data-testid="map-legend-offline">
+              <span class="offline-ring" aria-hidden="true"></span>Offline
+              <span class="legend-count">{{ offlineCount() }}</span>
             </li>
           }
         </ul>

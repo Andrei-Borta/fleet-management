@@ -37,6 +37,7 @@ def test_depot_crud_http(client: TestClient, depot_payload: dict[str, object]) -
         "address": "Depot Road 7",
         "lat": 44.45,
         "lng": 26.0,
+        "boundary": None,
     }
     assert client.get(f"{URL}/{depot['id']}").json() == depot
     assert depot in client.get(URL).json()
@@ -187,3 +188,34 @@ def test_record_position_validates_coordinates_http(client: TestClient, db: Sess
         ).status_code
         == 422
     )
+
+
+RING = [[26.08, 44.43], [26.09, 44.43], [26.09, 44.44], [26.08, 44.44], [26.08, 44.43]]
+
+
+def test_get_location_returns_boundary(client: TestClient, db: Session) -> None:
+    depot = make_depot(db)
+    depot.boundary = RING
+    db.flush()
+
+    response = client.get(f"{URL}/{depot.id}")
+
+    assert response.status_code == 200
+    assert response.json()["boundary"] == RING
+
+
+def test_latest_positions_location_filter_api(client: TestClient, db: Session) -> None:
+    here = make_depot(db, "Here")
+    there = make_depot(db, "There")
+    mine = make_equipment(db, here)
+    other = make_equipment(db, there)
+    for machine in (mine, other):
+        record_position(db, machine.id, PositionCreate(lat=Decimal("44.4"), lng=Decimal("26.1")))
+
+    response = client.get(f"/api/v1/logistics/positions/latest?location_id={here.id}")
+
+    assert response.status_code == 200
+    rows = response.json()
+    assert [row["equipment_id"] for row in rows] == [mine.id]
+    assert rows[0]["is_offline"] is False
+    assert rows[0]["location_id"] == here.id

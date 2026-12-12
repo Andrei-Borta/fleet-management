@@ -187,6 +187,21 @@
             <dd>{{ (item.last_service_hours | number) ?? '—' }}</dd>
           </div>
           <div>
+            <dt>GPS</dt>
+            <dd data-testid="equipment-gps">
+              @let fix = gps();
+              @if (fix === undefined) {
+                —
+              } @else if (fix === null) {
+                No position yet
+              } @else if (fix.is_offline) {
+                <span class="gps offline"><span class="ring" aria-hidden="true"></span>Offline · last seen {{ fix.recorded_at | date: 'd MMM, HH:mm' }}</span>
+              } @else {
+                <span class="gps"><span class="live-dot" aria-hidden="true"></span>Live</span>
+              }
+            </dd>
+          </div>
+          <div>
             <dt>Predicted next service</dt>
             <dd data-testid="predicted-service">
               @let prediction = forecast();

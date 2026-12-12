@@ -12,10 +12,12 @@ export interface Site {
   lng: number | null;
   /** Archived sites are hidden by default (`?include_archived=true`) and keep their history. */
   archived: boolean;
+  /** The work area drawn on the site map: a closed ring of [lng, lat] points, or null. */
+  boundary?: number[][] | null;
 }
 
 /** `lat` and `lng` are optional but go together (422 otherwise). */
-export type SiteCreate = Omit<Site, 'id' | 'location_id' | 'lat' | 'lng' | 'archived'> & {
+export type SiteCreate = Omit<Site, 'id' | 'location_id' | 'lat' | 'lng' | 'archived' | 'boundary'> & {
   lat?: number;
   lng?: number;
 };

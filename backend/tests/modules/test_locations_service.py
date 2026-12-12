@@ -1,6 +1,6 @@
 """Service coverage for locations: depots, site locations and where machines are."""
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -10,9 +10,9 @@ from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
-from app.modules.equipment.models import Equipment
+from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.logistics import service
-from app.modules.logistics.models import Location, LocationKind
+from app.modules.logistics.models import EquipmentPosition, Location, LocationKind
 from app.modules.logistics.schemas import DepotCreate, DepotUpdate, PositionCreate
 from app.modules.sites.models import Site
 
@@ -314,3 +314,63 @@ def test_record_position_rejects_unknown_equipment(db: Session) -> None:
         service.record_position(
             db, 99999999, PositionCreate(lat=Decimal("44.1"), lng=Decimal("26.1"))
         )
+
+
+def _fix(db: Session, equipment: Equipment, recorded_at: datetime) -> None:
+    db.add(
+        EquipmentPosition(
+            equipment_id=equipment.id,
+            lat=Decimal("44.4"),
+            lng=Decimal("26.1"),
+            recorded_at=recorded_at,
+        )
+    )
+    db.flush()
+
+
+NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+
+
+def test_latest_positions_marks_stale_fixes_offline(db: Session) -> None:
+    clear_locations(db)
+    depot = make_depot(db)
+    fresh = make_equipment(db, depot)
+    stale = make_equipment(db, depot)
+    _fix(db, fresh, NOW - timedelta(minutes=4, seconds=59))
+    _fix(db, stale, NOW - timedelta(minutes=5, seconds=1))
+
+    rows = {row.equipment_id: row for row in service.list_latest_positions(db, now=NOW)}
+
+    assert rows[fresh.id].is_offline is False
+    assert rows[stale.id].is_offline is True
+
+
+def test_latest_positions_filters_by_location(db: Session) -> None:
+    clear_locations(db)
+    here = make_depot(db, "Here")
+    there = make_depot(db, "There")
+    mine = make_equipment(db, here)
+    other = make_equipment(db, there)
+    _fix(db, mine, NOW)
+    _fix(db, other, NOW)
+
+    rows = service.list_latest_positions(db, location_id=here.id, now=NOW)
+
+    assert [row.equipment_id for row in rows] == [mine.id]
+    assert rows[0].location_id == here.id
+    assert rows[0].equipment_type == "location-test-loader"
+
+
+def test_latest_positions_skips_retired_machines(db: Session) -> None:
+    clear_locations(db)
+    depot = make_depot(db)
+    working = make_equipment(db, depot)
+    retired = make_equipment(db, depot)
+    retired.status = EquipmentStatus.RETIRED
+    _fix(db, working, NOW)
+    _fix(db, retired, NOW)
+
+    ids = [row.equipment_id for row in service.list_latest_positions(db, now=NOW)]
+
+    assert working.id in ids
+    assert retired.id not in ids

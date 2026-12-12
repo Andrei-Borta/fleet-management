@@ -251,8 +251,10 @@ test('shows chart data and updates utilization for the selected period', async (
   await expect(utilization.getByRole('listitem').first()).toContainText('75%');
   // Fleet status is drawn in HTML (split bar, one cell per machine); utilization stays a chart.
   await expect(page.getByTestId('fleet-status-bar')).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(1);
-  for (const canvas of await page.locator('canvas').all()) {
+  // The fleet map draws on a canvas too (WebGL); the charts are the 2D canvases outside it.
+  const charts = page.locator('canvas:not(.maplibregl-canvas)');
+  await expect(charts).toHaveCount(1);
+  for (const canvas of await charts.all()) {
     await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
       const context = element.getContext('2d');
       if (!context) return false;
@@ -529,7 +531,7 @@ test('scrolling the dashboard over the fleet map scrolls the page, not the map',
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto('/dashboard');
   const map = page.getByRole('region', { name: 'Fleet map' }).getByTestId('fleet-map');
-  await expect(map.locator('.leaflet-marker-icon, .leaflet-interactive').first()).toBeVisible();
+  await expect(map.getByTestId('map-marker-1')).toBeVisible();
   await map.scrollIntoViewIfNeeded();
   const zoomIn = map.getByRole('button', { name: 'Zoom in' });
   await expect(zoomIn).toBeVisible();
@@ -538,7 +540,7 @@ test('scrolling the dashboard over the fleet map scrolls the page, not the map',
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 300);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
-  await expect(map).not.toHaveClass(/leaflet-zoom-anim|leaflet-pan-anim/);
+  await expect(map).toHaveAttribute('data-scroll-zoom', 'off');
 });
 
 test.describe('on a phone', () => {
@@ -549,9 +551,8 @@ test.describe('on a phone', () => {
     await page.goto('/dashboard');
     const map = page.getByRole('region', { name: 'Fleet map' }).getByTestId('fleet-map');
     await expect(map).toBeVisible();
-    // Leaflet marks a draggable map with leaflet-grab; the compact map has no drag, so touches scroll.
-    await expect(map).toHaveClass(/leaflet-container/);
-    await expect(map).not.toHaveClass(/leaflet-grab/);
+    // The compact map turns one-finger panning off on touch screens, so touches scroll the page.
+    await expect(map).toHaveAttribute('data-drag-pan', 'off');
   });
 });
 
@@ -595,4 +596,18 @@ test('the priority carousel does not auto-advance while a finger is on it', asyn
   await carousel.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, button: 0 });
   await page.clock.runFor(8000);
   await expect(count).not.toHaveText(first);
+});
+
+test.describe('on a touchscreen laptop', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the dashboard fleet map still pans with the mouse', async ({ page }) => {
+    // A touchscreen laptop: the mouse is the primary (fine) pointer, but the screen takes touches too.
+    await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 10 }));
+    await mockTwoPositions(page);
+    await page.goto('/dashboard');
+    const map = page.getByRole('region', { name: 'Fleet map' }).getByTestId('fleet-map');
+    await expect(map.getByTestId('map-marker-1')).toBeVisible();
+    await expect(map).not.toHaveAttribute('data-drag-pan', 'off');
+  });
 });

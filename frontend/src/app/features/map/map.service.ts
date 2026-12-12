@@ -8,7 +8,9 @@ import { LatestPosition } from './map.models';
 export class MapService {
   private readonly http = inject(HttpClient);
 
-  latestPositions() {
-    return this.http.get<LatestPosition[]>(API_URL + '/logistics/positions/latest');
+  /** The latest fix of every working machine; with `locationId`, only the machines there. */
+  latestPositions(locationId?: number) {
+    const params: Record<string, number> = locationId === undefined ? {} : { location_id: locationId };
+    return this.http.get<LatestPosition[]>(API_URL + '/logistics/positions/latest', { params });
   }
 }

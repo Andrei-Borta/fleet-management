@@ -16,9 +16,11 @@ import { Reservation } from '../reservations/reservations.models';
 import { Site } from './sites.models';
 import { SitesService } from './sites.service';
 
+import { SiteMap } from './site-map';
+
 @Component({
   selector: 'app-site-detail-page',
-  imports: [Skeleton, 
+  imports: [Skeleton, SiteMap, 
     HoldToConfirm,
     CurrencyPipe,
     DatePipe,

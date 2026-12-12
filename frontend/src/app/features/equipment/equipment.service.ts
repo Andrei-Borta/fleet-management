@@ -13,8 +13,10 @@ export class EquipmentService {
   private readonly http = inject(HttpClient);
   private readonly url = API_URL + '/equipment';
 
-  list() {
-    return this.http.get<Equipment[]>(this.url);
+  /** The fleet; with `locationId`, only the machines at that location. */
+  list(locationId?: number) {
+    const params: Record<string, number> = locationId === undefined ? {} : { location_id: locationId };
+    return this.http.get<Equipment[]>(this.url, { params });
   }
 
   get(id: string) {
