@@ -731,6 +731,12 @@ html {
   font-family: var(--font-sans);
 }
 
+// OpenStreetMap tiles are drawn for light screens: in dark mode, invert and mute them so the map
+// sits in the dark canvas instead of glaring out of it. The markers and popups keep their tokens.
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4);
+}
+
 // Two classes, like Leaflet's own rules (`.leaflet-touch .leaflet-bar`), which load earlier.
 .leaflet-container .leaflet-bar {
   border: 1px solid var(--color-border);

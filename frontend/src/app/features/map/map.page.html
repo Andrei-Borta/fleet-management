@@ -40,7 +40,25 @@
   </mat-form-field>
 </section>
 
-<section class="card map-card" [attr.aria-busy]="loading()">
+<section class="card map-card" [attr.aria-busy]="loading()" aria-labelledby="map-card-title">
+  <div class="card-header">
+    <span class="card-icon material-symbols-rounded" aria-hidden="true">map</span>
+    <h2 id="map-card-title">Machines</h2>
+    @if (!loading() && !failed()) {
+      <span class="count-tag" data-testid="map-count">{{ filtered().length }}</span>
+      <span class="spacer"></span>
+      @if (legend().length) {
+        <ul class="map-legend" data-testid="map-legend" aria-label="Status legend">
+          @for (entry of legend(); track entry.status) {
+            <li>
+              <app-status-badge [status]="entry.status" />
+              <span class="legend-count">{{ entry.count }}</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading fleet map" />
   } @else if (failed()) {
@@ -60,6 +78,8 @@
       }
     </div>
   } @else {
-    <app-fleet-map [markers]="markers()" (viewDetails)="goToEquipment($event)" />
+    <div class="map-body">
+      <app-fleet-map [markers]="markers()" (viewDetails)="goToEquipment($event)" />
+    </div>
   }
 </section>

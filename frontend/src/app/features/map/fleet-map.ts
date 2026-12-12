@@ -36,7 +36,7 @@ const DEFAULT_CENTER: L.LatLngTuple = [44.4268, 26.1025];
     :host {
       display: block;
       height: 100%;
-      min-height: 420px;
+      min-height: 20rem;
     }
     .map {
       height: 100%;

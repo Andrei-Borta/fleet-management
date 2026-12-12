@@ -124,3 +124,25 @@ test('refreshes positions every 30 seconds', async ({ page }) => {
   await page.clock.fastForward(30_000);
   await expect.poll(() => getPositionCalls()).toBe(2);
 });
+
+for (const [width, height] of [
+  [375, 812],
+  [1440, 900],
+]) {
+  test(`map card has a status legend and fits a ${width}px screen`, async ({ page }) => {
+    await mockMap(page);
+    await page.setViewportSize({ width, height });
+    await page.goto('/map');
+    const legend = page.getByTestId('map-legend');
+    await expect(legend).toContainText('Available');
+    await expect(legend).toContainText('Defective');
+    await expect(page.getByTestId('map-count')).toHaveText('2');
+    const map = await page.getByTestId('fleet-map').boundingBox();
+    // Tall enough to read, never taller than the screen, so the filters stay one scroll away.
+    expect(map!.height).toBeGreaterThanOrEqual(320);
+    expect(map!.height).toBeLessThanOrEqual(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}
