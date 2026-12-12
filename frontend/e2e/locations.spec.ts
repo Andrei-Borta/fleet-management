@@ -99,8 +99,8 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
     expect(response.status()).toBe(201);
     id = (await response.json()).id;
     const row = page
-      .getByRole('table', { name: 'Locations', exact: true })
-      .getByRole('row')
+      .getByRole('list', { name: 'Locations', exact: true })
+      .getByRole('listitem')
       .filter({ hasText: name });
     await expect(row).toContainText('0, 0');
     await row.getByRole('button', { name: 'Edit depot ' + name, exact: true }).click();
@@ -118,8 +118,8 @@ test('fleet manager creates, edits and deletes depots through the real API', asy
     id = undefined;
 
     const siteRow = page
-      .getByRole('table', { name: 'Locations', exact: true })
-      .getByRole('row')
+      .getByRole('list', { name: 'Locations', exact: true })
+      .getByRole('listitem')
       .filter({ hasText: 'Site' })
       .filter({ has: page.getByRole('link', { name: /^Edit site / }) })
       .first();
@@ -163,7 +163,7 @@ test('location list handles failure, empty results and depot deletion conflicts'
   await page.getByRole('button', { name: 'Retry' }).click();
   await holdToConfirm(page.getByRole('button', { name: 'Delete depot Occupied depot' }));
   await expect(page.getByRole('alert')).toHaveText('Depot still holds equipment');
-  await expect(page.getByRole('row').filter({ hasText: 'Occupied depot' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Occupied depot' })).toBeVisible();
   empty = true;
   await page.reload();
   await expect(page.getByText('No locations have been added yet.')).toBeVisible();
@@ -250,3 +250,79 @@ for (const role of ['site_manager', 'mechanic', 'operator'] as const) {
     await expect(page.getByTestId('add-depot')).toHaveCount(0);
   });
 }
+
+const depot = (overrides: Record<string, unknown> = {}) => ({
+  id: 1,
+  name: 'Main depot',
+  kind: 'depot',
+  site_id: null,
+  address: 'Bulevardul Theodor Pallady 50',
+  lat: 44.4095,
+  lng: 26.2018,
+  boundary: [
+    [26.2008, 44.409],
+    [26.2028, 44.409],
+    [26.2028, 44.41],
+    [26.2008, 44.41],
+    [26.2008, 44.409],
+  ],
+  ...overrides,
+});
+
+const parked = (equipmentId: number, locationId: number) => ({
+  equipment_id: equipmentId,
+  equipment_name: `Machine ${equipmentId}`,
+  equipment_status: 'available',
+  equipment_type: 'loader',
+  location: { id: locationId, name: 'Main depot', kind: 'depot' },
+  location_id: locationId,
+  is_offline: false,
+  lat: 44.4093,
+  lng: 26.201 + equipmentId * 0.0002,
+  recorded_at: new Date().toISOString(),
+});
+
+test('a depot card shows its parked machines', async ({ page }) => {
+  const site = { id: 2, name: 'Bridge site', kind: 'site', site_id: 7, address: 'River road', lat: 44.43, lng: 26.08, boundary: null };
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [depot(), site] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) =>
+    route.fulfill({ json: [1, 2, 3, 4].map((id) => parked(id, 1)) }),
+  );
+  await page.goto('/locations');
+  const cards = page.getByRole('list', { name: 'Locations' }).getByRole('listitem');
+  const depotCard = cards.filter({ hasText: 'Main depot' });
+  await expect(depotCard).toContainText('4 machines parked');
+  await expect(depotCard.getByRole('img', { name: /4 machines/ })).toHaveAttribute('src', /^data:image\/png/, {
+    timeout: 15_000,
+  });
+  await expect(depotCard.getByRole('button', { name: 'Edit depot Main depot' })).toBeVisible();
+  const siteCard = cards.filter({ hasText: 'Bridge site' });
+  await expect(siteCard.getByRole('link', { name: 'Edit site Bridge site' })).toBeVisible();
+  await expect(siteCard.getByRole('button', { name: /Edit depot/ })).toHaveCount(0);
+  await expect(page.getByTestId('map-attribution')).toBeVisible();
+});
+
+test('a depot without a boundary is centred on its coordinates', async ({ page }) => {
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [depot({ boundary: null })] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.goto('/locations');
+  await expect(page.getByTestId('mini-map-image')).toHaveAttribute('src', /^data:image\/png/, { timeout: 15_000 });
+});
+
+test('locations can be filtered by kind and searched', async ({ page }) => {
+  const site = { id: 2, name: 'Bridge site', kind: 'site', site_id: 7, address: 'River road', lat: 44.43, lng: 26.08, boundary: null };
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [depot(), site] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.goto('/locations');
+  const cards = page.getByRole('list', { name: 'Locations' }).getByRole('listitem');
+  await expect(cards).toHaveCount(2);
+  await page.getByRole('combobox', { name: 'Kind' }).click();
+  await page.getByRole('option', { name: 'Sites' }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('Bridge site');
+  await page.getByRole('combobox', { name: 'Kind' }).click();
+  await page.getByRole('option', { name: 'All kinds' }).click();
+  await page.getByRole('textbox', { name: /Search by name/ }).fill('pallady');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('Main depot');
+});
