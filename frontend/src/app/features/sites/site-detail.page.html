@@ -7,8 +7,6 @@
       } @else {
         <button mat-button data-testid="archive-site" [disabled]="archiving()" (click)="archive()"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">inventory_2</span>Archive site</button>
       }
-    }
-    @if (roles.can('sites.manage')) {
       <a mat-button [routerLink]="['/sites', id, 'edit']"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">edit</span>Edit site</a>
     }
     @if (roles.can('reservations.request') && !current.archived) {

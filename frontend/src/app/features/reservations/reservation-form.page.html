@@ -59,25 +59,14 @@
                   <span class="alternative-reason text-caption" data-testid="recommendation-reason">{{ alternative.reason }}</span>
                 }
               </span>
-              @if (best) {
-                <button
-                  mat-flat-button
-                  type="button"
-                  (click)="chooseAlternative(alternative)"
-                  [attr.aria-label]="'Request ' + alternative.name"
-                >
-                  Request this
-                </button>
-              } @else {
-                <button
-                  mat-stroked-button
-                  type="button"
-                  (click)="chooseAlternative(alternative)"
-                  [attr.aria-label]="'Request ' + alternative.name"
-                >
-                  Request this
-                </button>
-              }
+              <button
+                [matButton]="best ? 'filled' : 'outlined'"
+                type="button"
+                (click)="chooseAlternative(alternative)"
+                [attr.aria-label]="'Request ' + alternative.name"
+              >
+                Request this
+              </button>
             </li>
           }
         </ul>

@@ -21,7 +21,7 @@
       } @else if (!equipment().length) {
         <p>Add equipment before logging usage.</p>
       } @else {
-        <p>Add a site before logging usage.</p>
+        <p>{{ sites().length ? 'Every site is archived. Restore or add a site before logging usage.' : 'Add a site before logging usage.' }}</p>
       }
     </div>
   } @else {
