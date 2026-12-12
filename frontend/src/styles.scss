@@ -775,40 +775,31 @@ html {
   }
 }
 
-// Leaflet popups on the fleet map (features/map/fleet-map.ts): an island like the rest of the app,
-// in light and dark. Leaflet draws them outside Angular views, so the styles are global.
-.leaflet-container {
+// MapLibre maps (features/map/fleet-map.ts): controls, popups and machine markers in our tokens, in
+// light and dark. MapLibre draws them outside Angular views, so the styles are global.
+.maplibregl-map {
   font-family: var(--font-sans);
 }
 
-// OpenStreetMap tiles are drawn for light screens: in dark mode, invert and mute them so the map
-// sits in the dark canvas instead of glaring out of it. The markers and popups keep their tokens.
-[data-theme='dark'] .leaflet-container {
-  background: var(--color-surface-alt);
-}
-
-[data-theme='dark'] .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4);
-}
-
-// Two classes, like Leaflet's own rules (`.leaflet-touch .leaflet-bar`), which load earlier.
-.leaflet-container .leaflet-bar {
+.maplibregl-map .maplibregl-ctrl-group {
   border: 1px solid var(--color-border);
   box-shadow: none;
+  background: var(--color-surface);
 
-  a,
-  a:hover {
-    background: var(--color-surface);
-    border-bottom-color: var(--color-border);
-    color: var(--color-text);
+  button + button {
+    border-top-color: var(--color-border);
   }
 
-  a:hover {
+  button:not(:disabled):hover {
     background: var(--color-surface-hover);
   }
 }
 
-.leaflet-container .leaflet-control-attribution {
+[data-theme='dark'] .maplibregl-map .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib {
   background: var(--color-surface);
   color: var(--color-text-muted);
 
@@ -817,20 +808,50 @@ html {
   }
 }
 
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
+[data-theme='dark'] .maplibregl-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+.maplibregl-popup-content {
+  padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
   color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-2);
 }
 
-.leaflet-popup-content-wrapper {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--color-surface); }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--color-surface); }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-surface); }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-surface); }
 
-.leaflet-popup-content {
-  margin: var(--space-3) var(--space-4);
+// One machine: a status dot with a surface ring, so it reads on any part of the map.
+.fleet-marker {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-island);
+  cursor: pointer;
+
+  &.tone-available { background: var(--status-available-dot); }
+  &.tone-reserved { background: var(--status-reserved-dot); }
+  &.tone-service { background: var(--status-service-dot); }
+  &.tone-defective { background: var(--status-defective-dot); }
+  &.tone-retired { background: var(--status-retired-dot); }
+
+  // The tracker stopped reporting: a dashed grey ring at the last known place, no status colour.
+  &.offline {
+    background: var(--color-surface);
+    border: 2px dashed var(--color-text-muted);
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 .fleet-popup {
@@ -867,6 +888,11 @@ html {
   &.tone-retired { background: var(--status-retired-dot); }
 }
 
+.fleet-popup-seen {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
 .fleet-popup-link {
   align-self: flex-start;
   margin-top: var(--space-1);
@@ -887,12 +913,10 @@ html {
 // desktop density (`.compact` row actions, toggles, carousel arrows, card header links). `min-height`
 // wins over the fixed heights the components set, so the desktop look stays untouched.
 @media (max-width: 599px) {
-  // Leaflet's zoom buttons reach the phone touch target too.
-  main .leaflet-touch .leaflet-bar a,
-  main .leaflet-bar a {
+  // The map's zoom buttons reach the phone touch target too.
+  main .maplibregl-ctrl-group button {
     width: var(--target-min);
     height: var(--target-min);
-    line-height: var(--target-min);
   }
 }
 

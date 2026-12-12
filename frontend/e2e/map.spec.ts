@@ -1,9 +1,5 @@
 import { expect, test } from './support/fixtures';
-
-const TILE_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-  'base64',
-);
+import { stubMapTiles } from './support/map-stub';
 
 const depot = { id: 1, name: 'Main depot', kind: 'depot' };
 const site = { id: 2, name: 'Bridge site', kind: 'site' };
@@ -39,9 +35,6 @@ async function mockMap(
   overrides: { positions?: unknown[] } = {},
 ) {
   let positionCalls = 0;
-  await page.route('**/tile.openstreetmap.org/**', (route) =>
-    route.fulfill({ contentType: 'image/png', body: TILE_PNG }),
-  );
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
   await page.route('**/api/v1/logistics/positions/latest', (route) => {
     positionCalls++;
@@ -97,9 +90,6 @@ test('shows an empty state when no machine has a recorded position', async ({ pa
 });
 
 test('shows an error state with retry when the positions request fails', async ({ page }) => {
-  await page.route('**/tile.openstreetmap.org/**', (route) =>
-    route.fulfill({ contentType: 'image/png', body: TILE_PNG }),
-  );
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
   let failFirst = true;
   await page.route('**/api/v1/logistics/positions/latest', (route) => {
@@ -147,22 +137,49 @@ for (const [width, height] of [
   });
 }
 
-test('dark mode map has no light background behind the tiles', async ({ page }) => {
+test('dark theme applies when switched before the style loads', async ({ page }) => {
   await mockMap(page);
-  await page.addInitScript(() => localStorage.setItem('fleet.theme', 'dark'));
+  await page.unroute('**/tiles.openfreemap.org/**');
+  await stubMapTiles(page, { delayMs: 1500 });
   await page.goto('/map');
-  await expect(page.getByTestId('map-marker-1')).toBeVisible();
-  // Leaflet's own background is #ddd; in dark mode the gaps between tiles use the dark well instead.
-  const [container, well] = await page.evaluate(() => {
-    const probe = document.createElement('div');
-    probe.style.background = 'var(--color-surface-alt)';
-    document.body.append(probe);
-    const colours = [
-      getComputedStyle(document.querySelector('.leaflet-container')!).backgroundColor,
-      getComputedStyle(probe).backgroundColor,
-    ];
-    probe.remove();
-    return colours;
-  });
-  expect(container).toBe(well);
+  const map = page.getByTestId('fleet-map');
+  await expect(map).toBeVisible();
+  await expect(map).not.toHaveAttribute('data-map-theme', /.+/);
+  await page.getByTestId('theme-toggle').click();
+  // Applied to the style once it arrives: the land (background layer) is the dark Quiet colour.
+  await expect(map).toHaveAttribute('data-map-theme', 'dark');
+  await expect(map).toHaveAttribute('data-map-land', '#14171b');
+  await page.getByTestId('theme-toggle').click();
+  await expect(map).toHaveAttribute('data-map-land', '#f2f3f5');
+});
+
+test('markers carry an accessible name', async ({ page }) => {
+  await mockMap(page);
+  await page.goto('/map');
+  await expect(page.getByRole('button', { name: 'Excavator 1, Available' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crane 2, Defective' })).toBeVisible();
+});
+
+test('the map credits OpenFreeMap, OpenMapTiles and OpenStreetMap', async ({ page }) => {
+  await mockMap(page);
+  await page.goto('/map');
+  const credits = page.getByTestId('fleet-map').locator('.maplibregl-ctrl-attrib');
+  await expect(credits).toContainText('OpenFreeMap');
+  await expect(credits).toContainText('OpenMapTiles');
+  await expect(credits).toContainText('OpenStreetMap');
+});
+
+test('markers sit where their machines are', async ({ page }) => {
+  // A third machine parked exactly where Excavator 1 is: the two dots must share one spot.
+  const twin = { ...positions[0], equipment_id: 3, equipment_name: 'Excavator 3' };
+  await mockMap(page, { positions: [...positions, twin] });
+  await page.goto('/map');
+  const excavator = (await page.getByTestId('map-marker-1').boundingBox())!;
+  const parked = (await page.getByTestId('map-marker-3').boundingBox())!;
+  const crane = (await page.getByTestId('map-marker-2').boundingBox())!;
+  expect(Math.abs(parked.x - excavator.x)).toBeLessThan(1);
+  expect(Math.abs(parked.y - excavator.y)).toBeLessThan(1);
+  // Crane 2 (44.5, 26.2) is north-east of Excavator 1 (44.4268, 26.1025).
+  expect(crane.x).toBeGreaterThan(excavator.x + 20);
+  expect(crane.y).toBeLessThan(excavator.y - 20);
 });
