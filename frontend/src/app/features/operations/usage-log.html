@@ -83,6 +83,7 @@
           type="submit"
           [disabled]="saving()"
           [appAsyncButton]="saving()"
+          [asyncFailed]="saveFailed()"
           data-testid="save-usage"
         >
           Save usage

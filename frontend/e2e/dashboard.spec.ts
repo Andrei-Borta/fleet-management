@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from './support/fixtures';
 
 const fleet = {
@@ -511,6 +513,48 @@ test('the fleet map sits beside fleet status and service due moves next to the f
   expect(dueBox!.x).toBeGreaterThan(forecastBox!.x);
 });
 
+async function mockTwoPositions(page: Page): Promise<void> {
+  await page.route('**/api/v1/logistics/positions/latest', (route) =>
+    route.fulfill({
+      json: [
+        { equipment_id: 1, equipment_name: 'CAT 320', equipment_status: 'available', location: null, lat: 44.43, lng: 26.1, recorded_at: '2026-12-12T08:00:00Z' },
+        { equipment_id: 2, equipment_name: 'Liebherr', equipment_status: 'defective', location: null, lat: 44.45, lng: 26.12, recorded_at: '2026-12-12T08:00:00Z' },
+      ],
+    }),
+  );
+}
+
+test('scrolling the dashboard over the fleet map scrolls the page, not the map', async ({ page }) => {
+  await mockTwoPositions(page);
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto('/dashboard');
+  const map = page.getByRole('region', { name: 'Fleet map' }).getByTestId('fleet-map');
+  await expect(map.locator('.leaflet-marker-icon, .leaflet-interactive').first()).toBeVisible();
+  await map.scrollIntoViewIfNeeded();
+  const zoomIn = map.getByRole('button', { name: 'Zoom in' });
+  await expect(zoomIn).toBeVisible();
+  const before = await page.evaluate(() => window.scrollY);
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+  await expect(map).not.toHaveClass(/leaflet-zoom-anim|leaflet-pan-anim/);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+
+  test('the dashboard fleet map leaves one-finger drags to the page', async ({ page }) => {
+    await mockTwoPositions(page);
+    await page.goto('/dashboard');
+    const map = page.getByRole('region', { name: 'Fleet map' }).getByTestId('fleet-map');
+    await expect(map).toBeVisible();
+    // Leaflet marks a draggable map with leaflet-grab; the compact map has no drag, so touches scroll.
+    await expect(map).toHaveClass(/leaflet-container/);
+    await expect(map).not.toHaveClass(/leaflet-grab/);
+  });
+});
+
 test('the priority carousel swipes with rubber-band resistance and fades its edges while dragged', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/dashboard');
@@ -532,4 +576,23 @@ test('the priority carousel swipes with rubber-band resistance and fades its edg
   await page.mouse.up();
   await expect(count).not.toHaveText(first!);
   await expect(carousel).toHaveCSS('mask-image', 'none');
+});
+
+test('the priority carousel does not auto-advance while a finger is on it', async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/dashboard');
+  const carousel = page.getByRole('group', { name: 'Top priorities' });
+  await expect(carousel).toBeVisible();
+  const count = carousel.locator('.carousel-count');
+  const first = (await count.textContent())!;
+  test.skip(first.trim().endsWith('/ 1'), 'needs at least two priorities');
+
+  await carousel.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 });
+  await page.clock.runFor(8000);
+  await expect(count).toHaveText(first);
+
+  await carousel.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, button: 0 });
+  await page.clock.runFor(8000);
+  await expect(count).not.toHaveText(first);
 });

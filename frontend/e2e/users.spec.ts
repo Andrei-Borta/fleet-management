@@ -105,6 +105,9 @@ test('creates a user after correcting a duplicate email', async ({ page, request
   await submit.click();
 
   await expect(dialog.getByText('Email is already in use')).toBeVisible();
+  // A failed save never shows the success check.
+  // The check would show for 1200ms, so read the classes once instead of waiting for them to change.
+  expect(await submit.getAttribute('class')).not.toContain('async-done');
   await expect(dialog.getByRole('textbox', { name: 'Full name' })).toHaveValue('New fleet account');
   await expect(dialog.getByRole('combobox', { name: 'Role' })).toHaveText('Operator');
   await expect(submit).toBeDisabled();
@@ -164,6 +167,63 @@ test('changes another user’s role, deactivates them with a hold and reactivate
   await row.getByRole('button', { name: 'Actions for Account to manage' }).click();
   await expect(page.getByRole('menuitem', { name: 'Activate', exact: true })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: 'Deactivate', exact: true })).toBeVisible();
+});
+
+async function mockOneOperator(page: Page): Promise<string[]> {
+  const patches: string[] = [];
+  await page.route(usersEndpoint, (route) => route.fulfill({ json: [operator] }));
+  await page.route(`${usersEndpoint}/${operator.id}`, async (route) => {
+    patches.push(route.request().postData() ?? '');
+    await route.fulfill({ json: { ...operator, is_active: false } });
+  });
+  return patches;
+}
+
+test('screen readers and voice control confirm a hold button with a second activation', async ({
+  page,
+}) => {
+  const patches = await mockOneOperator(page);
+  await page.goto('/users');
+  const row = page.getByRole('row').filter({ hasText: operator.email });
+  await openAction(page, row, 'Deactivate');
+  const deactivate = page.getByRole('menuitem', { name: 'Deactivate', exact: true });
+
+  // Assistive technology sends a bare click (no pointer press): the first one arms and explains.
+  await deactivate.dispatchEvent('click');
+  await expect(deactivate).toHaveAccessibleDescription(
+    'Activate again to confirm: hold to deactivate Alex Operator',
+  );
+  expect(patches).toHaveLength(0);
+
+  await deactivate.dispatchEvent('click');
+  await expect(row.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
+  expect(patches).toEqual([JSON.stringify({ is_active: false })]);
+});
+
+test('holding Enter on a hold menu item confirms once and opens nothing else', async ({ page }) => {
+  const patches = await mockOneOperator(page);
+  await page.goto('/users');
+  const row = page.getByRole('row').filter({ hasText: operator.email });
+  // Open the menu and reach Deactivate from the keyboard, the way a keyboard user would.
+  await row.getByRole('button', { name: /^Actions for / }).focus();
+  await page.keyboard.press('Enter');
+  const changeRole = page.getByRole('menuitem', { name: 'Change role', exact: true });
+  const deactivate = page.getByRole('menuitem', { name: 'Deactivate', exact: true });
+  await expect(changeRole).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(deactivate).toBeFocused();
+
+  // The keyboard repeats Enter for as long as it is held, past the moment the menu closes.
+  for (let elapsed = 0; elapsed < 1800; elapsed += 50) {
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(50);
+  }
+  await page.keyboard.up('Enter');
+
+  await expect(row.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  expect(patches).toHaveLength(1);
 });
 
 for (const width of [375, 1440]) {

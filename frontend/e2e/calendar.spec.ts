@@ -232,3 +232,32 @@ test('the Machine header cell stays above the day headers when the timeline scro
   });
   expect(hit).toBe('machine');
 });
+
+test('the period and filter controls stay usable above the loading overlay on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/reservations/calendar?**', async (route) => {
+    await waiting;
+    await route.fulfill({ json: [] });
+  });
+  try {
+    await page.goto('/calendar');
+    await expect(page.getByTestId('page-loading')).toBeVisible();
+    const controls = page.locator('.cal-bar').locator('button, mat-select');
+    expect(await controls.count()).toBeGreaterThan(3);
+    // The overlay must not sit on top of any control: each control is what a tap at its centre hits.
+    const covered = await controls.evaluateAll((elements) =>
+      elements
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return !hit || !(element.contains(hit) || hit.contains(element) || element.closest('mat-form-field')?.contains(hit));
+        })
+        .map((element) => element.getAttribute('aria-label') ?? element.textContent?.trim()),
+    );
+    expect(covered).toEqual([]);
+  } finally {
+    release();
+  }
+});

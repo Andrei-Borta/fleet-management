@@ -42,6 +42,8 @@ export class CreateUserDialog {
 
   protected readonly roles = ROLES;
   protected readonly saving = signal(false);
+  /** The last save failed: the submit button shows no success check. */
+  protected readonly saveFailed = signal(false);
   protected readonly form = this.fb.nonNullable.group({
     full_name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],
     email: [
@@ -65,6 +67,7 @@ export class CreateUserDialog {
       return;
     }
 
+    this.saveFailed.set(false);
     this.saving.set(true);
     this.dialog.disableClose = true;
     this.form.disable();
@@ -75,6 +78,7 @@ export class CreateUserDialog {
         next: (user) => this.dialog.close(user),
         error: (error: unknown) => {
           this.form.enable();
+          this.saveFailed.set(true);
           this.saving.set(false);
           this.dialog.disableClose = false;
           const conflict = asConflict(error);

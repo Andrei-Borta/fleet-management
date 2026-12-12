@@ -42,7 +42,7 @@ const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 
             <p>No machine has sent a position yet.</p>
           </div>
         } @else {
-          <app-fleet-map [markers]="markers()" (viewDetails)="open($event)" />
+          <app-fleet-map compact [markers]="markers()" (viewDetails)="open($event)" />
         }
       </div>
       @if (legend().length) {

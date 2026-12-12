@@ -105,7 +105,9 @@ const CAROUSEL_INTERVAL_MS = 7000;
           <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Top priorities"
             (appSwipe)="step($event)"
             (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
-            (focusin)="paused.set(true)" (focusout)="paused.set(false)">
+            (focusin)="paused.set(true)" (focusout)="paused.set(false)"
+            (pointerdown)="touchPause($event, true)" (pointerup)="touchPause($event, false)"
+            (pointercancel)="touchPause($event, false)">
           <app-equipment-hero
             class="hero"
             [class.slide]="sliding()"
@@ -462,6 +464,11 @@ export class DashboardPage {
   protected readonly spotIndex = signal(0);
   protected readonly spotlight = computed(() => this.spotlights()[this.spotIndex()] ?? null);
   protected readonly paused = signal(false);
+
+  /** A finger on the carousel pauses autoplay, so a slide never changes under a swipe. The mouse uses hover. */
+  protected touchPause(event: PointerEvent, down: boolean): void {
+    if (event.pointerType !== 'mouse') this.paused.set(down);
+  }
   protected readonly slideBack = signal(false);
   /** Re-applied on every step so the slide-in animation restarts without re-creating the hero. */
   protected readonly sliding = signal(false);

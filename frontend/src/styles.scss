@@ -1011,7 +1011,9 @@ h3,
 .hold-confirm {
   position: relative;
   overflow: hidden;
-  touch-action: none;
+  // A scroll that starts on the button still scrolls (the browser cancels the hold with pointercancel).
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
   user-select: none;
 
   &::after {

@@ -72,7 +72,8 @@ Details: [frontend/src/app/core/README.md](frontend/src/app/core/README.md) and 
   `core/api-error.ts`; `alternatives` is optional in the body.
 - **Feedback:** `NotificationService` (`success()` 3s, `error()` until dismissed). Never use `MatSnackBar` directly.
 - **Destructive actions** use hold to confirm: `<button appHoldToConfirm (confirmed)="…">` from `shared/hold-to-confirm/`
-  (hold about 1s with pointer, Enter or Space). Don't open a confirm dialog for them.
+  (hold about 1s with pointer, Enter or Space; assistive technology confirms with a second activation).
+  Don't open a confirm dialog for them.
 - **Loading and error state:** signals plus `<app-skeleton>` (shared/skeleton) in the card, never a spinner or a progress bar.
 - **Models:** `features/<x>/<x>.models.ts`, mirroring the backend response schemas (snake_case, ISO dates, money as `number`).
 - **Theme:** use `ThemeService` only; it saves the choice in `localStorage`.

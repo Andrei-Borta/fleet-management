@@ -66,6 +66,8 @@ export class UsageLog {
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
+  /** The last save failed: the submit button shows no success check. */
+  protected readonly saveFailed = signal(false);
   protected readonly selectedEquipment = signal<number | null>(null);
   protected readonly selectedSite = signal<number | null>(null);
   protected readonly totalsPage = signal(0);
@@ -198,6 +200,7 @@ export class UsageLog {
     }
 
     const payload: UsageCreate = { equipment_id, site_id, date, hours, fuel_liters };
+    this.saveFailed.set(false);
     this.saving.set(true);
     this.api
       .logUsage(payload)
@@ -211,7 +214,7 @@ export class UsageLog {
           this.load();
         },
         // The error interceptor reports the failure; the form keeps the values for a retry.
-        error: () => undefined,
+        error: () => this.saveFailed.set(true),
       });
   }
 }
