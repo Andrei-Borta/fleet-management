@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { PageHeader } from '../../shared/page-header/page-header';
+import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { EquipmentService } from '../equipment/equipment.service';
 import { EquipmentStatus } from '../equipment/equipment.models';
 import { FleetMap, FleetMapMarker } from './fleet-map';
@@ -16,6 +17,9 @@ import { MachineMarker } from './map.models';
 import { MapService } from './map.service';
 
 const REFRESH_MS = 30_000;
+
+/** Legend order: the same order as the status filter. */
+const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 'defective', 'retired'];
 
 @Component({
   selector: 'app-map-page',
@@ -27,6 +31,7 @@ const REFRESH_MS = 30_000;
     MatProgressBarModule,
     MatSelectModule,
     PageHeader,
+    StatusBadge,
   ],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
@@ -69,6 +74,17 @@ export class MapPage {
         (!status || item.equipment_status === status) &&
         (!location || String(item.location?.id ?? '') === location),
     );
+  });
+  /** One legend entry per status shown on the map, with its machine count. */
+  protected readonly legend = computed(() => {
+    const counts = new Map<EquipmentStatus, number>();
+    for (const item of this.filtered()) {
+      counts.set(item.equipment_status, (counts.get(item.equipment_status) ?? 0) + 1);
+    }
+    return STATUS_ORDER.filter((status) => counts.has(status)).map((status) => ({
+      status,
+      count: counts.get(status)!,
+    }));
   });
   protected readonly markers = computed<FleetMapMarker[]>(() =>
     this.filtered().map((item) => ({

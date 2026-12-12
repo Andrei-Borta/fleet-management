@@ -221,3 +221,19 @@ for (const width of [375, 1440]) {
     }
   });
 }
+
+for (const width of [375, 1440]) {
+  test(`users table fills its card at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/users');
+    const table = page.getByRole('table', { name: 'Users' });
+    await expect(table).toBeVisible();
+    const card = page.locator('section.card').filter({ has: table });
+    const [cardBox, tableBox] = [await card.boundingBox(), await table.boundingBox()];
+    // Edge to edge like the other table cards: only the 1px card border sits beside the table.
+    expect(Math.abs(tableBox!.x - cardBox!.x)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}

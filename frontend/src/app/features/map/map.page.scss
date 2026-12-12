@@ -1,13 +1,60 @@
+// Filters share the bar evenly and go full width on phones.
+.filters-bar mat-form-field {
+  flex: 1 1 12rem;
+  max-width: 18rem;
+
+  @media (max-width: 599px) {
+    max-width: none;
+  }
+}
+
 .map-card {
-  padding: 0;
   overflow: hidden;
-  height: 480px;
   // Leaflet's own panes and controls use high z-indexes; isolate them so they can never
   // stack above the nav drawer or other shell chrome.
   isolation: isolate;
+
+  // The map, the bar and the states sit right under the rule.
+  .card-header {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    margin-bottom: 0;
+  }
+
+  mat-progress-bar {
+    margin: 0 calc(-1 * var(--space-4));
+    width: auto;
+  }
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
+
+.legend-count {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+}
+
+// The map runs edge to edge under the ruled header and follows the screen height: tall on a desk,
+// never taller than a phone screen.
+.map-body {
+  height: clamp(20rem, 100dvh - 20rem, 44rem);
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
 }
 
 app-fleet-map {
-  display: block;
   height: 100%;
 }
