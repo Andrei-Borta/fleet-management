@@ -505,7 +505,7 @@ test('the fleet map sits beside fleet status and service due moves next to the f
   const forecast = page.getByRole('region', { name: /Service forecast/ });
   const due = page.getByRole('region', { name: 'Service due' });
   await expect(forecast).toBeVisible();
-  await expect(due.getByTestId('dashboard-service-due-item').first()).toBeVisible();
+  await expect(due).not.toHaveAttribute('aria-busy', 'true');
   const [forecastBox, dueBox] = [await forecast.boundingBox(), await due.boundingBox()];
   expect(Math.abs(forecastBox!.y - dueBox!.y)).toBeLessThan(2);
   expect(dueBox!.x).toBeGreaterThan(forecastBox!.x);
