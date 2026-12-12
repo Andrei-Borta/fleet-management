@@ -147,17 +147,35 @@ export class TodayBoard {
       this.sort();
       untracked(() => this.pageIndex.set(0));
     });
-    // A board left open overnight reloads for the new day when the operator comes back to it.
+    // A board left open overnight turns over to the new day: at local midnight while it is on
+    // screen, and when the operator comes back to the tab or window.
     const onVisible = () => {
       if (this.document.visibilityState === 'visible' && localToday() !== this.day()) this.load();
     };
+    const view = this.document.defaultView;
     this.document.addEventListener('visibilitychange', onVisible);
-    this.destroyRef.onDestroy(() => this.document.removeEventListener('visibilitychange', onVisible));
+    view?.addEventListener('focus', onVisible);
+    this.destroyRef.onDestroy(() => {
+      this.document.removeEventListener('visibilitychange', onVisible);
+      view?.removeEventListener('focus', onVisible);
+      clearTimeout(this.midnight);
+    });
     this.load();
+  }
+
+  private midnight?: ReturnType<typeof setTimeout>;
+
+  /** Reloads just after the next local midnight. */
+  private scheduleMidnight(): void {
+    clearTimeout(this.midnight);
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+    this.midnight = setTimeout(() => this.load(true), next.getTime() - now.getTime());
   }
 
   load(quiet = false): void {
     const day = localToday();
+    this.scheduleMidnight();
     if (!quiet) this.loading.set(true);
     this.failed.set(false);
     forkJoin({

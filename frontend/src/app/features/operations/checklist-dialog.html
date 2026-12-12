@@ -2,6 +2,7 @@
   [equipmentType]="data.machine.type"
   [heading]="data.machine.name"
   [subtitle]="'Safety check · ' + (today | date: 'dd MMM yyyy')"
+  [closeDisabled]="saving()"
 >
   @if (mode() === 'answer') {
     <p class="check-progress num" data-testid="check-progress" [class.done]="complete()">
@@ -103,12 +104,14 @@
   <ng-container editActions>
     @if (mode() === 'view') {
       <button mat-flat-button type="button" (click)="checkAgain()">Check again</button>
-    } @else if (complete()) {
+    } @else {
       @if (failures().length) {
         <p class="block-warning" role="alert" data-testid="block-warning">
           <strong>Do not operate this machine.</strong> Submitting blocks it because
           {{ failures().join(', ') }} failed.
         </p>
+      }
+      @if (complete() && failures().length) {
         <button
           mat-flat-button
           type="button"
@@ -116,11 +119,13 @@
           appHoldToConfirm
           [hint]="'Hold to block ' + data.machine.name"
           [disabled]="saving()"
+          [appAsyncButton]="saving()"
+          [asyncFailed]="saveFailed()"
           (confirmed)="submit()"
         >
           Submit and block machine
         </button>
-      } @else {
+      } @else if (complete()) {
         <button
           mat-flat-button
           type="button"

@@ -460,8 +460,10 @@ test.describe('on a phone', () => {
     for (let step = 1; step <= 10; step++) {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - step * 25 }] });
     }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    // The finger stays down past the hold time: only the scroll cancelling the hold keeps it from answering.
     await page.waitForTimeout(1300);
+    await expect(ok).not.toHaveClass(/holding/);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     await expect(row(dialog, 'Lights and indicators')).not.toHaveAttribute('data-answer', /.+/);
   });
@@ -473,4 +475,73 @@ test('an operator lands on the Today board', async ({ page }) => {
   await loginAs(page, 'operator');
   await expect(page).toHaveURL(/\/operations$/);
   await expect(cards(page)).toHaveCount(1);
+});
+
+// --- Review fixes ------------------------------------------------------------------------------
+
+test('a board left on screen past midnight turns over to the new day', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-13T23:59:00') });
+  await mockOps(page, { equipment: [machine(1)] });
+  // Yesterday's check exists only for its own date.
+  await page.route('**/api/v1/operations/checklists?*', (route) =>
+    route.fulfill({ json: route.request().url().includes('date=2026-12-13') ? [checklist(1, 1)] : [] }),
+  );
+  await page.goto('/operations');
+  await expect(card(page, 'Machine 1')).toContainText('Checked today');
+  await page.clock.runFor(2 * 60_000);
+  await expect(card(page, 'Machine 1')).toContainText('Not checked');
+});
+
+test('a checklist open across midnight is saved for the new day', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-13T23:58:00') });
+  await mockOps(page, { equipment: [machine(1)] });
+  await page.goto('/operations');
+  await card(page, 'Machine 1').getByRole('button', { name: 'Start check' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Machine 1' });
+  await expect(dialog).toBeVisible();
+  let date = '';
+  await page.route('**/api/v1/operations/checklists', async (route) => {
+    date = (route.request().postDataJSON() as { date: string }).date;
+    await route.fulfill({ status: 201, json: checklist(60, 1) });
+  });
+  for (const item of ITEMS) {
+    const button = answer(dialog, item.name, 'OK');
+    if (!item.critical) {
+      await button.click();
+      continue;
+    }
+    await button.hover();
+    await page.mouse.down();
+    await page.clock.runFor(1200);
+    await page.mouse.up();
+  }
+  await page.clock.setSystemTime(new Date('2026-12-14T00:01:00'));
+  await dialog.getByRole('button', { name: 'Submit checklist' }).click();
+  await expect.poll(() => date).toBe('2026-12-14');
+});
+
+test('the block warning shows as soon as a critical item fails', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await holdToConfirm(answer(dialog, 'Brakes', 'Not OK'));
+  await expect(dialog.getByTestId('block-warning')).toContainText('Brakes');
+  await expect(dialog.getByRole('button', { name: /^Submit/ })).toHaveCount(0);
+});
+
+test('blocking shows progress and the dialog cannot be closed while it saves', async ({ page }) => {
+  const dialog = await openCheck(page);
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/v1/operations/checklists', async (route) => {
+    await released;
+    await route.fulfill({ status: 201, json: checklist(61, 1, ['Brakes']) });
+  });
+  await answerAll(dialog, ['Brakes']);
+  const block = dialog.getByRole('button', { name: 'Submit and block machine' });
+  await holdToConfirm(block);
+  await expect(block).toHaveClass(/async-busy/);
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled();
+  await expect(dialog).toBeVisible();
+  release();
+  await expect(dialog).toBeHidden();
 });

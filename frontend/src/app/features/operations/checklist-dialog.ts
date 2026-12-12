@@ -98,15 +98,21 @@ export class ChecklistDialog {
     if (this.saving() || !this.complete()) return;
     this.saving.set(true);
     this.saveFailed.set(false);
+    // Closing mid-save would lose the result while the machine may already be blocked.
+    this.dialogRef.disableClose = true;
     this.api
       .createChecklist({
         equipment_id: this.data.machine.id,
-        date: this.today,
+        // Today when it is submitted: a checklist left open past midnight belongs to the new day.
+        date: localToday(),
         items: this.answers().map(({ name, ok, critical }) => ({ name, ok: ok === true, critical })),
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.saving.set(false)),
+        finalize(() => {
+          this.saving.set(false);
+          this.dialogRef.disableClose = false;
+        }),
       )
       .subscribe({
         next: (checklist) => this.dialogRef.close(checklist),
