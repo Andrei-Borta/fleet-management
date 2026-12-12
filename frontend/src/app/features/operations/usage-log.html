@@ -82,9 +82,10 @@
           mat-flat-button
           type="submit"
           [disabled]="saving()"
+          [appAsyncButton]="saving()"
           data-testid="save-usage"
         >
-          {{ saving() ? 'Saving…' : 'Save usage' }}
+          Save usage
         </button>
         </div>
       </div>

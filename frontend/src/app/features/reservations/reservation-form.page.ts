@@ -7,7 +7,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -22,11 +21,13 @@ import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
 import { AlternativeEquipment, ReservationConflictBody, ReservationCreate } from './reservations.models';
 import { ReservationsService } from './reservations.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 @Component({
   selector: 'app-reservation-form-page',
-  imports: [Skeleton, 
-    DatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSelectModule,
+  imports: [AsyncButton, Skeleton, 
+    DatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     OverlayModule, PageHeader, ReactiveFormsModule, RouterLink, StatusBadge,
   ],
   templateUrl: './reservation-form.page.html',
@@ -66,6 +67,7 @@ import { ReservationsService } from './reservations.service';
   `,
 })
 export class ReservationFormPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(ReservationsService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
@@ -229,7 +231,10 @@ export class ReservationFormPage {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const { site_id, equipment_id, start_date, end_date, note } = this.form.getRawValue();
-    if (this.form.invalid || site_id === null || equipment_id === null) return;
+    if (this.form.invalid || site_id === null || equipment_id === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
     const request: ReservationCreate = {
       site_id, equipment_id, start_date, end_date, note: note || null,
     };

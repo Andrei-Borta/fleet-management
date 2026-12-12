@@ -1,11 +1,10 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { finalize } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
@@ -13,24 +12,22 @@ import { NotificationService } from '../../core/notification.service';
 import { latitudeValidators, longitudeValidators } from './coordinate-validators';
 import { DepotCreate, Location } from './locations.models';
 import { LocationsService } from './locations.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 @Component({
   selector: 'app-depot-dialog',
-  imports: [
+  imports: [AsyncButton, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     ReactiveFormsModule,
   ],
   template: `
     <h2 mat-dialog-title>{{ location ? 'Edit depot' : 'Add depot' }}</h2>
     <form [formGroup]="form" (ngSubmit)="save()" data-testid="depot-form">
       <mat-dialog-content>
-        @if (saving()) {
-          <mat-progress-bar mode="indeterminate" aria-label="Saving depot" />
-        }
         <div class="form-grid">
           <mat-form-field appearance="outline">
             <mat-label>Name</mat-label>
@@ -75,7 +72,7 @@ import { LocationsService } from './locations.service';
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" [disabled]="saving()" mat-dialog-close>Cancel</button>
-        <button mat-flat-button type="submit" [disabled]="saving()">Save depot</button>
+        <button mat-flat-button type="submit" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="!!error()">Save depot</button>
       </mat-dialog-actions>
     </form>
   `,
@@ -86,6 +83,7 @@ import { LocationsService } from './locations.service';
   `,
 })
 export class DepotDialog {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly location = inject<Location | null>(MAT_DIALOG_DATA);
   private readonly api = inject(LocationsService);
   private readonly dialog = inject(MatDialogRef<DepotDialog, Location>);
@@ -119,7 +117,10 @@ export class DepotDialog {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
-    if (this.form.invalid || values.lat === null || values.lng === null) return;
+    if (this.form.invalid || values.lat === null || values.lng === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
     const body: DepotCreate = {
       name: values.name.trim(),
       address: values.address.trim(),

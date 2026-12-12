@@ -1,11 +1,8 @@
 <app-page-header [title]="id ? 'Edit site' : 'Add site'" />
 
 <section class="card" [attr.aria-busy]="loading() || saving()">
-  @if (loading() || saving()) {
-    <mat-progress-bar
-      mode="indeterminate"
-      [attr.aria-label]="loading() ? 'Loading site' : 'Saving site'"
-    />
+  @if (loading()) {
+    <app-skeleton label="Loading site" />
   }
   @if (failed()) {
     <div class="empty-state">
@@ -109,7 +106,7 @@
       }
       <div class="form-actions">
         <a mat-button [routerLink]="id ? ['/sites', id] : ['/sites']">Cancel</a>
-        <button mat-flat-button type="submit" data-testid="save-site" [disabled]="saving()">
+        <button mat-flat-button type="submit" data-testid="save-site" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="!!saveError()">
           Save
         </button>
       </div>

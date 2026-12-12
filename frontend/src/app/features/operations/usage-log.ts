@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,6 +19,8 @@ import { Site } from '../sites/sites.models';
 import { SitesService } from '../sites/sites.service';
 import { OperationsService } from './operations.service';
 import { UsageCreate, UsageRead } from './operations.models';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 interface UsageGroup {
   equipment_id: number;
@@ -30,7 +32,7 @@ interface UsageGroup {
 
 @Component({
   selector: 'app-usage-log',
-  imports: [Skeleton, 
+  imports: [AsyncButton, Skeleton, 
     EquipmentImage,
     DatePipe,
     DecimalPipe,
@@ -47,6 +49,7 @@ interface UsageGroup {
 })
 /** Daily hours and fuel per machine and site, with totals and history. */
 export class UsageLog {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(OperationsService);
   private readonly equipmentApi = inject(EquipmentService);
   private readonly sitesApi = inject(SitesService);
@@ -189,8 +192,10 @@ export class UsageLog {
       site_id === null ||
       hours === null ||
       fuel_liters === null
-    )
+    ) {
+      shakeInvalid(this.host.nativeElement);
       return;
+    }
 
     const payload: UsageCreate = { equipment_id, site_id, date, hours, fuel_liters };
     this.saving.set(true);

@@ -14,10 +14,7 @@
       <p>Reservation form could not be loaded.</p>
       <button mat-stroked-button (click)="load()">Retry</button>
     </div>
-  } @else if (saving()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Sending request" />
-    <p class="request-loading" role="status">Sending request…</p>
-  } @else if (conflict()?.alternatives?.length) {
+    } @else if (conflict()?.alternatives?.length) {
     @if (conflict(); as issue) {
     <section class="conflict" aria-labelledby="conflict-heading">
       <h2 id="conflict-heading">Equipment unavailable</h2>
@@ -269,7 +266,7 @@
       </div>
       <div class="form-actions">
         <a mat-button routerLink="/reservations">Cancel</a>
-        <button mat-flat-button type="submit" [disabled]="saving()">Submit request</button>
+        <button mat-flat-button type="submit" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="saveFailed()">Submit request</button>
       </div>
     </form>
   }

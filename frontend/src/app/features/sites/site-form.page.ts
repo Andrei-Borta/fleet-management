@@ -1,11 +1,10 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -19,6 +18,9 @@ import {
 } from '../locations/coordinate-validators';
 import { Site, SiteCreate } from './sites.models';
 import { SitesService } from './sites.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { Skeleton } from '../../shared/skeleton/skeleton';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 const nonBlank = Validators.pattern(/\S/);
 const dateFormat = Validators.pattern(/^\d{4}-\d{2}-\d{2}$/);
@@ -31,11 +33,10 @@ const dateOrder: ValidatorFn = (group) => {
 
 @Component({
   selector: 'app-site-form-page',
-  imports: [
+  imports: [AsyncButton, Skeleton, 
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     PageHeader,
     ReactiveFormsModule,
     RouterLink,
@@ -53,6 +54,7 @@ const dateOrder: ValidatorFn = (group) => {
   `,
 })
 export class SiteFormPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly service = inject(SitesService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
@@ -142,7 +144,10 @@ export class SiteFormPage {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
-    if (this.form.invalid || values.budget === null) return;
+    if (this.form.invalid || values.budget === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
 
     const { lat, lng, ...fields } = values;
     const body: SiteCreate = {

@@ -1,7 +1,4 @@
 <section class="card login-island" aria-label="Sign in">
-  @if (loading()) {
-    <mat-progress-bar class="island-progress" mode="indeterminate" />
-  }
   <div class="login-brand">
     <span class="login-mark material-symbols-rounded" aria-hidden="true">front_loader</span>
     <span class="login-brand-name" data-testid="login-brand">Fleet Manager</span>
@@ -43,6 +40,8 @@
       class="submit"
       type="submit"
       [disabled]="loginForm.invalid || loading()"
+      [appAsyncButton]="loading()"
+      [asyncFailed]="!!error()"
     >
       Sign in
     </button>

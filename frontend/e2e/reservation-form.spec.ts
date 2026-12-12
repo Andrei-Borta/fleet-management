@@ -159,9 +159,11 @@ test('shows a spinner while sending a request and returns to the form after an e
     await page.getByLabel('End date').fill('2026-11-14');
     await page.getByRole('combobox', { name: 'Equipment', exact: true }).click();
     await page.getByRole('button', { name: /CAT 320/ }).click();
-    await page.getByRole('button', { name: 'Submit request' }).click();
-    await expect(page.getByRole('progressbar', { name: 'Sending request' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Site' })).toHaveCount(0);
+    const submit = page.getByRole('button', { name: 'Submit request' });
+    await submit.click();
+    // The button turns into a spinner while the request is sent; the form stays in place.
+    await expect(submit).toHaveAttribute('aria-busy', 'true');
+    await expect(submit).toHaveClass(/async-busy/);
     release();
     await expect(page.getByText('Equipment not found')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Submit request' })).toBeEnabled();

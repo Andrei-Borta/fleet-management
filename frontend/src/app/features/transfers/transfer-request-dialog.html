@@ -41,7 +41,7 @@
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-button type="button" [disabled]="saving()" mat-dialog-close>Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="loading() || failed() || saving()">
+    <button mat-flat-button type="submit" [disabled]="loading() || failed() || saving()" [appAsyncButton]="saving()" [asyncFailed]="!!error()">
       Request transfer
     </button>
   </mat-dialog-actions>

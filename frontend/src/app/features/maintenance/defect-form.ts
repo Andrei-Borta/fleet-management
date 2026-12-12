@@ -5,7 +5,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 
@@ -16,15 +15,17 @@ import { Equipment } from '../equipment/equipment.models';
 import { EquipmentService } from '../equipment/equipment.service';
 import { Defect, DefectSeverity } from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { Skeleton } from '../../shared/skeleton/skeleton';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 @Component({
   selector: 'app-defect-form',
-  imports: [
+  imports: [AsyncButton, Skeleton, 
     OverlayModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     MatSelectModule,
     ReactiveFormsModule,
     StatusBadge,
@@ -75,6 +76,7 @@ import { MaintenanceService } from './maintenance.service';
   `,
 })
 export class DefectForm implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly equipmentService = inject(EquipmentService);
   private readonly maintenanceService = inject(MaintenanceService);
   private readonly notifications = inject(NotificationService);
@@ -174,7 +176,10 @@ export class DefectForm implements OnInit {
     this.form.markAllAsTouched();
     this.equipmentDisplay.markAsTouched();
     const { equipment, description, severity } = this.form.getRawValue();
-    if (this.form.invalid || !equipment || severity === null) return;
+    if (this.form.invalid || !equipment || severity === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
 
     this.saving.set(true);
     this.saveFailed.set(false);

@@ -1,10 +1,9 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -15,17 +14,19 @@ import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentCreate, EquipmentWritableStatus } from './equipment.models';
 import { EquipmentService } from './equipment.service';
+import { AsyncButton } from '../../shared/async-button/async-button';
+import { Skeleton } from '../../shared/skeleton/skeleton';
+import { shakeInvalid } from '../../shared/motion/shake';
 
 const decimal = Validators.pattern(/^\d{1,10}(\.\d{1,2})?$/);
 const nonBlank = Validators.pattern(/\S/);
 
 @Component({
   selector: 'app-equipment-form-page',
-  imports: [
+  imports: [AsyncButton, Skeleton, 
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     MatSelectModule,
     PageHeader,
     ReactiveFormsModule,
@@ -45,6 +46,7 @@ const nonBlank = Validators.pattern(/\S/);
   `,
 })
 export class EquipmentFormPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly service = inject(EquipmentService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
@@ -115,7 +117,10 @@ export class EquipmentFormPage {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
-    if (this.form.invalid || values.engine_hours === null || values.hourly_cost === null) return;
+    if (this.form.invalid || values.engine_hours === null || values.hourly_cost === null) {
+      shakeInvalid(this.host.nativeElement);
+      return;
+    }
 
     const { status, engine_hours, hourly_cost, ...otherValues } = values;
     const body: EquipmentCreate = {
