@@ -13,7 +13,7 @@ import { forkJoin, finalize } from 'rxjs';
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
 import { RoleService } from '../../core/role.service';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { formatDateRange, toLocalIsoDate } from '../../shared/date-utils';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
@@ -27,6 +27,7 @@ import { ReservationsService } from './reservations.service';
 @Component({
   selector: 'app-reservations-page',
   imports: [
+    HoldToConfirm,
     EquipmentImage,
     FormsModule,
     MatButtonModule,
@@ -48,7 +49,6 @@ import { ReservationsService } from './reservations.service';
 export class ReservationsPage {
   private readonly api = inject(ReservationsService);
   private readonly feedback = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
   protected readonly roles = inject(RoleService);
   protected readonly outerTab = signal(0);
   protected readonly items = signal<Reservation[]>([]);
@@ -140,23 +140,11 @@ export class ReservationsPage {
         : !this.roles.can('reservations.decide') || r.status !== 'pending')
     )
       return;
-    if (action === 'approve') {
-      this.submit(r, action);
-      return;
-    }
-    this.confirm
-      .confirm({
-        title: action === 'reject' ? 'Reject reservation?' : 'Cancel reservation?',
-        message: `This closes the request for ${this.equipmentName(r.equipment_id)}.`,
-        confirmLabel: action === 'reject' ? 'Reject' : 'Cancel reservation',
-        destructive: true,
-      })
-      .subscribe((confirmed) => {
-        if (confirmed) this.submit(r, action);
-      });
+    // Reject and cancel arrive here only after a full hold on their button.
+    this.submit(r, action);
   }
   private submit(r: Reservation, action: 'approve' | 'reject' | 'cancel'): void {
-    // Check permissions again in case the role changed while a dialog was open.
+    // Check permissions again in case the role changed meanwhile.
     if (
       this.busy() !== null ||
       (action === 'cancel' ? !this.canCancel(r) : !this.roles.can('reservations.decide'))
@@ -165,6 +153,9 @@ export class ReservationsPage {
     this.busy.set(r.id);
     this.message.set('');
     this.conflicts.set([]);
+    // Optimistic: the row shows its new status at once; a refusal reloads the list.
+    const status = ({ approve: 'approved', reject: 'rejected', cancel: 'cancelled' } as const)[action];
+    this.items.update((items) => items.map((item) => (item.id === r.id ? { ...item, status } : item)));
     this.api
       .act(r.id, action)
       .pipe(finalize(() => this.busy.set(null)))

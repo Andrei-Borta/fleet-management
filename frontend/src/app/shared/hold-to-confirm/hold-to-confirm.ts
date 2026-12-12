@@ -1,5 +1,6 @@
-import { DestroyRef, Directive, inject, input, output, signal } from '@angular/core';
+import { DestroyRef, Directive, effect, inject, input, output, signal } from '@angular/core';
 import { MatMenuItem } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
 
 /** How long a destructive action has to be held. */
 export const HOLD_MS = 1000;
@@ -16,7 +17,7 @@ export const HOLD_MS = 1000;
     '[class.holding]': 'holding()',
     '[style.--hold-ms]': "holdMs() + 'ms'",
     '[attr.aria-description]': 'hint()',
-    '[attr.title]': 'hint()',
+    '[attr.title]': 'tooltip ? null : hint()',
     '(pointerdown)': 'start($event)',
     '(pointerup)': 'cancel()',
     '(pointerleave)': 'cancel()',
@@ -37,9 +38,14 @@ export class HoldToConfirm {
   protected readonly holding = signal(false);
   /** Set when the button is a menu item: the menu closes once the hold confirms. */
   private readonly menuItem = inject(MatMenuItem, { optional: true, self: true });
+  /** A matTooltip on the button shows the hint instead of the native title, and pops up on a plain click. */
+  protected readonly tooltip = inject(MatTooltip, { optional: true, self: true });
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    effect(() => {
+      if (this.tooltip) this.tooltip.message = this.hint();
+    });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
@@ -61,6 +67,7 @@ export class HoldToConfirm {
   protected swallow(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
+    this.tooltip?.show();
   }
 
   protected cancel(): void {

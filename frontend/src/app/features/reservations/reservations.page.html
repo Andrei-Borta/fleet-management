@@ -139,9 +139,11 @@
                         class="compact"
                         data-testid="reject-reservation"
                         [disabled]="busy() !== null"
-                        (click)="act(r, 'reject')"
+                        appHoldToConfirm
+                        [hint]="'Hold to reject this request'"
+                        (confirmed)="act(r, 'reject')"
                         [attr.aria-label]="'Reject reservation ' + r.id"
-                        matTooltip="Reject reservation"
+                        matTooltip
                       >
                         <span
                           class="material-symbols-rounded phone-icon"
@@ -170,9 +172,11 @@
                         class="compact"
                         [disabled]="busy() !== null"
                         data-testid="cancel-reservation"
-                        (click)="act(r, 'cancel')"
+                        appHoldToConfirm
+                        [hint]="'Hold to cancel this reservation'"
+                        (confirmed)="act(r, 'cancel')"
                         [attr.aria-label]="'Cancel reservation ' + r.id"
-                        matTooltip="Cancel reservation"
+                        matTooltip
                       >
                         <span
                           class="material-symbols-rounded phone-icon"
