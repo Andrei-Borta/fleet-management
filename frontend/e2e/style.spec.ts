@@ -82,3 +82,46 @@ test('headings use the guide weights (h1 and h3 600, h2 500)', async ({ page }) 
   );
   expect(weights).toEqual(['600', '500', '600']);
 });
+
+test('square top bar buttons keep square hover and focus layers, and the count stays above the ring', async ({
+  page,
+}) => {
+  await page.goto('/dashboard');
+  const shapes = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.icon-box')].map((button) => {
+      const radius = getComputedStyle(button).borderTopLeftRadius;
+      const layers = [...button.querySelectorAll('.mat-mdc-button-persistent-ripple, .mat-focus-indicator')];
+      return layers.every((layer) => getComputedStyle(layer).borderTopLeftRadius === radius);
+    }),
+  );
+  expect(shapes.length).toBeGreaterThan(1);
+  expect(shapes).toEqual(shapes.map(() => true));
+  const bell = page.getByRole('button', { name: /Notifications/ });
+  await bell.focus();
+  const count = page.locator('.unread-count');
+  if (await count.count()) {
+    const onTop = await count.evaluate((badge) => {
+      const box = badge.getBoundingClientRect();
+      return document.elementFromPoint(box.left + box.width / 2, box.bottom - 2)?.closest('.unread-count') !== null;
+    });
+    expect(onTop).toBe(true);
+    expect(await count.evaluate((el) => Number(getComputedStyle(el).zIndex))).toBeGreaterThan(0);
+  }
+});
+
+test('icon-only arrow buttons centre their icon', async ({ page }) => {
+  await page.goto('/calendar');
+  const offsets = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.mat-mdc-outlined-button')]
+      .filter((b) => b.querySelector('.mdc-button__label > .material-symbols-rounded:only-child'))
+      .map((b) => {
+        const box = b.getBoundingClientRect();
+        const icon = b.querySelector('.material-symbols-rounded')!.getBoundingClientRect();
+        const dx = Math.abs(icon.left + icon.width / 2 - (box.left + box.width / 2));
+        const dy = Math.abs(icon.top + icon.height / 2 - (box.top + box.height / 2));
+        return { square: Math.abs(box.width - box.height) < 0.5, centred: dx < 0.5 && dy < 0.5 };
+      }),
+  );
+  expect(offsets.length).toBeGreaterThan(1);
+  expect(offsets).toEqual(offsets.map(() => ({ square: true, centred: true })));
+});

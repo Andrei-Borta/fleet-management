@@ -745,8 +745,32 @@ html {
 // Material draws its strong focus ring on any focus. Menus focus their first item on open and tabs keep
 // focus after a click: show the ring only when the keyboard put focus there.
 .mat-mdc-menu-item.mat-focus-indicator:not(.cdk-keyboard-focused)::before,
-.mat-focus-indicator.cdk-mouse-focused::before {
+.mat-focus-indicator.cdk-mouse-focused::before,
+.cdk-mouse-focused > .mat-focus-indicator::before,
+.cdk-touch-focused > .mat-focus-indicator::before {
   display: none;
+}
+
+// Square icon buttons keep square hover, ripple and focus layers (Material draws them round).
+.mat-mdc-icon-button.icon-box,
+.mat-mdc-outlined-button.icon-only {
+  .mat-mdc-button-persistent-ripple,
+  .mat-mdc-button-ripple,
+  .mat-focus-indicator {
+    border-radius: inherit;
+  }
+}
+
+// Icon-only stroked buttons (carousel and calendar arrows, pagers): square, icon centred.
+.mat-mdc-outlined-button:has(> .mdc-button__label > .material-symbols-rounded:only-child) {
+  --mat-button-outlined-horizontal-padding: 0;
+  aspect-ratio: 1;
+  padding: 0;
+
+  > .mdc-button__label {
+    display: grid;
+    place-items: center;
+  }
 }
 
 // Leaflet popups on the fleet map (features/map/fleet-map.ts): an island like the rest of the app,
@@ -871,7 +895,8 @@ html {
     min-height: var(--target-min);
   }
 
-  main .mat-mdc-icon-button {
+  main .mat-mdc-icon-button,
+  main .mat-mdc-outlined-button:has(> .mdc-button__label > .material-symbols-rounded:only-child) {
     min-width: var(--target-min);
   }
 }

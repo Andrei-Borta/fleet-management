@@ -92,7 +92,9 @@ td {
 .machine-head {
   position: sticky;
   left: 0;
-  z-index: 3;
+  // Material writes an inline z-index on sticky cells; the machine column must stay above the event
+  // labels (z-index 2) that run across the day cells while the timeline scrolls.
+  z-index: 4 !important;
   width: 220px;
   padding: 0 var(--space-3);
   background: var(--color-surface);
@@ -392,4 +394,9 @@ tr.mat-mdc-row {
   .lane-gap {
     height: var(--target-min);
   }
+}
+
+// The header machine cell stays above the body machine cells when the table scrolls under it.
+th.mat-mdc-header-cell.machine-head {
+  z-index: 5 !important;
 }
