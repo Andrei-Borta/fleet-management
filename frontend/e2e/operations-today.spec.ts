@@ -323,3 +323,42 @@ test('a failed submit keeps every answer and the card', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(card(page, 'Machine 1')).toContainText('Not checked');
 });
+
+// --- View check and Check again ---------------------------------------------------------------
+
+async function openView(page: Page, saved: unknown[]) {
+  await mockOps(page, { equipment: [machine(1)], checklists: saved });
+  await page.goto('/operations');
+  await card(page, 'Machine 1').getByRole('button', { name: 'View check' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Machine 1' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test('view check shows the answers read-only', async ({ page }) => {
+  const dialog = await openView(page, [checklist(9, 1)]);
+  for (const item of ITEMS) {
+    await expect(row(dialog, item.name)).toHaveAttribute('data-answer', 'ok');
+    await expect(row(dialog, item.name).getByRole('button')).toHaveCount(0);
+  }
+  await expect(dialog.getByRole('button', { name: /^Submit/ })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Check again' })).toBeVisible();
+});
+
+test('check again starts a blank checklist for the same machine', async ({ page }) => {
+  const saved: unknown[] = [checklist(9, 1)];
+  const dialog = await openView(page, saved);
+  await dialog.getByRole('button', { name: 'Check again' }).click();
+  await expect(dialog.getByTestId('check-progress')).toHaveText('0 of 6 checked');
+  await expect(answer(dialog, 'Brakes', 'OK')).toBeFocused();
+  let body: { equipment_id?: number } = {};
+  await page.route('**/api/v1/operations/checklists', async (route) => {
+    body = route.request().postDataJSON() as { equipment_id: number };
+    saved.push(checklist(10, 1));
+    await route.fulfill({ status: 201, json: checklist(10, 1) });
+  });
+  await answerAll(dialog);
+  await dialog.getByRole('button', { name: 'Submit checklist' }).click();
+  await expect(dialog).toBeHidden();
+  expect(body.equipment_id).toBe(1);
+});

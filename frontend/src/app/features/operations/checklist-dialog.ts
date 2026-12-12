@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -53,9 +53,20 @@ export class ChecklistDialog {
   private readonly dialogRef = inject<MatDialogRef<ChecklistDialog, ChecklistRead>>(MatDialogRef);
   private readonly api = inject(OperationsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly today = localToday();
-  protected readonly answers = signal<Answer[]>(blank());
+  /** 'view' shows today's saved checklist read-only; 'answer' takes a new one. */
+  protected readonly mode = signal<'answer' | 'view'>(this.data.view ? 'view' : 'answer');
+  protected readonly answers = signal<Answer[]>(
+    this.data.view
+      ? CHECKLIST_ITEMS.map((item) => ({
+          ...item,
+          ok: this.data.view?.items.find((saved) => saved.name === item.name)?.ok ?? null,
+        }))
+      : blank(),
+  );
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly critical = computed(() => this.answers().filter((item) => item.critical));
@@ -68,8 +79,18 @@ export class ChecklistDialog {
       .map((item) => item.name),
   );
 
+  /** Starts a fresh checklist for the same machine, e.g. after a repair. */
+  protected checkAgain(): void {
+    this.answers.set(blank());
+    this.mode.set('answer');
+    // The button that had focus is gone: start the operator on the first answer.
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.answer')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
   protected setAnswer(name: string, ok: boolean): void {
-    if (this.saving()) return;
+    if (this.saving() || this.mode() === 'view') return;
     this.answers.update((items) => items.map((item) => (item.name === name ? { ...item, ok } : item)));
   }
 

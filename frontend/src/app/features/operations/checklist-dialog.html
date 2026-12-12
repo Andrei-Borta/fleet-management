@@ -3,13 +3,19 @@
   [heading]="data.machine.name"
   [subtitle]="'Safety check · ' + (today | date: 'dd MMM yyyy')"
 >
-  <p class="check-progress num" data-testid="check-progress" [class.done]="complete()">
-    {{ answered() }} of {{ answers().length }} checked
-  </p>
+  @if (mode() === 'answer') {
+    <p class="check-progress num" data-testid="check-progress" [class.done]="complete()">
+      {{ answered() }} of {{ answers().length }} checked
+    </p>
+  } @else {
+    <p class="check-progress done">Checked today. Answers are shown as they were saved.</p>
+  }
 
   <section class="edit-section">
     <h3>Critical</h3>
-    <p class="section-hint">Hold an answer for a second to confirm it.</p>
+    @if (mode() === 'answer') {
+      <p class="section-hint">Hold an answer for a second to confirm it.</p>
+    }
     @for (item of critical(); track item.name) {
       <fieldset
         class="check-row"
@@ -18,6 +24,7 @@
       >
         <legend>{{ item.name }}</legend>
         <ng-container *ngTemplateOutlet="state; context: { $implicit: item }" />
+        @if (mode() === 'answer') {
         <span class="answers">
           <button
             mat-stroked-button
@@ -42,6 +49,7 @@
             Not OK
           </button>
         </span>
+        }
       </fieldset>
     }
   </section>
@@ -56,6 +64,7 @@
       >
         <legend>{{ item.name }}</legend>
         <ng-container *ngTemplateOutlet="state; context: { $implicit: item }" />
+        @if (mode() === 'answer') {
         <span class="answers">
           <button
             mat-stroked-button
@@ -76,6 +85,7 @@
             Not OK
           </button>
         </span>
+        }
       </fieldset>
     }
   </section>
@@ -91,7 +101,9 @@
   </ng-template>
 
   <ng-container editActions>
-    @if (complete()) {
+    @if (mode() === 'view') {
+      <button mat-flat-button type="button" (click)="checkAgain()">Check again</button>
+    } @else if (complete()) {
       @if (failures().length) {
         <p class="block-warning" role="alert" data-testid="block-warning">
           <strong>Do not operate this machine.</strong> Submitting blocks it because
