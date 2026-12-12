@@ -1,10 +1,16 @@
-// Filters share the bar evenly and go full width on phones.
-.filters-bar mat-form-field {
-  flex: 1 1 12rem;
-  max-width: 18rem;
+// The "Offline only" switch reads as one more chip in the toolbar.
+.offline-filter {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  font-size: var(--text-small);
 
   @media (max-width: 599px) {
-    max-width: none;
+    height: var(--target-min);
+    border-radius: 22px;
   }
 }
 
@@ -40,10 +46,6 @@
     align-items: center;
     gap: var(--space-1);
   }
-}
-
-.offline-filter {
-  align-self: center;
 }
 
 // Same dashed ring as an offline marker on the map.

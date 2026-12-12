@@ -9,21 +9,10 @@
   }
 }
 
+// The period and filters live in the list toolbar above the timeline card, so the loading overlay
+// on the card never covers them.
 .cal-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: 10px var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  // The bar wraps to two rows on phones, taller than the loading overlay's offset:
-  // keep it above the overlay so the period and filter controls work while the calendar loads.
-  position: relative;
-  z-index: 4;
-  background: var(--color-surface);
-  border-start-start-radius: inherit;
-  border-start-end-radius: inherit;
 }
 
 .period-nav {
@@ -58,12 +47,8 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 
-  .compact-field {
-    width: 170px;
-  }
-
-  .view-field {
-    width: 110px;
+  .view-field .mat-mdc-form-field-infix {
+    width: 5rem;
   }
 }
 
@@ -358,13 +343,8 @@ tr.mat-mdc-row {
 }
 
 @media (max-width: 599px) {
-  .cal-filters,
-  .cal-filters .compact-field {
+  .cal-filters {
     width: 100%;
-  }
-
-  .cal-filters .compact-field {
-    flex: 1 1 140px;
   }
 
   .machine-head {

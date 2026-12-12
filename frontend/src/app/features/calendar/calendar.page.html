@@ -1,54 +1,53 @@
 <app-page-header title="Calendar" subtitle="Bookings and maintenance across the fleet" />
+<app-list-toolbar class="cal-bar" [searchable]="false">
+  <div toolbarFilter class="period-nav">
+    <button mat-stroked-button class="nav-btn" (appPress)="navigate(-1)" aria-label="Previous period">
+      <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+    </button>
+    <button mat-stroked-button class="nav-btn today-btn" (appPress)="today()">Today</button>
+    <button mat-stroked-button class="nav-btn" (appPress)="navigate(1)" aria-label="Next period">
+      <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+    </button>
+    <h2 aria-live="polite">
+      {{ days()[0] | date: 'dd MMM yyyy' }} – {{ days().at(-1) | date: 'dd MMM yyyy' }}
+    </h2>
+  </div>
+  <div toolbarFilter class="cal-filters">
+    <mat-form-field appearance="outline" class="chip-field view-field" subscriptSizing="dynamic">
+      <mat-label>View</mat-label>
+      <mat-select [ngModel]="mode()" (ngModelChange)="mode.set($event); load()">
+        <mat-option value="week">Week</mat-option>
+        <mat-option value="month">Month</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="chip-field" subscriptSizing="dynamic">
+      <mat-label>Site</mat-label>
+      <mat-select
+        [canSelectNullableOptions]="true"
+        [ngModel]="site()"
+        (ngModelChange)="site.set($event); load()"
+      >
+        <mat-option [value]="null">All sites</mat-option>
+        @for (s of sites(); track s.id) {
+          <mat-option [value]="s.id">{{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="chip-field" subscriptSizing="dynamic">
+      <mat-label>Equipment type</mat-label>
+      <mat-select [ngModel]="type()" (ngModelChange)="type.set($event); pageIndex.set(0)">
+        <mat-option value="">All types</mat-option>
+        @for (t of types(); track t) {
+          <mat-option [value]="t">{{ t }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+</app-list-toolbar>
 <section class="card table-card cal-card" [attr.aria-busy]="loading()">
   @if (loading()) {
     <app-skeleton class="overlay" style="--overlay-top: var(--space-8)" data-testid="page-loading" label="Loading calendar" />
   }
-  <div class="cal-bar">
-    <div class="period-nav">
-      <button mat-stroked-button class="nav-btn" (appPress)="navigate(-1)" aria-label="Previous period">
-        <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
-      </button>
-      <button mat-stroked-button class="nav-btn today-btn" (appPress)="today()">Today</button>
-      <button mat-stroked-button class="nav-btn" (appPress)="navigate(1)" aria-label="Next period">
-        <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
-      </button>
-      <h2 aria-live="polite">
-        {{ days()[0] | date: 'dd MMM yyyy' }} – {{ days().at(-1) | date: 'dd MMM yyyy' }}
-      </h2>
-    </div>
-    <div class="cal-filters">
-      <mat-form-field appearance="outline" class="compact-field view-field" subscriptSizing="dynamic">
-        <mat-label>View</mat-label>
-        <mat-select [ngModel]="mode()" (ngModelChange)="mode.set($event); load()">
-          <mat-option value="week">Week</mat-option>
-          <mat-option value="month">Month</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" class="compact-field" subscriptSizing="dynamic">
-        <mat-label>Site</mat-label>
-        <mat-select
-          [canSelectNullableOptions]="true"
-          [ngModel]="site()"
-          (ngModelChange)="site.set($event); load()"
-        >
-          <mat-option [value]="null">All sites</mat-option>
-          @for (s of sites(); track s.id) {
-            <mat-option [value]="s.id">{{ s.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" class="compact-field" subscriptSizing="dynamic">
-        <mat-label>Equipment type</mat-label>
-        <mat-select [ngModel]="type()" (ngModelChange)="type.set($event); pageIndex.set(0)">
-          <mat-option value="">All types</mat-option>
-          @for (t of types(); track t) {
-            <mat-option [value]="t">{{ t }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </div>
-  </div>
-
   @if (site() !== null) {
     <p class="cal-note text-caption">
       Maintenance belongs to equipment and is excluded when filtering by site.

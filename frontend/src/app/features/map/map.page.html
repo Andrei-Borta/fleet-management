@@ -1,7 +1,7 @@
 <app-page-header title="Fleet map" subtitle="Last known position of every machine" />
 
-<section class="filters-bar" aria-label="Map filters">
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+<app-list-toolbar [searchable]="false">
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
     <mat-label>Location</mat-label>
     <mat-select
       data-testid="map-location-filter"
@@ -14,7 +14,7 @@
       }
     </mat-select>
   </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
     <mat-label>Type</mat-label>
     <mat-select data-testid="map-type-filter" [ngModel]="type()" (ngModelChange)="type.set($event)">
       <mat-option value="">All types</mat-option>
@@ -23,7 +23,7 @@
       }
     </mat-select>
   </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
     <mat-label>Status</mat-label>
     <mat-select
       data-testid="map-status-filter"
@@ -39,13 +39,14 @@
     </mat-select>
   </mat-form-field>
   <mat-slide-toggle
+    toolbarFilter
     class="offline-filter"
     data-testid="map-offline-filter"
     [checked]="offlineOnly()"
     (change)="offlineOnly.set($event.checked)"
     >Offline only</mat-slide-toggle
   >
-</section>
+</app-list-toolbar>
 
 <section class="card map-card" [attr.aria-busy]="loading()" aria-labelledby="map-card-title">
   <div class="card-header">

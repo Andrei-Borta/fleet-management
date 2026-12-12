@@ -12,6 +12,7 @@ import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
@@ -37,7 +38,7 @@ const OPEN_END = '9999-12-31';
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [Press, Skeleton, 
+  imports: [Press, Skeleton, ListToolbar, 
     MatTableModule,
     MatPaginatorModule,
     DatePipe,

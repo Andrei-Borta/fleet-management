@@ -127,7 +127,8 @@ test('event details support keyboard access and return focus', async ({ page }) 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.cdk-overlay-pane')).toHaveCount(0);
+  // Focus returning to the event may open its tooltip, so check the dialog itself is gone.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(event).toBeFocused();
 });
 
@@ -260,4 +261,14 @@ test('the period and filter controls stay usable above the loading overlay on a 
   } finally {
     release();
   }
+});
+
+test('the period and filters sit in the list toolbar above the timeline', async ({ page }) => {
+  await page.goto('/calendar');
+  const toolbar = page.locator('app-list-toolbar');
+  await expect(toolbar.getByRole('combobox', { name: 'View', exact: true })).toBeVisible();
+  await expect(toolbar.getByRole('combobox', { name: 'Equipment type', exact: true })).toBeVisible();
+  await expect(toolbar.getByRole('combobox', { name: 'Site', exact: true })).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Next period' })).toBeVisible();
+  await expect(page.locator('.timeline app-equipment-image').first()).toBeVisible();
 });
