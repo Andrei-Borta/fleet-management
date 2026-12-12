@@ -122,12 +122,18 @@ matters on site, and four one-second holds per machine are cheap.
      - If today's latest checklist has failed critical items, the card names them (e.g. "Brakes,
        Lights and indicators"). Otherwise it reads "Open critical defect".
      - The card's action is "View machine", a link to `/equipment/:id`, where its defects show.
-  2. **Checked** if a checklist exists for today and all of its critical items passed.
-     - The badge says "Checked" with the time of the latest one.
+  2. **Checked** if today's latest checklist passed all of its critical items.
+     - The badge says "Checked today". There is no time: checklists store a date but no
+       timestamp, and adding one would need a migration, which is out of scope (builder call).
      - The action is "View check".
-  3. **Not checked** otherwise.
+  3. **Not checked** otherwise. This includes a machine that has been repaired since today's
+     failed check: it is no longer `defective`, so it needs a new check.
      - The badge says "Not checked".
      - The action is "Start check".
+- **Today's latest checklist** for a machine is the one with the highest `id` among today's (the
+  API lists them newest first). Only the latest counts. An earlier failed check today is history.
+- **A machine that is `defective` for any reason**, including a defect reported elsewhere, can't be
+  checked from the board until Maintenance clears it. It is out of service either way.
 - **Machines in service** (status `in_service`) show as usual. Checking them is allowed; the
   backend decides what happens.
 - **Every card has "Log hours"** as a second action.
@@ -138,7 +144,11 @@ matters on site, and four one-second holds per machine are cheap.
   - A failure shows an error with "Try again".
   - With no active machines: "There is no active equipment to check."
   - When filters match nothing: "No machines match" with "Clear filters".
-- **Data:** on load, three requests run in parallel: `GET /equipment`,
+- **"Today"** is the browser's local date. It's used for both the board query and the posted
+  checklist. The board refetches when the tab becomes visible again and the date has changed, so a
+  page left open overnight doesn't show yesterday.
+- **Data:** on load, three requests run in parallel: `GET /equipment` (not paginated: it returns
+  every machine),
   `GET /operations/checklists?date=<today>` and `GET /operations/usage`, with today's hours summed
   in the browser. After a submit or a log, the board updates that machine at once, then re-fetches
   quietly.
@@ -162,6 +172,9 @@ Opened with `editDialogConfig(data, false)`, so it's full screen on phones.
     with "Not OK".
   - A plain tap or click only shows the hint.
   - To change an answer, hold the other button.
+- **Item names and critical flags** stay exactly as in today's `daily-checklist.ts` (Brakes; Lights
+  and indicators; Fluid or hydraulic leaks; Tires or tracks are critical; Horn and warning signals;
+  Mirrors and visibility are not). View check and the Blocked card read the posted names back.
 - **Other items:** a single tap on OK or Not OK (a segmented toggle), as now.
 - **Progress:** "4 of 6 checked", in the frame subtitle area or at the top of the body.
 - **Warning:** as soon as any critical item is Not OK, a warning sits beside the footer: "Do not
@@ -173,8 +186,8 @@ Opened with `editDialogConfig(data, false)`, so it's full screen on phones.
   - While saving, the button shows progress. On success the dialog closes, a snackbar says
     "Safety check saved" or "Machine blocked and reported to maintenance", and the card updates.
   - On failure the answers stay and the error interceptor reports it.
-- **"View check":** the same frame, read-only. Answers appear as results, not buttons, with the
-  time of the check and a "Check again" button that starts a blank checklist for the same
+- **"View check":** the same frame, read-only. Answers appear as results, not buttons, with a
+  "Check again" button that starts a blank checklist for the same
   machine. A second checklist the same day is allowed (for example after a repair), and the
   latest one counts.
 
@@ -194,6 +207,8 @@ Opened with `editDialogConfig(data, false)`, so it's full screen on phones.
 
 The existing usage-log content, minus its form (logging now starts from a card):
 
+- **Data:** one `GET /operations/usage` loads every entry. The filters, totals, per-machine rows
+  and paging are computed in the browser, as the current usage log does.
 - **Toolbar:** equipment and site filter chips, with no search.
 - **Totals by machine and site:** a card list of rows (illustration, name, site, entries, hours,
   fuel).
@@ -206,7 +221,8 @@ Rewrite `e2e/operations-checklist.spec.ts` and `e2e/operations-usage.spec.ts`, w
 They must at least cover:
 
 - **The board:**
-  - status per machine (Not checked, Checked with a time, Blocked naming its items);
+  - status per machine (Not checked, Checked today, Blocked naming its items, and a repaired
+    machine whose latest check failed showing Not checked);
   - the status and site chips, search and sort;
   - retired machines left out;
   - the empty, error and no-match states.
