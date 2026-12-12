@@ -29,6 +29,7 @@ import { MaintenanceService } from '../maintenance/maintenance.service';
 import { FleetPeriod, FleetStats } from './dashboard.models';
 import { DashboardService, fleetPeriod, FleetPeriodPreset } from './dashboard.service';
 import { PendingRequestsWidget } from './pending-requests.widget';
+import { FleetMapWidget } from './fleet-map.widget';
 import { ServiceDueWidget } from './service-due.widget';
 import { ServiceForecastWidget } from './service-forecast.widget';
 import { OperatingCostsWidget } from './operating-costs.widget';
@@ -60,7 +61,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
   selector: 'app-dashboard-page',
   imports: [
     PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
-    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
+    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, FleetMapWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
   providers: [provideCharts({
@@ -166,7 +167,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
       }
     </section>
     <div class="dash-grid">
-      <app-service-due-widget class="span-7" />
+      <app-fleet-map-widget class="span-7" />
       @if (fleet(); as data) {
           <section class="card fleet-status span-5" aria-labelledby="status-heading">
             <div class="card-header">
@@ -256,7 +257,10 @@ const CAROUSEL_INTERVAL_MS = 7000;
       }
       <app-pending-requests-widget class="span-5" />
       @if (roles.can('maintenance.manage')) {
-        <app-service-forecast-widget class="span-12" />
+        <app-service-forecast-widget class="span-7" />
+        <app-service-due-widget class="span-5" />
+      } @else {
+        <app-service-due-widget class="span-12" />
       }
     </div>
     <app-operating-costs-widget class="costs-summary" />

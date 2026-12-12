@@ -481,3 +481,32 @@ for (const width of [375, 1440]) {
     }
   });
 }
+
+test('the fleet map sits beside fleet status and service due moves next to the forecast', async ({ page }) => {
+  await page.route('**/api/v1/logistics/positions/latest', (route) =>
+    route.fulfill({
+      json: [
+        { equipment_id: 1, equipment_name: 'CAT 320', equipment_status: 'available', location: null, lat: 44.43, lng: 26.1, recorded_at: '2026-12-12T08:00:00Z' },
+        { equipment_id: 2, equipment_name: 'Liebherr', equipment_status: 'defective', location: null, lat: 44.45, lng: 26.12, recorded_at: '2026-12-12T08:00:00Z' },
+      ],
+    }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/dashboard');
+  const map = page.getByRole('region', { name: 'Fleet map' });
+  await expect(map.getByTestId('fleet-map')).toBeVisible();
+  await expect(map.getByTestId('dashboard-map-count')).toHaveText('2');
+  await expect(map.getByRole('link', { name: 'Open map' })).toHaveAttribute('href', '/map');
+  const status = page.getByRole('region', { name: /Fleet status/ });
+  await expect(status).toBeVisible();
+  const [mapBox, statusBox] = [await map.boundingBox(), await status.boundingBox()];
+  expect(Math.abs(mapBox!.y - statusBox!.y)).toBeLessThan(2);
+  expect(mapBox!.x).toBeLessThan(statusBox!.x);
+  const forecast = page.getByRole('region', { name: /Service forecast/ });
+  const due = page.getByRole('region', { name: 'Service due' });
+  await expect(forecast).toBeVisible();
+  await expect(due.getByTestId('dashboard-service-due-item').first()).toBeVisible();
+  const [forecastBox, dueBox] = [await forecast.boundingBox(), await due.boundingBox()];
+  expect(Math.abs(forecastBox!.y - dueBox!.y)).toBeLessThan(2);
+  expect(dueBox!.x).toBeGreaterThan(forecastBox!.x);
+});
