@@ -396,7 +396,7 @@ tr.mat-mdc-row {
   }
 }
 
-// The header machine cell stays above the body machine cells when the table scrolls under it.
+// The corner cell (sticky top and left) stays above the scrolled day headers (Material gives those 100).
 th.mat-mdc-header-cell.machine-head {
-  z-index: 5 !important;
+  z-index: 101 !important;
 }

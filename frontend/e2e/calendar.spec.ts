@@ -216,3 +216,19 @@ test('a focused event bar passes under the machine column when the timeline scro
   });
   expect(hit).toBe('machine');
 });
+
+test('the Machine header cell stays above the day headers when the timeline scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/calendar');
+  await page.getByRole('combobox', { name: 'View', exact: true }).click();
+  await page.getByRole('option', { name: 'Month', exact: true }).click();
+  await expect(page.locator('.cdk-overlay-backdrop')).toHaveCount(0);
+  const timeline = page.getByRole('region', { name: /Fleet timeline/ });
+  const hit = await timeline.evaluate((el) => {
+    el.scrollLeft = 400;
+    const corner = el.querySelector('th.mat-mdc-header-cell.machine-head')!.getBoundingClientRect();
+    const target = document.elementFromPoint(corner.right - 10, corner.top + corner.height / 2);
+    return target?.closest('.machine-head') ? 'machine' : (target?.textContent?.trim() ?? 'none');
+  });
+  expect(hit).toBe('machine');
+});
