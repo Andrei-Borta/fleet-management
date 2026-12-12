@@ -1,6 +1,7 @@
 // Global styles. Only tokens, theme and the shared utility classes from docs/STYLE_GUIDE.md live here.
 @use 'styles/tokens';
 @use 'styles/theme';
+@use 'styles/edit-frame';
 
 *,
 *::before,

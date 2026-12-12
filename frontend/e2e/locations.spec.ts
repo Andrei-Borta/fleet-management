@@ -326,3 +326,73 @@ test('locations can be filtered by kind and searched', async ({ page }) => {
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Main depot');
 });
+
+test('placing the depot pin fills the coordinates', async ({ page }) => {
+  let sent: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/locations', (route) => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ json: depot({ ...sent, id: 9, boundary: null }) });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.goto('/locations');
+  await page.getByRole('button', { name: 'Add depot', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Click the map to move the pin')).toBeVisible();
+  await dialog.getByTestId('location-picker').click();
+  const lat = dialog.getByRole('spinbutton', { name: 'Latitude' });
+  const lng = dialog.getByRole('spinbutton', { name: 'Longitude' });
+  await expect(lat).toHaveValue(/^44\.\d{1,6}$/);
+  await expect(lng).toHaveValue(/^26\.\d{1,6}$/);
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('North depot');
+  await dialog.getByRole('textbox', { name: 'Address' }).fill('Ring road 1');
+  await dialog.getByRole('button', { name: 'Save depot' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent).toMatchObject({ name: 'North depot', address: 'Ring road 1' });
+  expect(typeof sent!['lat']).toBe('number');
+  expect(typeof sent!['lng']).toBe('number');
+});
+
+test('typed coordinates move the pin and invalid ones do not', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [depot()] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.goto('/locations');
+  await page.getByRole('button', { name: 'Edit depot Main depot' }).click();
+  const dialog = page.getByRole('dialog');
+  const picker = dialog.getByTestId('location-picker');
+  await expect(picker).toHaveAttribute('data-pin', '44.4095,26.2018');
+  // The pin is drawn inside the map, at its centre.
+  const area = (await picker.boundingBox())!;
+  const pin = (await picker.locator('.picker-pin').boundingBox())!;
+  expect(Math.abs(pin.x + pin.width / 2 - (area.x + area.width / 2))).toBeLessThan(4);
+  expect(pin.y + pin.height).toBeGreaterThan(area.y + area.height / 2 - 4);
+  expect(pin.y + pin.height).toBeLessThan(area.y + area.height / 2 + 4);
+  await dialog.getByRole('spinbutton', { name: 'Latitude' }).fill('44.5');
+  await expect(picker).toHaveAttribute('data-pin', '44.5,26.2018');
+  await dialog.getByRole('spinbutton', { name: 'Latitude' }).fill('95');
+  await dialog.getByRole('spinbutton', { name: 'Latitude' }).blur();
+  await expect(dialog.getByText('Enter -90 to 90 with up to 6 decimal places.')).toBeVisible();
+  await expect(picker).toHaveAttribute('data-pin', '44.5,26.2018');
+  expect(errors).toEqual([]);
+});
+
+test('the depot dialog uses the side-by-side layout', async ({ page }) => {
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [depot()] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/locations');
+  await page.getByRole('button', { name: 'Edit depot Main depot' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit depot' });
+  await expect(dialog.getByRole('heading', { name: 'Edit depot' })).toBeVisible();
+  const name = dialog.getByRole('textbox', { name: 'Name' });
+  const picker = dialog.getByTestId('location-picker');
+  expect((await picker.boundingBox())!.x).toBeGreaterThan((await name.boundingBox())!.x);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect
+    .poll(async () => (await picker.boundingBox())!.y < (await name.boundingBox())!.y)
+    .toBe(true);
+});

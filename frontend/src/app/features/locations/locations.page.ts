@@ -25,6 +25,7 @@ import { PageHeader } from '../../shared/page-header/page-header';
 import { RowCard } from '../../shared/row-card/row-card';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { DepotDialog } from './depot-dialog';
+import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { Location, LocationKind } from './locations.models';
 import { LocationsService } from './locations.service';
 
@@ -138,11 +139,7 @@ export class LocationsPage {
   protected edit(location: Location | null = null): void {
     if (location?.kind === 'site' || !this.roles.can('locations.manage')) return;
     this.dialog
-      .open<DepotDialog, Location | null, Location>(DepotDialog, {
-        data: location,
-        width: '560px',
-        maxWidth: 'calc(100vw - 32px)',
-      })
+      .open<DepotDialog, Location | null, Location>(DepotDialog, editDialogConfig(location, true))
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((saved) => {

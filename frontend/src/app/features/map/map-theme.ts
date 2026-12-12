@@ -48,6 +48,17 @@ export const QUIET: Record<'light' | 'dark', MapPalette> = {
 
 export const BASE_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 
+/** Bucharest: where the fleet operates, shown while there is nothing else to frame. */
+export const MAP_HOME: [number, number] = [26.1025, 44.4268];
+
+// Exactly the credit OpenFreeMap's style carries, so MapLibre shows it once; set here as well so it
+// stays visible if the style ever drops it.
+export const MAP_ATTRIBUTION =
+  '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> ' +
+  '<a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> ' +
+  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+
+
 type LayerKind = keyof MapPalette | 'label';
 
 /** What a base-style layer draws, guessed from its type and id (OpenMapTiles layer names). */
