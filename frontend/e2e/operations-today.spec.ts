@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
 import { holdToConfirm } from './support/hold';
 
@@ -418,4 +419,58 @@ test('logging validates hours and fuel', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByText('Enter 0–24 hours with up to two decimal places.')).toBeVisible();
   await expect(dialog.getByText('Enter non-negative liters with up to two decimal places.')).toBeVisible();
+});
+
+// --- Phones and roles -------------------------------------------------------------------------
+
+for (const theme of ['light', 'dark']) {
+  test(`the today board and checklist fit a 375px screen in ${theme} mode`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('fleet.theme', value), theme);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await mockOps(page, { equipment: [machine(1), machine(2, { status: 'defective' })], checklists: [checklist(1, 2, ['Brakes'])] });
+    await page.goto('/operations');
+    await expect(cards(page)).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await card(page, 'Machine 1').getByRole('button', { name: 'Start check' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Machine 1' });
+    await expect(answer(dialog, 'Brakes', 'OK')).toBeFocused();
+    const surface = await page.locator('.edit-dialog-panel').boundingBox();
+    expect(surface).toMatchObject({ x: 0, y: 0, width: 375, height: 812 });
+    for (const button of await dialog.locator('.answer').all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 640 }, isMobile: true, hasTouch: true });
+
+  test('a touch scroll that starts on a hold button scrolls instead of answering', async ({ page }) => {
+    const dialog = await openCheck(page);
+    const body = dialog.locator('.edit-body');
+    // A button near the top, so the finger lands on screen with room to scroll.
+    const ok = answer(dialog, 'Lights and indicators', 'OK');
+    const box = (await ok.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(640);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - step * 25 }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(1300);
+    expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await expect(row(dialog, 'Lights and indicators')).not.toHaveAttribute('data-answer', /.+/);
+  });
+});
+
+test('an operator lands on the Today board', async ({ page }) => {
+  await mockOps(page, { equipment: [machine(1)] });
+  await page.goto('/operations');
+  await loginAs(page, 'operator');
+  await expect(page).toHaveURL(/\/operations$/);
+  await expect(cards(page)).toHaveCount(1);
 });

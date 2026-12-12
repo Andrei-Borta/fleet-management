@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 // Shared UI (#18) and HTTP error handling (#19), driven through the dev-only /dev/ui-kit page.
 // The probe endpoint does not exist on the backend: every response below is mocked.
@@ -197,4 +198,13 @@ test('the kit shows the list and edit pieces', async ({ page }) => {
   for (const selector of ['app-list-toolbar', 'app-row-card', 'app-mini-map', 'app-edit-frame']) {
     await expect(page.locator(selector).first()).toBeVisible();
   }
+});
+
+test('the kit shows a hold answer row', async ({ page }) => {
+  const row = page.getByRole('group', { name: 'Brakes', exact: true });
+  await expect(row).toHaveClass(/check-row/);
+  const ok = row.getByRole('button', { name: 'OK', exact: true });
+  await expect(ok).toHaveAccessibleDescription('Hold to confirm Brakes are OK');
+  await holdToConfirm(ok);
+  await expect(row).toHaveAttribute('data-answer', 'ok');
 });
