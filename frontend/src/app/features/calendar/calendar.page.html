@@ -1,7 +1,7 @@
 <app-page-header title="Calendar" subtitle="Bookings and maintenance across the fleet" />
 <section class="card table-card cal-card" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <mat-progress-bar data-testid="page-loading" mode="indeterminate" />
+    <app-skeleton class="overlay" style="--overlay-top: var(--space-8)" data-testid="page-loading" label="Loading calendar" />
   }
   <div class="cal-bar">
     <div class="period-nav">

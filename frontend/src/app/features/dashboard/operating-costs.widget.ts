@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -14,18 +14,18 @@ const PAGE_SIZE = 6;
 
 @Component({
   selector: 'app-operating-costs-widget',
-  imports: [MatButtonModule, MatProgressBarModule, RouterLink],
+  imports: [Skeleton, MatButtonModule, RouterLink],
   template: `
     <section class="card costs-card" aria-labelledby="operating-costs-heading" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        <mat-progress-bar class="card-progress" mode="indeterminate" aria-label="Loading operating costs" />
-      }
       <div class="card-header">
         <span class="card-icon material-symbols-rounded" aria-hidden="true">account_balance_wallet</span>
         <h2 id="operating-costs-heading">Operating costs</h2>
         <span class="spacer"></span>
         <a class="header-link" routerLink="/dashboard/costs">All sites<span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></a>
       </div>
+      @if (loading()) {
+        <app-skeleton label="Loading operating costs" />
+      }
       @if (failed()) {
         <div class="empty-state">
           <p>Operating costs could not be loaded.</p>

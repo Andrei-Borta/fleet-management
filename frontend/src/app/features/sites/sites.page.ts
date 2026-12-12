@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -19,14 +19,13 @@ import { SitesService } from './sites.service';
 
 @Component({
   selector: 'app-sites-page',
-  imports: [
+  imports: [Skeleton, 
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
     MatButtonModule,
     MatButtonToggleModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     PageHeader,
     RouterLink,

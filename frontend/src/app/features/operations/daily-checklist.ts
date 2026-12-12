@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 
@@ -32,12 +32,11 @@ const CHECKLIST_ITEMS: SafetyItem[] = [
 
 @Component({
   selector: 'app-daily-checklist',
-  imports: [
+  imports: [Skeleton, 
     DatePipe,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     MatSelectModule,
   ],
   templateUrl: './daily-checklist.html',

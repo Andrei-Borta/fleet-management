@@ -1,8 +1,8 @@
 <h2 mat-dialog-title>Request transfer</h2>
 <form [formGroup]="form" (ngSubmit)="save()" data-testid="transfer-request-form">
   <mat-dialog-content>
-    @if (loading() || saving()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading transfer form" />
+    @if (loading()) {
+      <app-skeleton label="Loading transfer form" />
     }
     @if (failed()) {
       <div class="empty-state">

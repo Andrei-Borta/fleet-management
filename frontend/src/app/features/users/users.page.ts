@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTableModule } from '@angular/material/table';
 import { filter, finalize } from 'rxjs';
 
@@ -22,12 +22,11 @@ import { UsersService } from './users.service';
 
 @Component({
   selector: 'app-users-page',
-  imports: [
+  imports: [Skeleton, 
     HoldToConfirm,
     MatButtonModule,
     MatMenuModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     PageHeader,
     StatusBadge,

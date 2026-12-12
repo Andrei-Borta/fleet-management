@@ -7,7 +7,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { forkJoin, finalize } from 'rxjs';
 import { asConflict } from '../../core/api-error';
@@ -26,7 +26,7 @@ import { ReservationsService } from './reservations.service';
 
 @Component({
   selector: 'app-reservations-page',
-  imports: [
+  imports: [Skeleton, 
     HoldToConfirm,
     EquipmentImage,
     FormsModule,
@@ -37,7 +37,6 @@ import { ReservationsService } from './reservations.service';
     MatTabsModule,
     MatTooltipModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     RouterLink,
     PageHeader,
     StatusBadge,

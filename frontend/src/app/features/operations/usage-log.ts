@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { finalize, forkJoin } from 'rxjs';
@@ -30,7 +30,7 @@ interface UsageGroup {
 
 @Component({
   selector: 'app-usage-log',
-  imports: [
+  imports: [Skeleton, 
     EquipmentImage,
     DatePipe,
     DecimalPipe,
@@ -38,7 +38,6 @@ interface UsageGroup {
     MatFormFieldModule,
     MatInputModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatSelectModule,
     MatTableModule,
     ReactiveFormsModule,

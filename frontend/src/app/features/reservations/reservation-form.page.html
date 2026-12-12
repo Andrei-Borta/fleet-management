@@ -8,7 +8,7 @@
   [attr.data-save-failed]="saveFailed()"
 >
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading reservation form" />
+    <app-skeleton label="Loading reservation form" />
   } @else if (failed()) {
     <div class="empty-state">
       <p>Reservation form could not be loaded.</p>
@@ -192,7 +192,7 @@
                 Choose a valid date range to check availability.
               </p>
             } @else if (availability() === 'loading') {
-              <mat-progress-bar mode="indeterminate" aria-label="Checking equipment availability" />
+              <app-skeleton label="Checking equipment availability" />
             } @else if (availability() === 'failed') {
               <p class="text-muted" role="status">Availability could not be checked.</p>
               <button mat-stroked-button type="button" (click)="retryEquipmentAvailability()">

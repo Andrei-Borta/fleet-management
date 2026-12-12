@@ -1,6 +1,6 @@
 <div class="inbox" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <mat-progress-bar data-testid="transfers-loading" mode="indeterminate" />
+    <app-skeleton class="overlay" style="--overlay-top: var(--space-8)" data-testid="transfers-loading" label="Loading transfers" />
   }
   <mat-tab-group
     class="card-tabs sub-tabs"

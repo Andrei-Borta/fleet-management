@@ -8,7 +8,7 @@
 
 <section class="card table-card" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading locations" />
+    <app-skeleton label="Loading locations" />
   } @else if (failed()) {
     <div class="empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">error</span>

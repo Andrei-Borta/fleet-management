@@ -60,7 +60,7 @@
     }
   </div>
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading fleet map" />
+    <app-skeleton label="Loading fleet map" shape="block" />
   } @else if (failed()) {
     <div class="empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">error</span>

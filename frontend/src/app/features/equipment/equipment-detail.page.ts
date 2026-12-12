@@ -4,7 +4,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -25,13 +25,12 @@ import { serviceDueInDays } from './service-due-days';
 
 @Component({
   selector: 'app-equipment-detail-page',
-  imports: [
+  imports: [Skeleton, 
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
     EquipmentHero,
     MatButtonModule,
-    MatProgressBarModule,
     MatTabsModule,
     PageHeader,
     RouterLink,

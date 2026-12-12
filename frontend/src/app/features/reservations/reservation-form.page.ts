@@ -8,6 +8,7 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, finalize, forkJoin, map, merge, of, startWith, Subject, switchMap } from 'rxjs';
@@ -24,7 +25,7 @@ import { ReservationsService } from './reservations.service';
 
 @Component({
   selector: 'app-reservation-form-page',
-  imports: [
+  imports: [Skeleton, 
     DatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSelectModule,
     OverlayModule, PageHeader, ReactiveFormsModule, RouterLink, StatusBadge,
   ],

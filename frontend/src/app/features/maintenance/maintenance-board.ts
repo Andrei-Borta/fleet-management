@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, output, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin, Subscription } from 'rxjs';
 
@@ -27,12 +27,11 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
 /** Open defects waiting for a repair, and interventions by status (mechanic view). */
 @Component({
   selector: 'app-maintenance-board',
-  imports: [
+  imports: [Skeleton, 
     HoldToConfirm,
     CurrencyPipe,
     DatePipe,
     MatButtonModule,
-    MatProgressBarModule,
     RouterLink,
     EquipmentImage,
     TitleCasePipe,
@@ -40,7 +39,7 @@ const COLUMNS: { status: InterventionStatus; title: string; tone: string }[] = [
   template: `
     @if (loading()) {
       <section class="card full">
-        <mat-progress-bar mode="indeterminate" aria-label="Loading maintenance" />
+        <app-skeleton label="Loading maintenance" />
       </section>
     } @else if (failed()) {
       <section class="card full">

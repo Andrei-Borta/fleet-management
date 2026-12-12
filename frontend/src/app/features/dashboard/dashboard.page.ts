@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import {
   BarController,
   BarElement,
@@ -59,9 +59,8 @@ const CAROUSEL_INTERVAL_MS = 7000;
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [
-    PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink,
-    MatProgressBarModule, BaseChartDirective, PendingRequestsWidget, FleetMapWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
+  imports: [Skeleton, 
+    PageHeader, StatusBadge, MatButtonModule, MatButtonToggleModule, RouterLink, BaseChartDirective, PendingRequestsWidget, FleetMapWidget, ServiceDueWidget, ServiceForecastWidget, OperatingCostsWidget,
     EquipmentHero, NgTemplateOutlet, TitleCasePipe, DecimalPipe,
   ],
   providers: [provideCharts({
@@ -76,7 +75,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
     </app-page-header>
     <section aria-label="Fleet overview" [attr.aria-busy]="loading()">
       @if (loading() && !fleet()) {
-        <div class="card"><mat-progress-bar data-testid="fleet-loading" mode="indeterminate" /></div>
+        <div class="card"><app-skeleton data-testid="fleet-loading"  label="Loading fleet overview" /></div>
       } @else if (failed() && !fleet()) {
         <div class="card empty-state">
           <p>Fleet availability could not be loaded.</p>
@@ -215,7 +214,7 @@ const CAROUSEL_INTERVAL_MS = 7000;
           </section>
           <section class="card utilization-card span-7" aria-labelledby="utilization-heading">
             @if (loading()) {
-              <mat-progress-bar class="chart-progress" mode="indeterminate" aria-label="Updating utilization" />
+              <app-skeleton class="chart-skeleton" label="Updating utilization" shape="block" />
             }
             <div class="card-header">
               <span class="card-icon material-symbols-rounded" aria-hidden="true">monitoring</span>
@@ -316,7 +315,8 @@ const CAROUSEL_INTERVAL_MS = 7000;
     .costs-summary { display: block; margin-top: var(--space-3); }
     .utilization-card { position: relative; }
     .utilization-card .card-header { flex-wrap: wrap; row-gap: var(--space-2); }
-    .chart-progress { position: absolute; top: 0; left: 0; right: 0; }
+    /* A refresh keeps the old chart and lays a translucent shimmer over it below the header. */
+    .chart-skeleton { position: absolute; inset: 56px 0 0; z-index: 1; background: color-mix(in srgb, var(--color-surface) 70%, transparent); border-radius: 0 0 var(--radius-island) var(--radius-island); }
     .utilization-chart { height: 232px; } /* six bars of about 32px plus the axis */
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .chart-pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }

@@ -115,25 +115,25 @@ test('shows pending requests and opens the pending reservations tab', async ({ p
   await expect(page.getByRole('cell', { name: 'Bridge' })).toBeVisible();
 });
 
-test('pairs service due with fleet status in one row, with aligned header links', async ({ page }) => {
+test('pairs the fleet map with fleet status in one row, with aligned header links', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route('**/api/v1/dashboard/fleet?*', (route) => route.fulfill({ json: fleet }));
   await page.route('**/api/v1/reservations?status=pending', (route) =>
     route.fulfill({ json: [pendingRequest] }),
   );
   await page.goto('/dashboard');
-  const due = page.getByRole('region', { name: 'Service due' });
+  const due = page.getByRole('region', { name: 'Fleet map' });
   const status = page.getByRole('region', { name: 'Fleet status' });
   await expect(page.getByRole('region', { name: 'Pending requests' })).toContainText('1 request awaiting approval');
   const dueBox = await due.boundingBox();
   const statusBox = await status.boundingBox();
-  const dueLink = await due.getByRole('link', { name: 'View maintenance' }).boundingBox();
+  const dueLink = await due.getByRole('link', { name: 'Open map' }).boundingBox();
   const statusLink = await status.getByRole('link', { name: 'All machines' }).boundingBox();
   expect(dueBox).not.toBeNull();
   expect(statusBox).not.toBeNull();
   expect(dueLink).not.toBeNull();
   expect(statusLink).not.toBeNull();
-  // Service due on the left, fleet status on the right, same top and height.
+  // Fleet map on the left, fleet status on the right, same top and height.
   expect(dueBox!.x).toBeLessThan(statusBox!.x);
   expect(Math.abs(dueBox!.y - statusBox!.y)).toBeLessThan(2);
   expect(Math.abs(dueBox!.height - statusBox!.height)).toBeLessThan(2);

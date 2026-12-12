@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -20,13 +20,12 @@ import { TransfersService } from './transfers.service';
 
 @Component({
   selector: 'app-transfers-inbox',
-  imports: [
+  imports: [Skeleton, 
     HoldToConfirm,
     DatePipe,
     EquipmentImage,
     MatButtonModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     MatTabsModule,
     MatTooltipModule,

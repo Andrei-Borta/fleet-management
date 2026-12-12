@@ -1098,3 +1098,19 @@ h3,
   --mat-button-text-label-text-color: var(--color-danger);
   color: var(--color-danger);
 }
+
+// A skeleton laid over content that stays in place while it reloads (tabs and filters keep working).
+app-skeleton.overlay {
+  position: absolute;
+  inset: var(--overlay-top, 0) 0 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  border-radius: inherit;
+}
+
+.card:has(> app-skeleton.overlay),
+.tab-panel:has(> app-skeleton.overlay),
+.inbox:has(> app-skeleton.overlay) {
+  position: relative;
+  min-height: 14rem;
+}

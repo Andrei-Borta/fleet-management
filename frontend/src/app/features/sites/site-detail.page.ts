@@ -2,7 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
@@ -18,12 +18,11 @@ import { SitesService } from './sites.service';
 
 @Component({
   selector: 'app-site-detail-page',
-  imports: [
+  imports: [Skeleton, 
     HoldToConfirm,
     CurrencyPipe,
     DatePipe,
     MatButtonModule,
-    MatProgressBarModule,
     PageHeader,
     RouterLink,
     StatusBadge,

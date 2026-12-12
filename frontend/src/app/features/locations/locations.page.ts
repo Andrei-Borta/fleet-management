@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -20,12 +20,11 @@ import { LocationsService } from './locations.service';
 
 @Component({
   selector: 'app-locations-page',
-  imports: [
+  imports: [Skeleton, 
     HoldToConfirm,
     DecimalPipe,
     MatButtonModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     PageHeader,
     RouterLink,

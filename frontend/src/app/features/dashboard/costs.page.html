@@ -20,7 +20,7 @@
 </section>
 <section class="card" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <mat-progress-bar data-testid="page-loading" mode="indeterminate" />
+    <app-skeleton class="overlay" style="--overlay-top: 0" data-testid="page-loading" label="Loading site costs" />
   }
   @if (failed()) {
     <div class="empty-state">
