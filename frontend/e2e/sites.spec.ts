@@ -74,6 +74,8 @@ test('validates dates and creates and edits a site using the API', async ({ page
     await expect(page.getByText(/1\.500,00\s+RON/)).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to sites' }).click();
+    // The list pages at 20 and the shared database holds other tests' rows: find this site by name.
+    await page.getByTestId('list-search').fill(name);
     const row = page
       .getByRole('list', { name: 'Sites' })
       .getByRole('listitem')
@@ -432,4 +434,26 @@ test('the site form places its coordinates with the map picker', async ({ page }
   await expect.poll(() => sent).not.toBeNull();
   expect(typeof sent!['lat']).toBe('number');
   expect(typeof sent!['lng']).toBe('number');
+});
+
+test('a hanging map style drops every card to its outline within one timeout', async ({ page }) => {
+  // The style request never answers: after the first card times out, the rest fall back at once.
+  await page.route('**/tiles.openfreemap.org/**', () => undefined);
+  await mockSites(page, [1, 2, 3, 4].map((id) => listSite(id, { name: `Site ${id}` })));
+  await page.goto('/sites');
+  await expect(siteCards(page)).toHaveCount(4);
+  await expect(siteCards(page).getByTestId('mini-map-fallback')).toHaveCount(4, { timeout: 12_000 });
+});
+
+test('a style that answers after the timeout leaves no hidden map behind', async ({ page }) => {
+  await page.route('**/tiles.openfreemap.org/styles/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 9_500));
+    await route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }] } }).catch(() => undefined);
+  });
+  await mockSites(page, [listSite(1, { name: 'Late site' })]);
+  await page.goto('/sites');
+  await expect(siteCards(page).getByTestId('mini-map-fallback')).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(2_500);
+  // The renderer's hidden container sits off screen at -10000px; a stale one must not appear.
+  expect(await page.locator('body > div[aria-hidden="true"] canvas').count()).toBe(0);
 });

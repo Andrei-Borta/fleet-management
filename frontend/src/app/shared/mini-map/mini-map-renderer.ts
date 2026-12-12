@@ -23,6 +23,8 @@ type Mode = 'light' | 'dark';
 
 /** How long a style load or a render may take before the picture falls back to the outline. */
 export const MINI_MAP_TIMEOUT_MS = 8_000;
+/** How long pictures are skipped after the map timed out or failed (the cards keep their outline). */
+export const MINI_MAP_COOL_DOWN_MS = 30_000;
 /** Size of the picture box in CSS pixels; drawn at twice the size for sharp screens. */
 const WIDTH = 132;
 const HEIGHT = 84;
@@ -69,6 +71,11 @@ export class MiniMapRenderer {
   private mode: Mode | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly cache = new Map<string, string>();
+  /** Bumped by reset(), so a map still being built for an abandoned attempt is thrown away. */
+  private generation = 0;
+  private abort: AbortController | null = null;
+  /** After a timeout or error, pictures are skipped until then: a slow map server costs one wait. */
+  private failedUntil = 0;
 
   render(scene: MiniMapScene, mode: Mode): Promise<string | null> {
     const key = sceneKey(scene, mode);
@@ -82,11 +89,12 @@ export class MiniMapRenderer {
   private async draw(scene: MiniMapScene, mode: Mode, key: string): Promise<string | null> {
     const cached = this.cache.get(key);
     if (cached) return cached;
+    if (Date.now() < this.failedUntil) return null;
     let map: MapLibreMap;
     try {
       map = await this.load();
     } catch {
-      this.reset();
+      this.fail();
       return null;
     }
     try {
@@ -110,27 +118,39 @@ export class MiniMapRenderer {
         })),
       });
       this.frame(map, scene);
-      const idle = new Promise<void>((resolve) => map.once('idle', () => resolve()));
+      let onIdle = (): void => undefined;
+      const idle = new Promise<void>((resolve) => {
+        onIdle = () => resolve();
+        map.once('idle', onIdle);
+      });
       map.triggerRepaint();
-      await timeout(idle, MINI_MAP_TIMEOUT_MS);
+      try {
+        await timeout(idle, MINI_MAP_TIMEOUT_MS);
+      } finally {
+        map.off('idle', onIdle);
+      }
       const src = map.getCanvas().toDataURL('image/png');
       this.remember(key, src);
       return src;
     } catch {
+      // A map that stalls (tiles hanging, a hidden tab) is rebuilt after the cool-down.
+      this.fail();
       return null;
     }
   }
 
   private load(): Promise<MapLibreMap> {
-    this.ready ??= timeout(this.create(), MINI_MAP_TIMEOUT_MS);
+    this.ready ??= timeout(this.create(this.generation), MINI_MAP_TIMEOUT_MS);
     return this.ready;
   }
 
-  private async create(): Promise<MapLibreMap> {
+  private async create(generation: number): Promise<MapLibreMap> {
+    this.abort = new AbortController();
     // The pictures are too small for labels: drop them from the style, so no fonts are fetched.
-    const response = await fetch(BASE_STYLE);
+    const response = await fetch(BASE_STYLE, { signal: this.abort.signal });
     if (!response.ok) throw new Error(`style ${response.status}`);
     const base = (await response.json()) as StyleSpecification;
+    if (generation !== this.generation) throw new Error('abandoned');
     const style: StyleSpecification = { ...base, layers: base.layers.filter((layer) => layer.type !== 'symbol') };
     const container = document.createElement('div');
     container.setAttribute('aria-hidden', 'true');
@@ -171,8 +191,16 @@ export class MiniMapRenderer {
     });
   }
 
-  /** Forgets a map whose style failed, so a later render tries again. */
+  private fail(): void {
+    this.reset();
+    this.failedUntil = Date.now() + MINI_MAP_COOL_DOWN_MS;
+  }
+
+  /** Forgets a map whose style failed or stalled, so a later render builds a new one. */
   private reset(): void {
+    this.generation++;
+    this.abort?.abort();
+    this.abort = null;
     const container = this.map?.getContainer();
     this.map?.remove();
     container?.remove();

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -76,6 +76,11 @@ export class TransfersInbox {
   );
 
   constructor() {
+    // A new search starts again from the first page.
+    effect(() => {
+      this.query();
+      untracked(() => this.pageIndex.set(0));
+    });
     this.load();
   }
 

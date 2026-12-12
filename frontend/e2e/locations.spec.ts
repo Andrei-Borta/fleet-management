@@ -400,3 +400,17 @@ test('the depot dialog uses the side-by-side layout', async ({ page }) => {
     .poll(async () => (await picker.boundingBox())!.y < (await name.boundingBox())!.y)
     .toBe(true);
 });
+
+test('the edit link inside a linked site card opens the form, not the site', async ({ page }) => {
+  const site = { id: 2, name: 'Bridge site', kind: 'site', site_id: 7, address: 'River road', lat: 44.43, lng: 26.08, boundary: null };
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [site] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/sites/7', (route) =>
+    route.fulfill({ json: { id: 7, name: 'Bridge site', address: 'River road', budget: 1000, start_date: '2026-01-01', end_date: '2026-12-31', archived: false, lat: 44.43, lng: 26.08 } }),
+  );
+  await page.goto('/locations');
+  const card = page.getByRole('list', { name: 'Locations' }).getByRole('listitem').filter({ hasText: 'Bridge site' });
+  await expect(card.getByRole('link', { name: 'Bridge site', exact: true })).toBeVisible();
+  await card.getByRole('link', { name: 'Edit site Bridge site' }).click();
+  await expect(page).toHaveURL(/\/sites\/7\/edit$/);
+});

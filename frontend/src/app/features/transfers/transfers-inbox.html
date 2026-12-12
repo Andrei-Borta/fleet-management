@@ -115,6 +115,7 @@
     </ul>
     @if (filtered().length > 20) {
       <mat-paginator
+        aria-label="Transfer pages"
         [length]="filtered().length"
         [pageSize]="pageSize()"
         [pageIndex]="pageIndex()"
