@@ -888,6 +888,7 @@ html {
 // wins over the fixed heights the components set, so the desktop look stays untouched.
 @media (max-width: 599px) {
   // Leaflet's zoom buttons reach the phone touch target too.
+  main .leaflet-touch .leaflet-bar a,
   main .leaflet-bar a {
     width: var(--target-min);
     height: var(--target-min);
