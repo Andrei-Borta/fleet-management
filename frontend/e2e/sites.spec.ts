@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { type Page } from '@playwright/test';
 import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 import type { Equipment } from '../src/app/features/equipment/equipment.models';
 import type { Reservation } from '../src/app/features/reservations/reservations.models';
@@ -191,10 +192,11 @@ test('archives a finished site, shows it with "Include archived" and restores it
   await page.route('**/api/v1/sites?include_archived=true', (route) => route.fulfill({ json: [site] }));
 
   await page.goto('/sites/987655');
-  await page.getByRole('button', { name: 'Archive site' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Archive site?');
-  await dialog.getByRole('button', { name: 'Archive', exact: true }).click();
+  const archive = page.getByRole('button', { name: 'Archive site' });
+  await expect(archive).toHaveAccessibleDescription(/its history is kept/);
+  await archive.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await holdToConfirm(archive);
   await expect(page.getByText('Site archived', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/sites$/);
   expect(patches).toEqual([{ archived: true }]);
@@ -238,8 +240,7 @@ test('archives and restores a site using the API', async ({ page, request }) => 
   const site: Site = await created.json();
   try {
     await page.goto(`/sites/${site.id}`);
-    await page.getByRole('button', { name: 'Archive site' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await holdToConfirm(page.getByRole('button', { name: 'Archive site' }));
     await expect(page).toHaveURL(/\/sites$/);
     await expect(page.getByRole('link', { name: site.name })).toHaveCount(0);
 
@@ -274,8 +275,7 @@ test('explains why a site in use cannot be archived', async ({ page }) => {
   await page.route('**/api/v1/reservations?*', (route) => route.fulfill({ json: [] }));
 
   await page.goto('/sites/987655');
-  await page.getByRole('button', { name: 'Archive site' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+  await holdToConfirm(page.getByRole('button', { name: 'Archive site' }));
   await expect(
     page.getByText('Cannot archive a site where machines are located; move them first'),
   ).toBeVisible();

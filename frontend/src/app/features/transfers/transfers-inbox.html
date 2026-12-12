@@ -92,9 +92,11 @@
                   class="compact"
                   data-testid="reject-transfer"
                   [disabled]="busy() !== null"
-                  (click)="act(t, 'reject')"
+                  appHoldToConfirm
+                  [hint]="'Hold to reject this transfer'"
+                  (confirmed)="act(t, 'reject')"
                   [attr.aria-label]="'Reject transfer ' + t.id"
-                  matTooltip="Reject transfer"
+                  matTooltip
                 >
                   <span class="material-symbols-rounded phone-icon" matButtonIcon aria-hidden="true"
                     >close</span
