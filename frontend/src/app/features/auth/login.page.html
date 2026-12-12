@@ -1,8 +1,12 @@
-<app-page-header title="Sign in" subtitle="Sign in to manage your fleet" />
-<section class="card" aria-label="Sign in">
+<section class="card login-island" aria-label="Sign in">
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" />
+    <mat-progress-bar class="island-progress" mode="indeterminate" />
   }
+  <div class="login-brand">
+    <span class="login-mark material-symbols-rounded" aria-hidden="true">front_loader</span>
+    <span class="login-brand-name" data-testid="login-brand">Fleet Manager</span>
+  </div>
+  <app-page-header title="Sign in" subtitle="Sign in to manage your fleet" />
   <form #loginForm="ngForm" (ngSubmit)="signIn()">
     <mat-form-field appearance="outline">
       <mat-label>Email</mat-label>
@@ -30,30 +34,34 @@
       <mat-error>Enter your password.</mat-error>
     </mat-form-field>
     @if (error()) {
-      <p class="login-error" role="alert">{{ error() }}</p>
+      <p class="login-error" role="alert">
+        <span class="material-symbols-rounded" aria-hidden="true">error</span>{{ error() }}
+      </p>
     }
-    <div class="actions">
-      <button mat-flat-button type="submit" [disabled]="loginForm.invalid || loading()">
-        Sign in
-      </button>
-    </div>
+    <button
+      mat-flat-button
+      class="submit"
+      type="submit"
+      [disabled]="loginForm.invalid || loading()"
+    >
+      Sign in
+    </button>
   </form>
+  @if (demoLogins) {
+    <section class="demo-accounts" aria-labelledby="demo-accounts-title">
+      <h2 id="demo-accounts-title" class="text-label">Demo accounts</h2>
+      <div class="demo-actions">
+        @for (account of accounts; track account.email) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="loading()"
+            (click)="signIn(account.email, demoPassword)"
+          >
+            {{ account.label }}
+          </button>
+        }
+      </div>
+    </section>
+  }
 </section>
-@if (demoLogins) {
-  <section class="card demo-accounts" aria-label="Demo accounts">
-    <h2>Demo accounts</h2>
-    <p class="text-muted">Choose a role to sign in with a demo account.</p>
-    <div class="demo-actions">
-      @for (account of accounts; track account.email) {
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="loading()"
-          (click)="signIn(account.email, demoPassword)"
-        >
-          {{ account.label }}
-        </button>
-      }
-    </div>
-  </section>
-}

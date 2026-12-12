@@ -84,3 +84,14 @@ for (const width of [375, 1440]) {
     );
   });
 }
+
+test('login shows the product and the demo roles in one island', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByTestId('login-brand')).toHaveText('Fleet Manager');
+  await expect(page.getByRole('heading', { name: 'Demo accounts' })).toBeVisible();
+  for (const role of ['Fleet manager', 'Site manager', 'Mechanic', 'Operator']) {
+    await expect(page.getByRole('button', { name: role, exact: true })).toBeVisible();
+  }
+  // One card holds the form and the demo roles.
+  await expect(page.locator('.card')).toHaveCount(1);
+});
