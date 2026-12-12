@@ -89,7 +89,16 @@
   <ng-template matMenuContent let-user="user">
     <button mat-menu-item type="button" (click)="changeRole(user)">Change role</button>
     @if (user.is_active) {
-      <button mat-menu-item type="button" (click)="deactivate(user)">Deactivate</button>
+      <button
+        mat-menu-item
+        type="button"
+        class="danger-item"
+        appHoldToConfirm
+        [hint]="'Hold to deactivate ' + user.full_name"
+        (confirmed)="deactivate(user)"
+      >
+        Deactivate
+      </button>
     } @else {
       <button mat-menu-item type="button" (click)="activate(user)">Activate</button>
     }

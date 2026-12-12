@@ -6,13 +6,13 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
-import { filter, finalize, switchMap } from 'rxjs';
+import { filter, finalize } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { NotificationService } from '../../core/notification.service';
 import { ROLES } from '../../core/role.service';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm.service';
+import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { ChangeUserRoleDialog } from './change-user-role-dialog';
@@ -23,6 +23,7 @@ import { UsersService } from './users.service';
 @Component({
   selector: 'app-users-page',
   imports: [
+    HoldToConfirm,
     MatButtonModule,
     MatMenuModule,
     MatPaginatorModule,
@@ -39,7 +40,6 @@ export class UsersPage {
   private readonly service = inject(UsersService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
-  private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
   private readonly dialogOptions = {
     maxWidth: 'calc(100vw - 32px)',
@@ -112,29 +112,21 @@ export class UsersPage {
       });
   }
 
+  /** Confirmed by holding the menu item. Optimistic: the row turns inactive at once, back on failure. */
   protected deactivate(user: User): void {
     if (!this.canManage(user) || !user.is_active || this.updatingIds().has(user.id)) return;
 
-    this.confirm
-      .confirm({
-        title: 'Deactivate user?',
-        message: `${user.full_name} will lose access to the app.`,
-        confirmLabel: 'Deactivate',
-        destructive: true,
-      })
+    this.updatingIds.update((ids) => new Set(ids).add(user.id));
+    this.replaceUser({ ...user, is_active: false });
+    this.service
+      .update(user.id, { is_active: false })
       .pipe(
-        filter((confirmed) => confirmed && this.canManage(user)),
-        switchMap(() => {
-          this.updatingIds.update((ids) => new Set(ids).add(user.id));
-          return this.service.update(user.id, { is_active: false }).pipe(
-            finalize(() => {
-              this.updatingIds.update((ids) => {
-                const pending = new Set(ids);
-                pending.delete(user.id);
-                return pending;
-              });
-            }),
-          );
+        finalize(() => {
+          this.updatingIds.update((ids) => {
+            const pending = new Set(ids);
+            pending.delete(user.id);
+            return pending;
+          });
         }),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -144,6 +136,7 @@ export class UsersPage {
           this.notifications.success('User deactivated');
         },
         error: (error: unknown) => {
+          this.replaceUser(user);
           const conflict = asConflict(error);
           if (conflict) this.notifications.error(conflict.detail);
         },

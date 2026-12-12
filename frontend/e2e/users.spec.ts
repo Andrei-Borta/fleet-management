@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { User } from '../src/app/features/users/users.models';
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 const usersEndpoint = '**/api/v1/users';
 const operator: User = {
@@ -117,7 +118,7 @@ test('creates a user after correcting a duplicate email', async ({ page, request
   await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 });
 
-test('changes another user’s role, deactivates them after confirmation and reactivates them', async ({
+test('changes another user’s role, deactivates them with a hold and reactivates them', async ({
   page,
   request,
 }) => {
@@ -143,16 +144,16 @@ test('changes another user’s role, deactivates them after confirmation and rea
   await expect(roleDialog).toBeHidden();
   await expect(row.getByRole('cell', { name: 'Mechanic', exact: true })).toBeVisible();
 
+  // A plain click only explains the hold; it never deactivates and opens no dialog.
   await openAction(page, row, 'Deactivate');
-  const confirm = page.getByRole('dialog', { name: 'Deactivate user?' });
-  await expect(confirm.getByText('Account to manage will lose access to the app.')).toBeVisible();
-  await confirm.getByRole('button', { name: 'Cancel' }).click();
-  await expect(confirm).toBeHidden();
+  const deactivate = page.getByRole('menuitem', { name: 'Deactivate', exact: true });
+  await expect(deactivate).toHaveAccessibleDescription('Hold to deactivate Account to manage');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 
-  await openAction(page, row, 'Deactivate');
-  await confirm.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await holdToConfirm(deactivate);
   await expect(row.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
+  await expect(page.getByText('User deactivated')).toBeVisible();
   await row.getByRole('button', { name: 'Actions for Account to manage' }).click();
   await expect(page.getByRole('menuitem', { name: 'Deactivate', exact: true })).toHaveCount(0);
 

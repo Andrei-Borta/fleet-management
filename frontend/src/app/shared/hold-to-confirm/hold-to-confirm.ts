@@ -1,4 +1,5 @@
 import { DestroyRef, Directive, inject, input, output, signal } from '@angular/core';
+import { MatMenuItem } from '@angular/material/menu';
 
 /** How long a destructive action has to be held. */
 export const HOLD_MS = 1000;
@@ -24,6 +25,7 @@ export const HOLD_MS = 1000;
     '(keyup)': 'key($event, false)',
     '(blur)': 'cancel()',
     '(contextmenu)': '$event.preventDefault()',
+    '(click)': 'swallow($event)',
   },
 })
 export class HoldToConfirm {
@@ -33,6 +35,8 @@ export class HoldToConfirm {
   readonly confirmed = output<void>();
 
   protected readonly holding = signal(false);
+  /** Set when the button is a menu item: the menu closes once the hold confirms. */
+  private readonly menuItem = inject(MatMenuItem, { optional: true, self: true });
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -53,6 +57,12 @@ export class HoldToConfirm {
     else if (!event.repeat) this.begin();
   }
 
+  /** A click is not a confirmation: keep it from submitting a form or closing a menu. */
+  protected swallow(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   protected cancel(): void {
     clearTimeout(this.timer);
     this.holding.set(false);
@@ -63,6 +73,7 @@ export class HoldToConfirm {
     this.timer = setTimeout(() => {
       this.holding.set(false);
       this.confirmed.emit();
+      this.menuItem?._parentMenu?.close.emit('click');
     }, this.holdMs());
   }
 }
