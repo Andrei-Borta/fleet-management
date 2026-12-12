@@ -86,7 +86,7 @@
                     <button mat-flat-button class="compact" type="button" (click)="openCheck(row.machine)">Start check</button>
                   }
                 }
-                <button mat-stroked-button class="compact" type="button" disabled>Log hours</button>
+                <button mat-stroked-button class="compact" type="button" (click)="openLog(row.machine)">Log hours</button>
               </span>
             </ng-container>
           </app-row-card>

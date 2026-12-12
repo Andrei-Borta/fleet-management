@@ -25,6 +25,7 @@ import { Site } from '../sites/sites.models';
 import { SitesService } from '../sites/sites.service';
 import { ChecklistDialog, ChecklistDialogData } from './checklist-dialog';
 import { ChecklistRead, UsageRead } from './operations.models';
+import { UsageDialog, UsageDialogData } from './usage-dialog';
 import { OperationsService } from './operations.service';
 import { localToday, TodayState, todayStatus, TodayStatus } from './today-status';
 
@@ -200,6 +201,23 @@ export class TodayBoard {
           );
         }
         this.notifications.success(blocks ? 'Machine blocked and reported to maintenance' : 'Safety check saved');
+        this.load(true);
+      });
+  }
+
+  /** Logs a machine's hours and fuel; today's entries show on its card at once. */
+  protected openLog(machine: Equipment): void {
+    this.dialog
+      .open<UsageDialog, UsageDialogData, UsageRead>(
+        UsageDialog,
+        editDialogConfig({ machine, sites: this.activeSites() }, false),
+      )
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((entry) => {
+        if (!entry) return;
+        this.usage.update((items) => [entry, ...items]);
+        this.notifications.success('Hours and fuel saved');
         this.load(true);
       });
   }

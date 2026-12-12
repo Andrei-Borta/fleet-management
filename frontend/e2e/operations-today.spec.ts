@@ -362,3 +362,60 @@ test('check again starts a blank checklist for the same machine', async ({ page 
   await expect(dialog).toBeHidden();
   expect(body.equipment_id).toBe(1);
 });
+
+// --- Log hours and fuel -----------------------------------------------------------------------
+
+async function openLog(page: Page, usage: unknown[] = []) {
+  await mockOps(page, { equipment: [machine(1)], usage });
+  await page.goto('/operations');
+  await card(page, 'Machine 1').getByRole('button', { name: 'Log hours' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log hours and fuel' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test('logs hours and fuel from a card and the card shows today’s hours', async ({ page }) => {
+  const usage: { id: number; equipment_id: number; site_id: number; date: string; hours: number; fuel_liters: number }[] = [];
+  const dialog = await openLog(page, usage);
+  await expect(dialog).toContainText('Machine 1');
+  await expect(dialog.getByRole('combobox', { name: 'Site' })).toContainText('North Ring Road');
+  await expect(dialog.getByLabel('Date')).toHaveValue('2026-12-13');
+  let body: unknown = null;
+  await page.route('**/api/v1/operations/usage', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    body = route.request().postDataJSON();
+    const saved = { id: 1, equipment_id: 1, site_id: 7, date: '2026-12-13', hours: 6.5, fuel_liters: 40 };
+    usage.push(saved);
+    await route.fulfill({ status: 201, json: saved });
+  });
+  await dialog.getByLabel('Hours worked').fill('6.5');
+  await dialog.getByLabel('Fuel (liters)').fill('40');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(body).toEqual({ equipment_id: 1, site_id: 7, date: '2026-12-13', hours: 6.5, fuel_liters: 40 });
+  await expect(card(page, 'Machine 1')).toContainText('6.5 h today');
+});
+
+test('a failed log shows no success check and keeps the dialog', async ({ page }) => {
+  const dialog = await openLog(page);
+  await page.route('**/api/v1/operations/usage', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { detail: 'Database unavailable' } })
+      : route.fallback(),
+  );
+  await dialog.getByLabel('Hours worked').fill('3');
+  await dialog.getByLabel('Fuel (liters)').fill('10');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Database unavailable')).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Save' })).not.toHaveClass(/async-done/);
+});
+
+test('logging validates hours and fuel', async ({ page }) => {
+  const dialog = await openLog(page);
+  await dialog.getByLabel('Hours worked').fill('30');
+  await dialog.getByLabel('Fuel (liters)').fill('-1');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Enter 0–24 hours with up to two decimal places.')).toBeVisible();
+  await expect(dialog.getByText('Enter non-negative liters with up to two decimal places.')).toBeVisible();
+});
