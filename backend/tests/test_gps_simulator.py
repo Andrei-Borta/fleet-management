@@ -134,3 +134,15 @@ def test_depot_machines_stay_in_their_bays(api: TestClient, db: Session) -> None
     }
     assert after == seeded
     assert all(isinstance(lng, Decimal) for lng, _ in after.values())
+
+
+def test_parked_machines_keep_their_bay_when_another_leaves(api: TestClient) -> None:
+    simulator = make(api, FakeClock())
+    before = dict(simulator.bays)
+    leaving = min(before)
+
+    simulator.machines = [m for m in simulator.machines if m["id"] != leaving]
+    simulator._assign_bays()
+
+    assert leaving not in simulator.bays
+    assert all(simulator.bays[m] == before[m] for m in simulator.bays)

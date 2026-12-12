@@ -81,6 +81,7 @@ class Simulator:
         self.areas: dict[int, WorkArea] = {}
         self.bays: dict[int, Point] = {}
         self.depot_id: int | None = None
+        self._bay_index: dict[int, int] = {}
         self.drives: dict[int, _Drive] = {}
         self.done: set[int] = set()
         self.refreshed_at: float | None = None
@@ -151,18 +152,24 @@ class Simulator:
         return position_at(pattern, area, machine["id"], t)
 
     def _assign_bays(self) -> None:
-        """Machines at the main depot get the same bays as the seed: in id order."""
+        """Machines at the main depot keep their bay; newcomers take the lowest free one.
+
+        The first assignment is in id order, the same order the seed parked them in.
+        """
         depot = next((loc for loc in self.locations.values() if loc["name"] == DEPOT_NAME), None)
-        self.bays = {}
         self.depot_id = depot["id"] if depot else None
-        if depot is None:
-            return
         parked = sorted(
             m["id"]
             for m in self.machines
-            if m.get("location_id") == depot["id"] and m["status"] != "retired"
+            if depot and m.get("location_id") == depot["id"] and m["status"] != "retired"
         )
-        self.bays = {machine_id: depot_bay(index) for index, machine_id in enumerate(parked)}
+        kept = {m: i for m, i in self._bay_index.items() if m in parked}
+        free = (i for i in range(len(parked) + len(kept)) if i not in kept.values())
+        for machine_id in parked:
+            if machine_id not in kept:
+                kept[machine_id] = next(free)
+        self._bay_index = kept
+        self.bays = {machine_id: depot_bay(index) for machine_id, index in kept.items()}
 
     def _route(self, origin: dict, destination: dict) -> list[Point]:
         route = ROUTES.get((origin["name"], destination["name"]))
