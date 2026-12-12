@@ -1,0 +1,124 @@
+<app-edit-frame
+  [equipmentType]="data.machine.type"
+  [heading]="data.machine.name"
+  [subtitle]="'Safety check · ' + (today | date: 'dd MMM yyyy')"
+>
+  <p class="check-progress num" data-testid="check-progress" [class.done]="complete()">
+    {{ answered() }} of {{ answers().length }} checked
+  </p>
+
+  <section class="edit-section">
+    <h3>Critical</h3>
+    <p class="section-hint">Hold an answer for a second to confirm it.</p>
+    @for (item of critical(); track item.name) {
+      <fieldset
+        class="check-row"
+        [attr.data-answer]="item.ok === null ? null : item.ok ? 'ok' : 'bad'"
+        [disabled]="saving()"
+      >
+        <legend>{{ item.name }}</legend>
+        <ng-container *ngTemplateOutlet="state; context: { $implicit: item }" />
+        <span class="answers">
+          <button
+            mat-stroked-button
+            type="button"
+            class="answer answer-ok"
+            appHoldToConfirm
+            [hint]="'Hold to confirm ' + item.name + ' are OK'"
+            [attr.aria-pressed]="item.ok === true"
+            (confirmed)="setAnswer(item.name, true)"
+          >
+            OK
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            class="answer answer-bad"
+            appHoldToConfirm
+            [hint]="'Hold to report ' + item.name + ' as faulty'"
+            [attr.aria-pressed]="item.ok === false"
+            (confirmed)="setAnswer(item.name, false)"
+          >
+            Not OK
+          </button>
+        </span>
+      </fieldset>
+    }
+  </section>
+
+  <section class="edit-section">
+    <h3>Other</h3>
+    @for (item of other(); track item.name) {
+      <fieldset
+        class="check-row"
+        [attr.data-answer]="item.ok === null ? null : item.ok ? 'ok' : 'bad'"
+        [disabled]="saving()"
+      >
+        <legend>{{ item.name }}</legend>
+        <ng-container *ngTemplateOutlet="state; context: { $implicit: item }" />
+        <span class="answers">
+          <button
+            mat-stroked-button
+            type="button"
+            class="answer answer-ok"
+            [attr.aria-pressed]="item.ok === true"
+            (click)="setAnswer(item.name, true)"
+          >
+            OK
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            class="answer answer-bad"
+            [attr.aria-pressed]="item.ok === false"
+            (click)="setAnswer(item.name, false)"
+          >
+            Not OK
+          </button>
+        </span>
+      </fieldset>
+    }
+  </section>
+
+  <ng-template #state let-item>
+    <span class="answer-state" data-testid="answer-state">
+      @if (item.ok === true) {
+        <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>OK
+      } @else if (item.ok === false) {
+        <span class="material-symbols-rounded" aria-hidden="true">cancel</span>Not OK
+      }
+    </span>
+  </ng-template>
+
+  <ng-container editActions>
+    @if (complete()) {
+      @if (failures().length) {
+        <p class="block-warning" role="alert" data-testid="block-warning">
+          <strong>Do not operate this machine.</strong> Submitting blocks it because
+          {{ failures().join(', ') }} failed.
+        </p>
+        <button
+          mat-flat-button
+          type="button"
+          class="danger"
+          appHoldToConfirm
+          [hint]="'Hold to block ' + data.machine.name"
+          [disabled]="saving()"
+          (confirmed)="submit()"
+        >
+          Submit and block machine
+        </button>
+      } @else {
+        <button
+          mat-flat-button
+          type="button"
+          [appAsyncButton]="saving()"
+          [asyncFailed]="saveFailed()"
+          (click)="submit()"
+        >
+          Submit checklist
+        </button>
+      }
+    }
+  </ng-container>
+</app-edit-frame>

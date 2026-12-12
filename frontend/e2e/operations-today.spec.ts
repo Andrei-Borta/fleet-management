@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from './support/fixtures';
+import { holdToConfirm } from './support/hold';
 
 const ITEMS = [
   { name: 'Brakes', critical: true },
@@ -177,4 +178,148 @@ test('the board reloads for a new day when the tab comes back', async ({ page })
   const next = page.waitForRequest((request) => request.url().includes('checklists?date=2026-12-14'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await next;
+});
+
+// --- The checklist dialog -------------------------------------------------------------------
+
+async function openCheck(page: Page, extra: Mocks = {}) {
+  await mockOps(page, { equipment: [machine(1)], ...extra });
+  await page.goto('/operations');
+  await card(page, 'Machine 1').getByRole('button', { name: 'Start check' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Machine 1' });
+  // The dialog opens on its first answer once its open animation ends.
+  await expect(answer(dialog, 'Brakes', 'OK')).toBeFocused();
+  return dialog;
+}
+
+const row = (dialog: Locator, name: string) => dialog.getByRole('group', { name, exact: true });
+const answer = (dialog: Locator, name: string, label: 'OK' | 'Not OK') =>
+  row(dialog, name).getByRole('button', { name: label, exact: true });
+
+async function answerAll(dialog: Locator, failed: string[] = []) {
+  for (const item of ITEMS) {
+    const button = answer(dialog, item.name, failed.includes(item.name) ? 'Not OK' : 'OK');
+    if (item.critical) await holdToConfirm(button);
+    else await button.click();
+  }
+}
+
+test('a plain click on a critical answer records nothing and shows the hint', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await answer(dialog, 'Brakes', 'OK').click();
+  await expect(row(dialog, 'Brakes')).not.toHaveAttribute('data-answer', /.+/);
+  await expect(dialog.getByTestId('check-progress')).toHaveText('0 of 6 checked');
+  await expect(answer(dialog, 'Brakes', 'OK')).toHaveAccessibleDescription('Hold to confirm Brakes are OK');
+  await expect(answer(dialog, 'Brakes', 'Not OK')).toHaveAccessibleDescription('Hold to report Brakes as faulty');
+});
+
+test('holding a critical answer records it; changing it needs another hold', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await holdToConfirm(answer(dialog, 'Brakes', 'OK'));
+  await expect(row(dialog, 'Brakes')).toHaveAttribute('data-answer', 'ok');
+  await expect(row(dialog, 'Brakes').getByTestId('answer-state')).toHaveText(/OK/);
+  await expect(dialog.getByTestId('check-progress')).toHaveText('1 of 6 checked');
+  await answer(dialog, 'Brakes', 'Not OK').click();
+  await expect(row(dialog, 'Brakes')).toHaveAttribute('data-answer', 'ok');
+  await holdToConfirm(answer(dialog, 'Brakes', 'Not OK'));
+  await expect(row(dialog, 'Brakes')).toHaveAttribute('data-answer', 'bad');
+  await expect(row(dialog, 'Brakes').getByTestId('answer-state')).toHaveText(/Not OK/);
+});
+
+test('a critical answer can be held with the keyboard', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await answer(dialog, 'Lights and indicators', 'OK').focus();
+  await page.keyboard.down('Enter');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('Enter');
+  await expect(row(dialog, 'Lights and indicators')).toHaveAttribute('data-answer', 'ok');
+});
+
+test('two bare activations confirm a critical answer for assistive technology', async ({ page }) => {
+  const dialog = await openCheck(page);
+  const ok = answer(dialog, 'Fluid or hydraulic leaks', 'OK');
+  await ok.dispatchEvent('click');
+  await expect(row(dialog, 'Fluid or hydraulic leaks')).not.toHaveAttribute('data-answer', /.+/);
+  await ok.dispatchEvent('click');
+  await expect(row(dialog, 'Fluid or hydraulic leaks')).toHaveAttribute('data-answer', 'ok');
+  await expect(dialog.getByTestId('check-progress')).toHaveText('1 of 6 checked');
+});
+
+test('other items take a single click', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await answer(dialog, 'Horn and warning signals', 'OK').click();
+  await expect(row(dialog, 'Horn and warning signals')).toHaveAttribute('data-answer', 'ok');
+  await expect(answer(dialog, 'Horn and warning signals', 'OK')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('submit appears only once every item is answered', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await expect(dialog.getByRole('button', { name: /^Submit/ })).toHaveCount(0);
+  await answerAll(dialog);
+  await expect(dialog.getByRole('button', { name: 'Submit checklist' })).toBeVisible();
+});
+
+test('a passing checklist submits with a plain button and the card turns Checked', async ({ page }) => {
+  const saved: unknown[] = [];
+  const dialog = await openCheck(page, { checklists: saved });
+  let body: unknown = null;
+  await page.route('**/api/v1/operations/checklists', async (route) => {
+    body = route.request().postDataJSON();
+    saved.push(checklist(50, 1));
+    await route.fulfill({ status: 201, json: checklist(50, 1) });
+  });
+  await answerAll(dialog);
+  await dialog.getByRole('button', { name: 'Submit checklist' }).click();
+  await expect(dialog).toBeHidden();
+  expect(body).toEqual({
+    equipment_id: 1,
+    date: '2026-12-13',
+    items: ITEMS.map((item) => ({ ...item, ok: true })),
+  });
+  await expect(page.getByText('Safety check saved')).toBeVisible();
+  await expect(card(page, 'Machine 1')).toContainText('Checked today');
+});
+
+test('a critical failure warns and needs a hold to block the machine', async ({ page }) => {
+  const saved: unknown[] = [];
+  const dialog = await openCheck(page, { checklists: saved });
+  let posts = 0;
+  await page.route('**/api/v1/operations/checklists', async (route) => {
+    posts++;
+    saved.push(checklist(51, 1, ['Brakes']));
+    await route.fulfill({ status: 201, json: checklist(51, 1, ['Brakes']) });
+  });
+  await answerAll(dialog, ['Brakes']);
+  await expect(dialog.getByTestId('block-warning')).toHaveText(
+    'Do not operate this machine. Submitting blocks it because Brakes failed.',
+  );
+  const block = dialog.getByRole('button', { name: 'Submit and block machine' });
+  await expect(block).toHaveAccessibleDescription('Hold to block Machine 1');
+  await block.click();
+  expect(posts).toBe(0);
+  // After the save the board reloads the machine, which the backend now reports as defective.
+  await page.unroute('**/api/v1/equipment');
+  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [machine(1, { status: 'defective' })] }));
+  await holdToConfirm(block);
+  await expect(dialog).toBeHidden();
+  expect(posts).toBe(1);
+  await expect(page.getByText('Machine blocked and reported to maintenance')).toBeVisible();
+  await expect(card(page, 'Machine 1')).toContainText('Blocked');
+  await expect(card(page, 'Machine 1')).toContainText('Brakes');
+});
+
+test('a failed submit keeps every answer and the card', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await page.route('**/api/v1/operations/checklists', (route) =>
+    route.fulfill({ status: 500, json: { detail: 'Database unavailable' } }),
+  );
+  await answerAll(dialog, ['Brakes']);
+  await holdToConfirm(dialog.getByRole('button', { name: 'Submit and block machine' }));
+  await expect(page.getByText('Database unavailable')).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('check-progress')).toHaveText('6 of 6 checked');
+  await expect(row(dialog, 'Brakes')).toHaveAttribute('data-answer', 'bad');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(card(page, 'Machine 1')).toContainText('Not checked');
 });

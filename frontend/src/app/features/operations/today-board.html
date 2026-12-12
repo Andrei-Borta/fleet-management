@@ -80,10 +80,10 @@
                     <a mat-stroked-button class="compact" [routerLink]="['/equipment', row.machine.id]">View machine</a>
                   }
                   @case ('checked') {
-                    <button mat-stroked-button class="compact" type="button">View check</button>
+                    <button mat-stroked-button class="compact" type="button" (click)="openCheck(row.machine, row.status.checklist)">View check</button>
                   }
                   @default {
-                    <button mat-flat-button class="compact" type="button">Start check</button>
+                    <button mat-flat-button class="compact" type="button" (click)="openCheck(row.machine)">Start check</button>
                   }
                 }
                 <button mat-stroked-button class="compact" type="button" disabled>Log hours</button>

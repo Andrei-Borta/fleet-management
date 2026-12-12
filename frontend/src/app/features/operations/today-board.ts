@@ -3,13 +3,16 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
+import { NotificationService } from '../../core/notification.service';
 import { debounced } from '../../shared/debounce/debounced';
+import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
 import { SortOption, sortItems } from '../../shared/list-toolbar/sort';
@@ -20,6 +23,7 @@ import { Equipment } from '../equipment/equipment.models';
 import { EquipmentService } from '../equipment/equipment.service';
 import { Site } from '../sites/sites.models';
 import { SitesService } from '../sites/sites.service';
+import { ChecklistDialog, ChecklistDialogData } from './checklist-dialog';
 import { ChecklistRead, UsageRead } from './operations.models';
 import { OperationsService } from './operations.service';
 import { localToday, TodayState, todayStatus, TodayStatus } from './today-status';
@@ -61,6 +65,8 @@ export class TodayBoard {
   protected readonly api = inject(OperationsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(MatDialog);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly pageSize = PAGE_SIZE;
   protected readonly sortOptions: SortOption[] = [
@@ -174,6 +180,27 @@ export class TodayBoard {
         error: () => {
           if (!quiet) this.failed.set(true);
         },
+      });
+  }
+
+  /** Opens the safety check for a machine: a new one, or today's latest read-only. */
+  protected openCheck(machine: Equipment, view: ChecklistRead | null = null): void {
+    this.dialog
+      .open<ChecklistDialog, ChecklistDialogData, ChecklistRead>(ChecklistDialog, editDialogConfig({ machine, view }, false))
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((checklist) => {
+        if (!checklist) return;
+        const blocks = checklist.items.some((item) => item.critical && !item.ok);
+        // Show the result at once; the quiet reload then brings the machine's new status.
+        this.checklists.update((items) => [checklist, ...items]);
+        if (blocks) {
+          this.machines.update((items) =>
+            items.map((item) => (item.id === machine.id ? { ...item, status: 'defective' } : item)),
+          );
+        }
+        this.notifications.success(blocks ? 'Machine blocked and reported to maintenance' : 'Safety check saved');
+        this.load(true);
       });
   }
 
