@@ -15,7 +15,7 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
 
 /**
  * Cut-out photo of a machine, picked by equipment type (docs/STYLE_GUIDE.md §6.5).
- * `thumb` sits in table rows and lists, `hero` fills the detail and dashboard hero.
+ * `thumb` sits in small rows, `card` fills a row card's picture box, `hero` fills the detail and dashboard hero.
  */
 @Component({
   selector: 'app-equipment-image',
@@ -72,6 +72,16 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
       width: 112%;
       height: 112%;
     }
+    :host(.card) {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-md);
+      background: var(--color-surface-alt);
+    }
+    :host(.card) img {
+      width: 92%;
+      height: 92%;
+    }
     :host(.hero) {
       position: relative;
       width: 100%;
@@ -95,7 +105,7 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
 })
 export class EquipmentImage {
   readonly type = input.required<string | null | undefined>();
-  readonly size = input<'thumb' | 'hero'>('thumb');
+  readonly size = input<'thumb' | 'card' | 'hero'>('thumb');
   /** Leave empty for decorative use next to the machine's name. */
   readonly alt = input('');
   private readonly theme = inject(ThemeService);

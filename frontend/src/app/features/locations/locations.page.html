@@ -6,105 +6,126 @@
   }
 </app-page-header>
 
-<section class="card table-card" [attr.aria-busy]="loading()">
+<app-list-toolbar
+  [(search)]="search"
+  searchLabel="Search by name or address"
+  [count]="items().length ? countText() : ''"
+  [sortOptions]="sortOptions"
+  [(sort)]="sort"
+>
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Kind</mat-label>
+    <mat-select data-testid="location-kind-filter" [ngModel]="kind()" (ngModelChange)="kind.set($event)">
+      <mat-option value="">All kinds</mat-option>
+      <mat-option value="depot">Depots</mat-option>
+      <mat-option value="site">Sites</mat-option>
+    </mat-select>
+  </mat-form-field>
+</app-list-toolbar>
+
+<section [attr.aria-busy]="loading()">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
   @if (loading()) {
-    <app-skeleton label="Loading locations" />
+    <div class="card"><app-skeleton label="Loading locations" /></div>
   } @else if (failed()) {
-    <div class="empty-state">
+    <div class="card empty-state">
       <span class="material-symbols-rounded" aria-hidden="true">error</span>
       <p>Locations could not be loaded.</p>
       <button mat-stroked-button (click)="load()">Retry</button>
     </div>
-  } @else if (!table.data.length) {
-    <div class="empty-state" role="status">
+  } @else if (!items().length) {
+    <div class="card empty-state" role="status">
       <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
       <p>No locations have been added yet.</p>
     </div>
+  } @else if (!filtered().length) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">search_off</span>
+      <p>No locations match these filters.</p>
+      <button mat-stroked-button (click)="search.set(''); kind.set('')">Clear filters</button>
+    </div>
   } @else {
-    <div class="table-scroll">
-      <table mat-table [dataSource]="table" aria-label="Locations">
-        <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>Location</th>
-          <td mat-cell *matCellDef="let item">
-            <span class="location-cell">
-              <span class="location-tile material-symbols-rounded" aria-hidden="true">{{
-                item.kind === 'depot' ? 'warehouse' : 'location_city'
-              }}</span>
-              <span class="location-text">
-                @if (item.kind === 'site' && item.site_id !== null) {
-                  <a [routerLink]="['/sites', item.site_id]">{{ item.name }}</a>
-                } @else {
-                  <span class="location-name">{{ item.name }}</span>
-                }
-                <span class="row-sub">
-                  <span class="phone-only">{{ item.kind | titlecase }} · </span>{{ item.address }}
-                </span>
-              </span>
-            </span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="kind">
-          <th mat-header-cell *matHeaderCellDef class="hide-phone">Kind</th>
-          <td mat-cell *matCellDef="let item" class="muted-cell hide-phone">
-            {{ item.kind | titlecase }}
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="coordinates">
-          <th mat-header-cell *matHeaderCellDef class="hide-phone">Coordinates</th>
-          <td mat-cell *matCellDef="let item" class="num muted-cell hide-phone">
-            @if (item.lat !== null && item.lng !== null) {
-              {{ item.lat | number: '1.0-6' }}, {{ item.lng | number: '1.0-6' }}
-            } @else {
-              Not set
+    <ul class="card-list" aria-label="Locations">
+      @for (item of visible(); track item.id) {
+        @let map = maps().get(item.id);
+        <li>
+          <app-row-card
+            [heading]="item.name"
+            [subtitle]="item.address"
+            [link]="item.kind === 'site' && item.site_id !== null ? ['/sites', item.site_id] : null"
+          >
+            @if (map) {
+              <app-mini-map rowMedia [scene]="map.scene" [label]="map.label" />
             }
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef class="actions-cell">
-            <span class="visually-hidden">Actions</span>
-          </th>
-          <td mat-cell *matCellDef="let item" class="actions-cell">
-            <span class="row-actions">
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">{{
+                item.kind === 'depot' ? 'warehouse' : 'location_city'
+              }}</span
+              >{{ item.kind === 'depot' ? 'Depot' : 'Site' }}</span
+            >
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">construction</span
+              >{{ machinesText(item, map?.machines ?? 0) }}</span
+            >
+            <span class="fact coords"
+              ><span class="material-symbols-rounded" aria-hidden="true">my_location</span>
+              @if (item.lat !== null && item.lng !== null) {
+                {{ item.lat | number: '1.0-6' }}, {{ item.lng | number: '1.0-6' }}
+              } @else {
+                No coordinates
+              }
+            </span>
+            <span rowAside class="row-actions">
               @if (item.kind === 'depot') {
-                <button
-                  mat-button
-                  (click)="edit(item)"
-                  [disabled]="busy()"
-                  [attr.aria-label]="'Edit depot ' + item.name"
-                >
-                  Edit
-                </button>
-                <button
-                  mat-button
-                  class="danger-text"
-                  appHoldToConfirm
-                  [hint]="'Hold to delete ' + item.name"
-                  (confirmed)="remove(item)"
-                  [disabled]="busy()"
-                  [attr.aria-label]="'Delete depot ' + item.name"
-                >
-                  Delete
-                </button>
+                @if (roles.can('locations.manage')) {
+                  <button
+                    mat-stroked-button
+                    class="compact"
+                    (click)="edit(item)"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Edit depot ' + item.name"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    mat-button
+                    class="compact danger-text"
+                    appHoldToConfirm
+                    [hint]="'Hold to delete ' + item.name"
+                    (confirmed)="remove(item)"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Delete depot ' + item.name"
+                  >
+                    Delete
+                  </button>
+                }
               } @else {
                 <a
-                  mat-button
+                  mat-stroked-button
+                  class="compact"
                   [routerLink]="['/sites', item.site_id, 'edit']"
                   [attr.aria-label]="'Edit site ' + item.name"
                   >Edit site</a
                 >
               }
             </span>
-          </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      </table>
-    </div>
-    @if (table.data.length > 20) {
-      <mat-paginator [pageSize]="20" [hidePageSize]="true" aria-label="Location pages" />
+          </app-row-card>
+        </li>
+      }
+    </ul>
+    @if (filtered().length > pageSize) {
+      <mat-paginator
+        class="list-paginator"
+        [length]="filtered().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize"
+        [hidePageSize]="true"
+        aria-label="Location pages"
+        (page)="page($event)"
+      />
     }
-  }
-  @if (error()) {
-    <p class="form-error" role="alert">{{ error() }}</p>
+    <app-map-attribution />
   }
 </section>

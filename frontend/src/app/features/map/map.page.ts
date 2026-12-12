@@ -12,6 +12,7 @@ import { finalize } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { EquipmentStatus } from '../equipment/equipment.models';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
 import { FleetMap, FleetMapMarker } from './fleet-map';
 import { MachineMarker } from './map.models';
 import { MapService } from './map.service';
@@ -26,6 +27,7 @@ const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 
   selector: 'app-map-page',
   imports: [Skeleton, 
     FleetMap,
+    ListToolbar,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,

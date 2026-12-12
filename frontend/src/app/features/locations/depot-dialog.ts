@@ -1,11 +1,11 @@
 import { Component, DestroyRef, inject, signal, ElementRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { finalize } from 'rxjs';
+import { finalize, map } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
@@ -14,10 +14,12 @@ import { DepotCreate, Location } from './locations.models';
 import { LocationsService } from './locations.service';
 import { AsyncButton } from '../../shared/async-button/async-button';
 import { shakeInvalid } from '../../shared/motion/shake';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
+import { LocationPicker, PickedPoint } from '../../shared/location-picker/location-picker';
 
 @Component({
   selector: 'app-depot-dialog',
-  imports: [AsyncButton, 
+  imports: [AsyncButton, EditFrame, LocationPicker, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -25,10 +27,14 @@ import { shakeInvalid } from '../../shared/motion/shake';
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>{{ location ? 'Edit depot' : 'Add depot' }}</h2>
     <form [formGroup]="form" (ngSubmit)="save()" data-testid="depot-form">
-      <mat-dialog-content>
-        <div class="form-grid">
+      <app-edit-frame
+        icon="warehouse"
+        [heading]="location ? 'Edit depot' : 'Add depot'"
+        subtitle="Where machines are parked between jobs"
+      >
+        <section class="edit-section">
+          <h3>Details</h3>
           <mat-form-field appearance="outline">
             <mat-label>Name</mat-label>
             <input matInput formControlName="name" required maxlength="200" />
@@ -39,45 +45,69 @@ import { shakeInvalid } from '../../shared/motion/shake';
             <input matInput formControlName="address" required maxlength="500" />
             <mat-error>Enter a depot address.</mat-error>
           </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Latitude</mat-label>
-            <input
-              matInput
-              type="number"
-              step="0.000001"
-              min="-90"
-              max="90"
-              formControlName="lat"
-              required
-            />
-            <mat-error>Enter -90 to 90 with up to 6 decimal places.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Longitude</mat-label>
-            <input
-              matInput
-              type="number"
-              step="0.000001"
-              min="-180"
-              max="180"
-              formControlName="lng"
-              required
-            />
-            <mat-error>Enter -180 to 180 with up to 6 decimal places.</mat-error>
-          </mat-form-field>
-        </div>
+        </section>
+        <section class="edit-section">
+          <h3>Coordinates</h3>
+          <div class="field-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Latitude</mat-label>
+              <input
+                matInput
+                type="number"
+                step="0.000001"
+                min="-90"
+                max="90"
+                formControlName="lat"
+                required
+              />
+              <mat-error>Enter -90 to 90 with up to 6 decimal places.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Longitude</mat-label>
+              <input
+                matInput
+                type="number"
+                step="0.000001"
+                min="-180"
+                max="180"
+                formControlName="lng"
+                required
+              />
+              <mat-error>Enter -180 to 180 with up to 6 decimal places.</mat-error>
+            </mat-form-field>
+          </div>
+          <p class="section-hint">Set by the pin on the map; type here to fine-tune.</p>
+        </section>
         @if (error()) {
           <p class="form-error" role="alert">{{ error() }}</p>
         }
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" [disabled]="saving()" mat-dialog-close>Cancel</button>
-        <button mat-flat-button type="submit" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="!!error()">Save depot</button>
-      </mat-dialog-actions>
+        <app-location-picker
+          editMap
+          [lat]="coords().lat"
+          [lng]="coords().lng"
+          (picked)="place($event)"
+        />
+        <ng-container editActions>
+          <button mat-button type="button" [disabled]="saving()" mat-dialog-close>Cancel</button>
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="saving()"
+            [appAsyncButton]="saving()"
+            [asyncFailed]="!!error()"
+          >
+            Save depot
+          </button>
+        </ng-container>
+      </app-edit-frame>
     </form>
   `,
   styles: `
+    form {
+      display: contents;
+    }
     .form-error {
+      margin: var(--space-3) 0 0;
       color: var(--color-danger);
     }
   `,
@@ -112,6 +142,18 @@ export class DepotDialog {
       ...longitudeValidators,
     ]),
   });
+
+  /** The typed coordinates, followed by the picker (which ignores anything invalid). */
+  protected readonly coords = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+
+  protected place(point: PickedPoint): void {
+    this.form.patchValue({ lat: point.lat, lng: point.lng });
+    this.form.controls.lat.markAsDirty();
+    this.form.controls.lng.markAsDirty();
+  }
 
   protected save(): void {
     if (this.saving()) return;

@@ -1,6 +1,7 @@
 // Global styles. Only tokens, theme and the shared utility classes from docs/STYLE_GUIDE.md live here.
 @use 'styles/tokens';
 @use 'styles/theme';
+@use 'styles/edit-frame';
 
 *,
 *::before,
@@ -654,6 +655,80 @@ app-equipment-hero .stats > * {
   // At this height the resting label overlaps the select; let clicks pass through it.
   .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mdc-floating-label {
     pointer-events: none;
+  }
+}
+
+// Filter chip in a list toolbar (<app-list-toolbar>): a pill-shaped outlined select, 36px tall
+// (44px on phones). Selects have no natural width, so the chip's inner box gets a fixed one.
+.chip-field {
+  --mat-form-field-container-height: 36px;
+  --mat-form-field-container-vertical-padding: 6px;
+  --mat-form-field-outlined-label-text-populated-size: 12px;
+  // Half the height makes a pill (the outline's corner pieces are as wide as this radius); the box
+  // behind the outline takes the same radius so the corners nest.
+  --chip-radius: 18px;
+  --mat-form-field-outlined-container-shape: var(--chip-radius);
+  --mat-form-field-outlined-outline-color: var(--color-border);
+  width: auto;
+  flex: none;
+  font-size: var(--text-small);
+
+  // Doubled class so it wins over Material's own wrapper radius.
+  .mat-mdc-text-field-wrapper.mdc-text-field {
+    border-radius: var(--chip-radius);
+  }
+  .mat-mdc-form-field-infix {
+    width: 7.5rem;
+    min-width: 0;
+  }
+  .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mdc-floating-label {
+    pointer-events: none;
+  }
+
+  @media (max-width: 599px) {
+    --mat-form-field-container-height: var(--target-min);
+    --mat-form-field-container-vertical-padding: 10px;
+    --chip-radius: 22px;
+  }
+}
+
+// A list of <app-row-card>s (STYLE_GUIDE, Lists).
+.card-list {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+// One fact on a row card: a muted icon, then the value.
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  .material-symbols-rounded {
+    font-size: var(--icon-sm);
+    color: var(--color-text-faint);
+  }
+}
+
+// A figure in a row card's aside (rate, budget).
+.row-figure {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+// Phones: toolbar chips wrap and share the row instead of keeping their desktop width.
+@media (max-width: 599px) {
+  app-list-toolbar .chip-field {
+    flex: 1 1 9rem;
+
+    .mat-mdc-form-field-infix {
+      width: auto;
+    }
   }
 }
 

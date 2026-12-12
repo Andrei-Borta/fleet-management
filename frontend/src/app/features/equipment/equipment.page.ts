@@ -1,43 +1,56 @@
-import { CurrencyPipe, DecimalPipe, TitleCasePipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { Skeleton } from '../../shared/skeleton/skeleton';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { RoleService } from '../../core/role.service';
-import { PageHeader } from '../../shared/page-header/page-header';
+import { debounced } from '../../shared/debounce/debounced';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
+import { SortOption, sortItems } from '../../shared/list-toolbar/sort';
+import { PageHeader } from '../../shared/page-header/page-header';
+import { RowCard } from '../../shared/row-card/row-card';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentStatus } from './equipment.models';
 import { EquipmentService } from './equipment.service';
-import { debounced } from '../../shared/debounce/debounced';
+import { serviceDueInDays } from './service-due-days';
+
+const PAGE_SIZE = 20;
+const STATUS_ORDER: EquipmentStatus[] = ['available', 'reserved', 'in_service', 'defective', 'retired'];
+
+/** "Service in 18 days", "Service due today", "Service overdue 4 days", or null without an interval. */
+export function serviceText(days: number | null): string | null {
+  if (days === null) return null;
+  if (days === 0) return 'Service due today';
+  const unit = (n: number) => (n === 1 ? 'day' : 'days');
+  return days > 0
+    ? `Service in ${days} ${unit(days)}`
+    : `Service overdue ${-days} ${unit(-days)}`;
+}
 
 @Component({
   selector: 'app-equipment-page',
-  imports: [Skeleton, 
-    EquipmentImage,
+  imports: [
     CurrencyPipe,
-    TitleCasePipe,
     DecimalPipe,
+    EquipmentImage,
     FormsModule,
+    ListToolbar,
     MatButtonModule,
     MatFormFieldModule,
-    MatInputModule,
     MatPaginatorModule,
     MatSelectModule,
-    MatSortModule,
-    MatTableModule,
     PageHeader,
     RouterLink,
+    RowCard,
+    Skeleton,
     StatusBadge,
   ],
   templateUrl: './equipment.page.html',
@@ -47,18 +60,13 @@ export class EquipmentPage {
   private readonly service = inject(EquipmentService);
   protected readonly roles = inject(RoleService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly sort = viewChild(MatSort);
-  private readonly paginator = viewChild(MatPaginator);
-
-  protected readonly columns = [
-    'name',
-    'type',
-    'status',
-    'location',
-    'engine_hours',
-    'hourly_cost',
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly sortOptions: SortOption[] = [
+    { value: 'name', label: 'Name' },
+    { value: 'status', label: 'Status' },
+    { value: 'service', label: 'Next service' },
+    { value: 'hours', label: 'Engine hours' },
   ];
-  protected readonly table = new MatTableDataSource<Equipment>();
   protected readonly items = signal<Equipment[]>([]);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -68,6 +76,8 @@ export class EquipmentPage {
   protected readonly type = signal('');
   protected readonly status = signal<EquipmentStatus | ''>('');
   protected readonly location = signal('');
+  protected readonly sort = signal('name');
+  protected readonly pageIndex = signal(0);
   protected readonly locations = computed(() => {
     const locations = new Map(
       this.items().flatMap((item) =>
@@ -86,21 +96,43 @@ export class EquipmentPage {
     const location = this.location();
     return this.items().filter(
       (item) =>
-        item.name.toLowerCase().includes(search) &&
+        (item.name.toLowerCase().includes(search) ||
+          (item.serial_no ?? '').toLowerCase().includes(search)) &&
         (!type || item.type === type) &&
         (!status || item.status === status) &&
         (!location || String(item.location?.id ?? 'unassigned') === location),
     );
   });
+  protected readonly sorted = computed(() => {
+    const items = this.filtered();
+    switch (this.sort()) {
+      case 'status':
+        return sortItems(items, (item) => STATUS_ORDER.indexOf(item.status));
+      case 'service':
+        return sortItems(items, (item) => serviceDueInDays(item));
+      case 'hours':
+        return sortItems(items, (item) => item.engine_hours, 'desc');
+      default:
+        return sortItems(items, (item) => item.name);
+    }
+  });
+  protected readonly visible = computed(() => {
+    const start = this.pageIndex() * PAGE_SIZE;
+    return this.sorted().slice(start, start + PAGE_SIZE);
+  });
+  protected readonly countText = computed(() => {
+    const total = this.items().length;
+    const shown = this.filtered().length;
+    const noun = total === 1 ? 'machine' : 'machines';
+    return shown === total ? `${total} ${noun}` : `${shown} of ${total} ${noun}`;
+  });
 
   constructor() {
+    // A new filter or sort starts again from the first page.
     effect(() => {
-      this.table.sort = this.sort() ?? null;
-      this.table.paginator = this.paginator() ?? null;
-    });
-    effect(() => {
-      this.table.data = this.filtered();
-      this.table.paginator?.firstPage();
+      this.filtered();
+      this.sort();
+      this.pageIndex.set(0);
     });
     this.load();
   }
@@ -118,6 +150,16 @@ export class EquipmentPage {
         next: (items) => this.items.set(items),
         error: () => this.failed.set(true),
       });
+  }
+
+  protected nextService(item: Equipment): { text: string; late: boolean } | null {
+    const days = serviceDueInDays(item);
+    const text = serviceText(days);
+    return text === null ? null : { text, late: days !== null && days < 0 };
+  }
+
+  protected page(event: PageEvent): void {
+    this.pageIndex.set(event.pageIndex);
   }
 
   protected clearFilters(): void {

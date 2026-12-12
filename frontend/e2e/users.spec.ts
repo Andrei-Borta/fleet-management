@@ -96,6 +96,7 @@ test('creates a user after correcting a duplicate email', async ({ page, request
   await page.goto('/users');
   await page.getByRole('button', { name: 'Add user', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add user' });
+  await expect(dialog.locator('app-edit-frame')).toBeVisible();
   const submit = dialog.getByRole('button', { name: 'Create user' });
   await dialog.getByRole('textbox', { name: 'Full name' }).fill('New fleet account');
   await dialog.getByRole('textbox', { name: 'Email' }).fill(me.email);
@@ -140,6 +141,7 @@ test('changes another user’s role, deactivates them with a hold and reactivate
   const row = page.getByRole('row').filter({ hasText: email });
   await openAction(page, row, 'Change role');
   const roleDialog = page.getByRole('dialog', { name: 'Change role' });
+  await expect(roleDialog.locator('app-edit-frame')).toBeVisible();
   const save = roleDialog.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeDisabled();
   await selectRole(page, roleDialog, 'Mechanic');

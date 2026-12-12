@@ -12,6 +12,8 @@ import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { PageHeader } from '../../shared/page-header/page-header';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
+import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
@@ -37,7 +39,7 @@ const OPEN_END = '9999-12-31';
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [Press, Skeleton, 
+  imports: [Press, Skeleton, ListToolbar, 
     MatTableModule,
     MatPaginatorModule,
     DatePipe,
@@ -223,10 +225,6 @@ export class CalendarPage {
     return event.status === 'pending' ? `${site} · pending` : site;
   }
   protected open(event: CalendarEvent): void {
-    this.dialog.open(CalendarEventDialog, {
-      data: event,
-      width: '560px',
-      maxWidth: 'calc(100vw - 32px)',
-    });
+    this.dialog.open(CalendarEventDialog, editDialogConfig(event, false));
   }
 }

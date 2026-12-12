@@ -74,14 +74,15 @@ test('validates dates and creates and edits a site using the API', async ({ page
     await expect(page.getByText(/1\.500,00\s+RON/)).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to sites' }).click();
+    // The list pages at 20 and the shared database holds other tests' rows: find this site by name.
+    await page.getByTestId('list-search').fill(name);
     const row = page
-      .getByRole('table', { name: 'Sites' })
-      .getByRole('row')
+      .getByRole('list', { name: 'Sites' })
+      .getByRole('listitem')
       .filter({ hasText: name });
     await expect(row.getByRole('link', { name })).toBeVisible();
     await expect(row).toContainText(/1\.500,00\s+RON/);
-    await expect(row).toContainText('15 Nov 2026');
-    await expect(row).toContainText('01 Dec 2026');
+    await expect(row).toContainText('15 Nov – 01 Dec 2026');
   } finally {
     if (id !== undefined) await request.delete(`/api/v1/sites/${id}`);
   }
@@ -208,7 +209,7 @@ test('archives a finished site, shows it with "Include archived" and restores it
   const shown = page.getByRole('radiogroup', { name: 'Sites shown' });
   await shown.getByRole('radio', { name: 'Include archived' }).click();
   await expect(page).toHaveURL(/\/sites\?archived=1$/);
-  const row = page.getByRole('table', { name: 'Sites' }).getByRole('row').filter({ hasText: 'Finished site' });
+  const row = page.getByRole('list', { name: 'Sites' }).getByRole('listitem').filter({ hasText: 'Finished site' });
   await expect(row.locator('app-status-badge[data-status="archived"]')).toHaveText('Archived');
 
   await row.getByRole('link', { name: 'Finished site' }).click();
@@ -292,4 +293,167 @@ test('site managers cannot archive sites', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Finished site' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Archive site' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Restore site' })).toHaveCount(0);
+});
+
+function listSite(id: number, overrides: Partial<Site> = {}): Site {
+  const lng = 26.08 + id * 0.01;
+  const lat = 44.43;
+  return {
+    id,
+    name: `Site ${String(id).padStart(2, '0')}`,
+    address: `Street ${id}`,
+    budget: 10_000 * id,
+    start_date: '2026-11-01',
+    end_date: '2027-10-31',
+    location_id: 100 + id,
+    lat,
+    lng,
+    archived: false,
+    boundary: [
+      [lng - 0.001, lat - 0.0005],
+      [lng + 0.001, lat - 0.0005],
+      [lng + 0.001, lat + 0.0005],
+      [lng - 0.001, lat + 0.0005],
+      [lng - 0.001, lat - 0.0005],
+    ],
+    ...overrides,
+  };
+}
+
+function position(equipmentId: number, site: Site, offline = false) {
+  return {
+    equipment_id: equipmentId,
+    equipment_name: `Machine ${equipmentId}`,
+    equipment_status: 'reserved',
+    equipment_type: 'excavator',
+    location: { id: site.location_id, name: site.name, kind: 'site' },
+    location_id: site.location_id,
+    is_offline: offline,
+    lat: site.lat! + 0.0001 * equipmentId,
+    lng: site.lng!,
+    recorded_at: new Date().toISOString(),
+  };
+}
+
+async function mockSites(page: Page, sites: Site[], positions: unknown[] = []): Promise<void> {
+  await page.route('**/api/v1/sites', (route) => route.fulfill({ json: sites }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: positions }));
+}
+
+const siteCards = (page: Page) => page.getByRole('list', { name: 'Sites' }).getByRole('listitem');
+
+test('each site card shows its area and machines as a map picture', async ({ page }) => {
+  const first = listSite(1, { name: 'Dambovita Bridge', budget: 29_000 });
+  const second = listSite(2, { name: 'North Ring Road', budget: 84_000 });
+  await mockSites(page, [first, second], [position(1, first), position(2, first), position(3, first, true)]);
+  await page.goto('/sites');
+  const card = siteCards(page).filter({ hasText: 'Dambovita Bridge' });
+  await expect(card.getByTestId('mini-map-image')).toHaveAttribute('src', /^data:image\/png/, { timeout: 15_000 });
+  await expect(card.getByRole('img', { name: /3 machines/ })).toBeVisible();
+  await expect(card).toContainText('Street 1');
+  await expect(card).toContainText('3 machines on site');
+  await expect(card).toContainText('01 Nov 2026 – 31 Oct 2027');
+  await expect(card).toContainText(/29\.000,00\s+RON/);
+  await expect(card.getByRole('link', { name: 'Dambovita Bridge' })).toHaveAttribute('href', '/sites/1');
+  await expect(page.getByTestId('map-attribution')).toBeVisible();
+});
+
+test('twenty site cards all get a map picture', async ({ page }) => {
+  const sites = Array.from({ length: 20 }, (_, index) => listSite(index + 1));
+  await mockSites(page, sites);
+  await page.goto('/sites');
+  await expect(siteCards(page)).toHaveCount(20);
+  const images = page.getByTestId('mini-map-image');
+  await expect(images).toHaveCount(20, { timeout: 60_000 });
+  for (const src of await images.evaluateAll((els) => els.map((el) => el.getAttribute('src') ?? ''))) {
+    expect(src).toMatch(/^data:image\/png/);
+  }
+});
+
+test('a site without coordinates shows a placeholder', async ({ page }) => {
+  await mockSites(page, [listSite(1, { name: 'Unplaced site', lat: null, lng: null, boundary: null })]);
+  await page.goto('/sites');
+  const card = siteCards(page).first();
+  await expect(card.getByTestId('mini-map-empty')).toBeVisible();
+  await expect(card.getByTestId('mini-map-image')).toHaveCount(0);
+});
+
+test('falls back to an outline when the map style cannot load', async ({ page }) => {
+  await page.unroute('**/tiles.openfreemap.org/**');
+  await page.route('**/tiles.openfreemap.org/**', (route) => route.abort());
+  await mockSites(page, [listSite(1)], [position(1, listSite(1))]);
+  await page.goto('/sites');
+  await expect(siteCards(page).first().getByTestId('mini-map-fallback')).toBeVisible({ timeout: 15_000 });
+});
+
+test('redraws the map pictures in dark mode', async ({ page }) => {
+  await mockSites(page, [listSite(1)]);
+  await page.goto('/sites');
+  const image = page.getByTestId('mini-map-image').first();
+  await expect(image).toHaveAttribute('src', /^data:image\/png/, { timeout: 15_000 });
+  const light = await image.getAttribute('src');
+  await page.getByTestId('theme-toggle').click();
+  await expect(image).not.toHaveAttribute('src', light!, { timeout: 15_000 });
+});
+
+test('sorts sites by budget', async ({ page }) => {
+  await mockSites(page, [listSite(1, { name: 'Alpha site', budget: 1_000 }), listSite(2, { name: 'Zulu site', budget: 90_000 })]);
+  await page.goto('/sites');
+  await expect(siteCards(page).first()).toContainText('Alpha site');
+  await page.getByRole('combobox', { name: 'Sort by' }).click();
+  await page.getByRole('option', { name: 'Budget' }).click();
+  await expect(siteCards(page).first()).toContainText('Zulu site');
+  await expect(siteCards(page).last()).toContainText('Alpha site');
+});
+
+test('the site form places its coordinates with the map picker', async ({ page }) => {
+  let sent: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/sites', (route) => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: { id: 77, ...sent, status: 'active', budget_used: 0 } });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.route('**/api/v1/sites/77**', (route) =>
+    route.fulfill({ json: { id: 77, ...sent, status: 'active', budget_used: 0 } }),
+  );
+  await page.goto('/sites/new');
+  await expect(page.getByRole('heading', { name: 'Add site' })).toBeVisible();
+  const frame = page.locator('app-edit-frame.page');
+  await expect(frame).toBeVisible();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Picker site');
+  await page.getByRole('textbox', { name: 'Address' }).fill('Map road 1');
+  await page.getByRole('spinbutton', { name: 'Budget (RON)' }).fill('1000');
+  await page.getByLabel('Start date').fill('2026-12-10');
+  await page.getByLabel('End date').fill('2027-01-10');
+  await frame.getByTestId('location-picker').click();
+  await expect(page.getByRole('spinbutton', { name: 'Latitude' })).toHaveValue(/^44\.\d{1,6}$/);
+  await expect(page.getByRole('spinbutton', { name: 'Longitude' })).toHaveValue(/^26\.\d{1,6}$/);
+  await frame.locator('.edit-actions').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => sent).not.toBeNull();
+  expect(typeof sent!['lat']).toBe('number');
+  expect(typeof sent!['lng']).toBe('number');
+});
+
+test('a hanging map style drops every card to its outline within one timeout', async ({ page }) => {
+  // The style request never answers: after the first card times out, the rest fall back at once.
+  await page.route('**/tiles.openfreemap.org/**', () => undefined);
+  await mockSites(page, [1, 2, 3, 4].map((id) => listSite(id, { name: `Site ${id}` })));
+  await page.goto('/sites');
+  await expect(siteCards(page)).toHaveCount(4);
+  await expect(siteCards(page).getByTestId('mini-map-fallback')).toHaveCount(4, { timeout: 12_000 });
+});
+
+test('a style that answers after the timeout leaves no hidden map behind', async ({ page }) => {
+  await page.route('**/tiles.openfreemap.org/styles/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 9_500));
+    await route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }] } }).catch(() => undefined);
+  });
+  await mockSites(page, [listSite(1, { name: 'Late site' })]);
+  await page.goto('/sites');
+  await expect(siteCards(page).getByTestId('mini-map-fallback')).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(2_500);
+  // The renderer's hidden container sits off screen at -10000px; a stale one must not appear.
+  expect(await page.locator('body > div[aria-hidden="true"] canvas').count()).toBe(0);
 });

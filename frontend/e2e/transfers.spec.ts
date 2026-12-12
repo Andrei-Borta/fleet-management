@@ -64,12 +64,8 @@ test.describe('Transfers tab in the approvals inbox', () => {
     );
     await page.goto('/reservations');
     await page.getByRole('tab', { name: 'Transfers', exact: true }).click();
-    // The row repeats the route in a phone-only line, so read the Route column.
     await expect(
-      page
-        .locator('td.mat-column-route')
-        .filter({ hasText: 'Main depot → North Ring Road' })
-        .first(),
+      page.getByTestId('transfer-route').filter({ hasText: 'Main depot → North Ring Road' }).first(),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Approve transfer 1', exact: true }).click();
     await expect(page.getByText('Transfer approved')).toBeVisible();
@@ -119,12 +115,8 @@ test.describe('Transfers tab in the approvals inbox', () => {
     await loginAs(page, 'site_manager');
     await page.goto('/reservations');
     await page.getByRole('tab', { name: 'Transfers', exact: true }).click();
-    // The row repeats the route in a phone-only line, so read the Route column.
     await expect(
-      page
-        .locator('td.mat-column-route')
-        .filter({ hasText: 'Main depot → North Ring Road' })
-        .first(),
+      page.getByTestId('transfer-route').filter({ hasText: 'Main depot → North Ring Road' }).first(),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve transfer 1' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Reject transfer 1' })).toHaveCount(0);
@@ -200,8 +192,10 @@ test.describe('Request transfer from equipment detail', () => {
     });
     await page.goto('/equipment/5');
     await page.getByRole('button', { name: 'Request transfer' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Request transfer' });
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator('app-edit-frame')).toBeVisible();
+    await expect(dialog.locator('app-equipment-image')).toBeVisible();
     await dialog.getByRole('combobox', { name: 'Destination' }).click();
     await page.getByRole('option', { name: 'North Ring Road' }).click();
     await dialog.getByLabel('Transfer date').fill('2026-12-20');
@@ -255,4 +249,31 @@ test.describe('Request transfer from equipment detail', () => {
     await expect(dialog.getByRole('alert')).toContainText('Equipment is already at this location');
     await expect(dialog).toBeVisible();
   });
+});
+
+test('searching on a later page of transfers starts again from the first page', async ({ page }) => {
+  const many = Array.from({ length: 25 }, (_, index) => ({
+    id: index + 1,
+    equipment: { id: index + 1, name: index === 24 ? 'Liebherr crane' : `Excavator ${index + 1}`, type: 'excavator' },
+    from_location: { id: 1, name: 'Main depot', kind: 'depot' },
+    to_location: { id: 2, name: 'North Ring Road', kind: 'site' },
+    transfer_date: `2026-12-${String(index + 1).padStart(2, '0')}`,
+    status: 'requested',
+    requested_by: { id: 1, full_name: 'Site Manager', role: 'site_manager' },
+    requested_by_role: 'site_manager',
+    note: null,
+    created_at: '2026-12-01T08:00:00Z',
+    completed_at: null,
+  }));
+  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/transfers', (route) => route.fulfill({ json: many }));
+  await page.goto('/reservations');
+  await page.getByRole('tab', { name: 'Transfers', exact: true }).click();
+  const cards = page.getByRole('list', { name: 'Transfers', exact: true }).getByRole('listitem');
+  await expect(cards).toHaveCount(20);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(cards).toHaveCount(5);
+  await page.getByTestId('list-search').last().fill('Excavator 1');
+  await expect(cards.first()).toContainText('Excavator 1');
+  await expect(cards).toHaveCount(11);
 });

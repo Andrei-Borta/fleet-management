@@ -14,6 +14,7 @@ import { catchError, distinctUntilChanged, finalize, forkJoin, map, merge, of, s
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { dateRangeErrors, stringField } from '../../shared/validators/date-range';
@@ -29,14 +30,11 @@ import { debounced } from '../../shared/debounce/debounced';
   selector: 'app-reservation-form-page',
   imports: [AsyncButton, Skeleton, 
     DatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    OverlayModule, PageHeader, ReactiveFormsModule, RouterLink, StatusBadge,
+    OverlayModule, PageHeader, EditFrame, ReactiveFormsModule, RouterLink, StatusBadge,
   ],
   templateUrl: './reservation-form.page.html',
   styles: `
-    .form-grid { row-gap: var(--space-4); }
-    .note-field { grid-column: 1 / -1; }
-    .form-actions { margin-top: var(--space-4); }
-    .form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+    .form-notice { margin-bottom: var(--space-4); }
     .form-notice { margin-top: 0; }
     .form-conflict { margin-bottom: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-alt); }
     .form-conflict p { margin: 0; }

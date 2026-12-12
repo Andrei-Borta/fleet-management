@@ -4,7 +4,7 @@ import maplibregl, { type LngLatBoundsLike, type Map as MapLibreMap } from 'mapl
 import { ThemeService } from '../../core/theme.service';
 import { statusTone } from '../../shared/status-badge/status-badge';
 import { EquipmentStatus } from '../equipment/equipment.models';
-import { applyQuietTheme, BASE_STYLE, QUIET } from './map-theme';
+import { applyQuietTheme, BASE_STYLE, MAP_ATTRIBUTION, MAP_HOME, QUIET } from './map-theme';
 
 /** One machine placed on the fleet map. */
 export interface FleetMapMarker {
@@ -27,15 +27,8 @@ const STATUS_LABEL: Record<EquipmentStatus, string> = {
   retired: 'Retired',
 };
 
-/** Bucharest: where the fleet operates, shown while there is nothing else to frame. */
-const DEFAULT_CENTER: [number, number] = [26.1025, 44.4268];
+const DEFAULT_CENTER = MAP_HOME;
 const GLIDE_MS = 1000;
-// Exactly the credit OpenFreeMap's style carries, so MapLibre shows it once; set here as well so it
-// stays visible if the style ever drops it.
-const ATTRIBUTION =
-  '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> ' +
-  '<a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> ' +
-  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 const TONES = ['available', 'reserved', 'service', 'defective', 'retired'].map((tone) => 'tone-' + tone);
 
 interface PlacedMarker {
@@ -105,7 +98,7 @@ export class FleetMap {
         style: BASE_STYLE,
         center: DEFAULT_CENTER,
         zoom: 11,
-        attributionControl: { compact: true, customAttribution: ATTRIBUTION },
+        attributionControl: { compact: true, customAttribution: MAP_ATTRIBUTION },
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,

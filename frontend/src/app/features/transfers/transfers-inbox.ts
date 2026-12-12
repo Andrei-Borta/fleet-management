@@ -1,10 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { Skeleton } from '../../shared/skeleton/skeleton';
-import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { finalize } from 'rxjs';
@@ -15,6 +14,10 @@ import { RoleService } from '../../core/role.service';
 import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
+import { debounced } from '../../shared/debounce/debounced';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
+import { sortItems } from '../../shared/list-toolbar/sort';
+import { RowCard } from '../../shared/row-card/row-card';
 import { Transfer } from './transfers.models';
 import { TransfersService } from './transfers.service';
 
@@ -26,7 +29,8 @@ import { TransfersService } from './transfers.service';
     EquipmentImage,
     MatButtonModule,
     MatPaginatorModule,
-    MatTableModule,
+    ListToolbar,
+    RowCard,
     MatTabsModule,
     MatTooltipModule,
     StatusBadge,
@@ -47,12 +51,23 @@ export class TransfersInbox {
   protected readonly tab = signal(0);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
-  protected readonly columns = ['equipment', 'route', 'date', 'status', 'actions'];
-  protected readonly filtered = computed(() =>
-    this.items().filter(
-      (t) => this.tab() === 2 || t.status === (this.tab() === 0 ? 'requested' : 'approved'),
-    ),
-  );
+  protected readonly search = signal('');
+  private readonly query = debounced(this.search);
+  /** Soonest transfer first. */
+  protected readonly filtered = computed(() => {
+    const search = this.query().trim().toLowerCase();
+    return sortItems(
+      this.items().filter(
+        (t) =>
+          (this.tab() === 2 || t.status === (this.tab() === 0 ? 'requested' : 'approved')) &&
+          (!search ||
+            t.equipment.name.toLowerCase().includes(search) ||
+            t.from_location.name.toLowerCase().includes(search) ||
+            t.to_location.name.toLowerCase().includes(search)),
+      ),
+      (t) => t.transfer_date,
+    );
+  });
   protected readonly visible = computed(() =>
     this.filtered().slice(
       this.pageIndex() * this.pageSize(),
@@ -61,6 +76,11 @@ export class TransfersInbox {
   );
 
   constructor() {
+    // A new search starts again from the first page.
+    effect(() => {
+      this.query();
+      untracked(() => this.pageIndex.set(0));
+    });
     this.load();
   }
 

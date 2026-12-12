@@ -1,74 +1,16 @@
 // Same segmented toggle as the dashboard's period picker.
 .archived-toggle {
-  --mat-button-toggle-height: 30px;
+  --mat-button-toggle-height: 34px;
 }
 
-.table-scroll {
-  overflow-x: auto;
+.list-paginator {
+  margin-top: var(--space-2);
+  background: transparent;
 }
 
-table {
-  min-width: 30rem;
-}
-
-tr.mat-mdc-row {
-  height: 56px;
-}
-
-.site-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.site-tile {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 34px;
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-alt);
-  color: var(--color-text-muted);
-  font-size: var(--icon-md);
-}
-
-.site-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.3;
-
-  a {
-    color: var(--color-text);
-    font-weight: 500;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-.site-name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.muted-cell {
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
+// Budget used: a thin meter and the percentage.
 .used {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 160px;
+  min-width: 140px;
 
   .meter {
     flex: 1;
@@ -94,38 +36,8 @@ tr.mat-mdc-row {
   }
 
   .num {
-    width: 44px;
-    text-align: right;
-  }
-}
-
-.chev-cell {
-  width: 32px;
-  color: var(--color-text-faint);
-  text-align: right;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.numeric {
-  text-align: right;
-  white-space: nowrap;
-}
-
-// Phones hide the secondary columns, so the table can fit the screen.
-@media (max-width: 599px) {
-  table {
-    min-width: 0;
-  }
-
-  .used {
-    min-width: 96px;
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
   }
 }

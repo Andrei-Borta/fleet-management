@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 
 import { asConflict } from '../../core/api-error';
 import { ROLES } from '../../core/role.service';
@@ -16,16 +17,16 @@ import { UsersService } from './users.service';
   imports: [
     MatButtonModule,
     MatDialogModule,
+    EditFrame,
     MatFormFieldModule,
     MatSelectModule,
     ReactiveFormsModule,
   ],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="saving()">
-      <h2 mat-dialog-title>Change role</h2>
-
-      <mat-dialog-content>
-        <p>{{ user.full_name }}</p>
+      <app-edit-frame icon="badge" heading="Change role" [subtitle]="user.full_name">
+        <section class="edit-section">
+        <h3>Access</h3>
         <mat-form-field appearance="outline">
           <mat-label>Role</mat-label>
           <mat-select formControlName="role">
@@ -34,12 +35,11 @@ import { UsersService } from './users.service';
             }
           </mat-select>
         </mat-form-field>
+        </section>
         @if (conflict()) {
           <p class="form-error" role="alert">{{ conflict() }}</p>
         }
-      </mat-dialog-content>
-
-      <mat-dialog-actions align="end">
+        <ng-container editActions>
         <button mat-button type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
         <button
           mat-flat-button
@@ -48,10 +48,14 @@ import { UsersService } from './users.service';
         >
           Save
         </button>
-      </mat-dialog-actions>
+        </ng-container>
+      </app-edit-frame>
     </form>
   `,
   styles: `
+    form {
+      display: contents;
+    }
     mat-form-field {
       width: 100%;
     }

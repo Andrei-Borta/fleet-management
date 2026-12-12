@@ -2,111 +2,126 @@
   <a mat-button routerLink="/reservations"><span class="material-symbols-rounded" matButtonIcon aria-hidden="true">arrow_back</span>Back to reservations</a>
 </app-page-header>
 
-<section
-  class="card"
-  [attr.aria-busy]="loading() || saving()"
-  [attr.data-save-failed]="saveFailed()"
->
-  @if (loading()) {
-    <app-skeleton label="Loading reservation form" />
-  } @else if (failed()) {
-    <div class="empty-state">
-      <p>Reservation form could not be loaded.</p>
-      <button mat-stroked-button (click)="load()">Retry</button>
-    </div>
-    } @else if (conflict()?.alternatives?.length) {
-    @if (conflict(); as issue) {
-    <section class="conflict" aria-labelledby="conflict-heading">
-      <h2 id="conflict-heading">Equipment unavailable</h2>
-      @if (issue.conflicts.length) {
-        <div role="alert">
-          <ul class="conflict-list" aria-label="Conflicts">
-            @for (item of issue.conflicts; track item.kind + '-' + item.id) {
-              <li>
-                <strong>Conflict:</strong> This equipment is
-                {{ item.kind === 'reservation' ? 'reserved' : 'in maintenance' }}
-                @if (item.end_date) {
-                  from {{ item.start_date | date: 'dd MMM yyyy' }} to
-                  {{ item.end_date | date: 'dd MMM yyyy' }}.
-                } @else {
-                  since {{ item.start_date | date: 'dd MMM yyyy' }}, with no known end date.
-                }
+@if (loading() || failed() || conflict()?.alternatives?.length) {
+  <section
+    class="card"
+    [attr.aria-busy]="loading() || saving()"
+    [attr.data-save-failed]="saveFailed()"
+  >
+    @if (loading()) {
+      <app-skeleton label="Loading reservation form" />
+    } @else if (failed()) {
+      <div class="empty-state">
+        <p>Reservation form could not be loaded.</p>
+        <button mat-stroked-button (click)="load()">Retry</button>
+      </div>
+      } @else if (conflict()?.alternatives?.length) {
+      @if (conflict(); as issue) {
+      <section class="conflict" aria-labelledby="conflict-heading">
+        <h2 id="conflict-heading">Equipment unavailable</h2>
+        @if (issue.conflicts.length) {
+          <div role="alert">
+            <ul class="conflict-list" aria-label="Conflicts">
+              @for (item of issue.conflicts; track item.kind + '-' + item.id) {
+                <li>
+                  <strong>Conflict:</strong> This equipment is
+                  {{ item.kind === 'reservation' ? 'reserved' : 'in maintenance' }}
+                  @if (item.end_date) {
+                    from {{ item.start_date | date: 'dd MMM yyyy' }} to
+                    {{ item.end_date | date: 'dd MMM yyyy' }}.
+                  } @else {
+                    since {{ item.start_date | date: 'dd MMM yyyy' }}, with no known end date.
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <p class="conflict-reason" role="alert"><strong>Conflict:</strong> {{ issue.detail }}</p>
+        }
+        @if (issue.alternatives.length) {
+          <h3 class="alternatives-heading">Choose another available machine from below.</h3>
+          <ul class="alternatives" aria-label="Alternative equipment">
+            @for (alternative of issue.alternatives; track alternative.id; let best = $first) {
+              <li class="alternative" [class.recommended]="best" [attr.data-testid]="best ? 'recommended-alternative' : null">
+                <span class="alternative-text">
+                  <span class="alternative-name">
+                    {{ alternative.name }}
+                    @if (best) {
+                      <span class="recommended-tag">
+                        <span class="material-symbols-rounded" aria-hidden="true">star</span>Recommended
+                      </span>
+                    }
+                  </span>
+                  @if (best && alternative.reason) {
+                    <span class="alternative-reason text-caption" data-testid="recommendation-reason">{{ alternative.reason }}</span>
+                  }
+                </span>
+                <button
+                  [matButton]="best ? 'filled' : 'outlined'"
+                  type="button"
+                  (click)="chooseAlternative(alternative)"
+                  [attr.aria-label]="'Request ' + alternative.name"
+                >
+                  Request this
+                </button>
               </li>
             }
           </ul>
-        </div>
-      } @else {
-        <p class="conflict-reason" role="alert"><strong>Conflict:</strong> {{ issue.detail }}</p>
-      }
-      @if (issue.alternatives.length) {
-        <h3 class="alternatives-heading">Choose another available machine from below.</h3>
-        <ul class="alternatives" aria-label="Alternative equipment">
-          @for (alternative of issue.alternatives; track alternative.id; let best = $first) {
-            <li class="alternative" [class.recommended]="best" [attr.data-testid]="best ? 'recommended-alternative' : null">
-              <span class="alternative-text">
-                <span class="alternative-name">
-                  {{ alternative.name }}
-                  @if (best) {
-                    <span class="recommended-tag">
-                      <span class="material-symbols-rounded" aria-hidden="true">star</span>Recommended
-                    </span>
-                  }
-                </span>
-                @if (best && alternative.reason) {
-                  <span class="alternative-reason text-caption" data-testid="recommendation-reason">{{ alternative.reason }}</span>
-                }
-              </span>
-              <button
-                [matButton]="best ? 'filled' : 'outlined'"
-                type="button"
-                (click)="chooseAlternative(alternative)"
-                [attr.aria-label]="'Request ' + alternative.name"
-              >
-                Request this
-              </button>
-            </li>
-          }
-        </ul>
-      }
-      <div class="conflict-actions">
-        <button mat-button type="button" (click)="conflict.set(null)">Edit request</button>
-      </div>
-    </section>
-    }
-  } @else {
-    @if (invalidSiteLink()) {
-      <p class="form-notice" role="status">
-        The linked site could not be found. Choose a site below.
-      </p>
-    }
-    @if (!sites().length) {
-      <p role="status">No sites are available. Add a site before requesting equipment.</p>
-    } @else if (!equipment().length) {
-      <p role="status">No equipment is available to request.</p>
-    }
-    @if (conflict(); as issue) {
-      <div class="form-conflict" role="alert">
-        @if (issue.conflicts.length) {
-          @for (item of issue.conflicts; track item.kind + '-' + item.id) {
-            <p>
-              <strong>Conflict:</strong> This equipment is
-              {{ item.kind === 'reservation' ? 'reserved' : 'in maintenance' }}
-              @if (item.end_date) {
-                from {{ item.start_date | date: 'dd MMM yyyy' }} to
-                {{ item.end_date | date: 'dd MMM yyyy' }}.
-              } @else {
-                since {{ item.start_date | date: 'dd MMM yyyy' }}, with no known end date.
-              }
-            </p>
-          }
-        } @else {
-          <p><strong>Conflict:</strong> {{ issue.detail }}</p>
         }
-        <p>No alternatives are available. Choose different equipment or dates.</p>
-      </div>
+        <div class="conflict-actions">
+          <button mat-button type="button" (click)="conflict.set(null)">Edit request</button>
+        </div>
+      </section>
+      }
     }
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <div class="form-grid">
+  </section>
+} @else {
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    [attr.aria-busy]="saving()"
+    [attr.data-save-failed]="saveFailed()"
+  >
+    <app-edit-frame
+      page
+      icon="event_available"
+      heading="Request details"
+      subtitle="Choose the site and dates first, then an available machine"
+    >
+        @if (invalidSiteLink()) {
+          <p class="form-notice" role="status">
+            The linked site could not be found. Choose a site below.
+          </p>
+        }
+        @if (!sites().length) {
+          <p role="status">No sites are available. Add a site before requesting equipment.</p>
+        } @else if (!equipment().length) {
+          <p role="status">No equipment is available to request.</p>
+        }
+        @if (conflict(); as issue) {
+          <div class="form-conflict" role="alert">
+            @if (issue.conflicts.length) {
+              @for (item of issue.conflicts; track item.kind + '-' + item.id) {
+                <p>
+                  <strong>Conflict:</strong> This equipment is
+                  {{ item.kind === 'reservation' ? 'reserved' : 'in maintenance' }}
+                  @if (item.end_date) {
+                    from {{ item.start_date | date: 'dd MMM yyyy' }} to
+                    {{ item.end_date | date: 'dd MMM yyyy' }}.
+                  } @else {
+                    since {{ item.start_date | date: 'dd MMM yyyy' }}, with no known end date.
+                  }
+                </p>
+              }
+            } @else {
+              <p><strong>Conflict:</strong> {{ issue.detail }}</p>
+            }
+            <p>No alternatives are available. Choose different equipment or dates.</p>
+          </div>
+        }
+      <section class="edit-section">
+        <h3>Site and dates</h3>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Site</mat-label>
           <mat-select formControlName="site_id" required>
@@ -116,6 +131,49 @@
           </mat-select>
           <mat-error>Choose a site.</mat-error>
         </mat-form-field>
+        <div class="field-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Start date</mat-label>
+            <input
+              matInput
+              type="date"
+              formControlName="start_date"
+              [errorStateMatcher]="dateMatcher"
+              required
+            />
+            <mat-error>
+              @if (form.hasError('outsideBounds')) {
+                Dates must be within the site dates.
+              } @else if (form.hasError('dateOrder')) {
+                End date must be on or after the start date.
+              } @else {
+                Enter a valid start date.
+              }
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>End date</mat-label>
+            <input
+              matInput
+              type="date"
+              formControlName="end_date"
+              [errorStateMatcher]="dateMatcher"
+              required
+            />
+            <mat-error>
+              @if (form.hasError('outsideBounds')) {
+                Dates must be within the site dates.
+              } @else if (form.hasError('dateOrder')) {
+                End date must be on or after the start date.
+              } @else {
+                Enter a valid end date.
+              }
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </section>
+      <section class="edit-section">
+        <h3>Machine</h3>
         <div
           class="equipment-field"
           #equipmentOrigin
@@ -153,7 +211,7 @@
           [cdkConnectedOverlayOpen]="pickerOpen()"
           [cdkConnectedOverlayHasBackdrop]="true"
           cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-          [cdkConnectedOverlayWidth]="equipmentOrigin.offsetWidth"
+          [cdkConnectedOverlayWidth]="pickerOpen() ? equipmentOrigin.offsetWidth : 0"
           (attach)="focusSearch()"
           (backdropClick)="closePicker()"
           (overlayKeydown)="$event.key === 'Escape' && closePicker()"
@@ -221,53 +279,26 @@
             </div>
           </section>
         </ng-template>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Start date</mat-label>
-          <input
-            matInput
-            type="date"
-            formControlName="start_date"
-            [errorStateMatcher]="dateMatcher"
-            required
-          />
-          <mat-error>
-            @if (form.hasError('outsideBounds')) {
-              Dates must be within the site dates.
-            } @else if (form.hasError('dateOrder')) {
-              End date must be on or after the start date.
-            } @else {
-              Enter a valid start date.
-            }
-          </mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>End date</mat-label>
-          <input
-            matInput
-            type="date"
-            formControlName="end_date"
-            [errorStateMatcher]="dateMatcher"
-            required
-          />
-          <mat-error>
-            @if (form.hasError('outsideBounds')) {
-              Dates must be within the site dates.
-            } @else if (form.hasError('dateOrder')) {
-              End date must be on or after the start date.
-            } @else {
-              Enter a valid end date.
-            }
-          </mat-error>
-        </mat-form-field>
+      </section>
+      <section class="edit-section">
+        <h3>Notes</h3>
         <mat-form-field class="note-field" appearance="outline" subscriptSizing="dynamic">
           <mat-label>Note (optional)</mat-label>
           <textarea matInput formControlName="note"></textarea>
         </mat-form-field>
-      </div>
-      <div class="form-actions">
+      </section>
+      <ng-container editActions>
         <a mat-button routerLink="/reservations">Cancel</a>
-        <button mat-flat-button type="submit" [disabled]="saving()" [appAsyncButton]="saving()" [asyncFailed]="saveFailed()">Submit request</button>
-      </div>
-    </form>
-  }
-</section>
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="saving()"
+          [appAsyncButton]="saving()"
+          [asyncFailed]="saveFailed()"
+        >
+          Submit request
+        </button>
+      </ng-container>
+    </app-edit-frame>
+  </form>
+}

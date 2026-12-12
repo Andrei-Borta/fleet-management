@@ -18,6 +18,7 @@ import { Transfer, TransferCreate } from './transfers.models';
 import { TransfersService } from './transfers.service';
 import { AsyncButton } from '../../shared/async-button/async-button';
 import { shakeInvalid } from '../../shared/motion/shake';
+import { EditFrame } from '../../shared/edit-frame/edit-frame';
 
 export interface TransferRequestDialogData {
   equipment: Equipment;
@@ -32,7 +33,7 @@ function todayIso(): string {
 
 @Component({
   selector: 'app-transfer-request-dialog',
-  imports: [AsyncButton, Skeleton, 
+  imports: [AsyncButton, Skeleton, EditFrame, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -45,8 +46,8 @@ function todayIso(): string {
     .form-error {
       color: var(--color-danger);
     }
-    .note-field {
-      grid-column: 1 / -1;
+    form {
+      display: contents;
     }
   `,
 })

@@ -1,8 +1,7 @@
 <form [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="saving()">
-  <h2 mat-dialog-title>Add user</h2>
-
-  <mat-dialog-content>
-    <div class="form-grid">
+  <app-edit-frame icon="person_add" heading="Add user" subtitle="They sign in with this email and password">
+    <section class="edit-section">
+      <h3>Account</h3>
       <mat-form-field appearance="outline">
         <mat-label>Full name</mat-label>
         <input matInput formControlName="full_name" required />
@@ -16,7 +15,10 @@
           form.controls.email.getError('duplicate') ?? 'Enter a valid email address.'
         }}</mat-error>
       </mat-form-field>
+    </section>
 
+    <section class="edit-section">
+      <h3>Access</h3>
       <mat-form-field appearance="outline">
         <mat-label>Role</mat-label>
         <mat-select formControlName="role" required>
@@ -38,11 +40,11 @@
         />
         <mat-error>Enter a password of 1–1024 characters.</mat-error>
       </mat-form-field>
-    </div>
-  </mat-dialog-content>
+    </section>
 
-  <mat-dialog-actions align="end">
+    <ng-container editActions>
     <button mat-button type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
     <button mat-flat-button type="submit" [disabled]="form.invalid || saving()" [appAsyncButton]="saving()" [asyncFailed]="saveFailed()">Create user</button>
-  </mat-dialog-actions>
+    </ng-container>
+  </app-edit-frame>
 </form>

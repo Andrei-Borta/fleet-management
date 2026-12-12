@@ -17,6 +17,8 @@ export interface Location extends LocationSummary {
   /** Null until the coordinates are known. */
   lat: number | null;
   lng: number | null;
+  /** The work area or yard: a closed ring of [lng, lat] points, or null. */
+  boundary?: number[][] | null;
 }
 
 /**

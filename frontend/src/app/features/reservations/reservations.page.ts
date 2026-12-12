@@ -1,9 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -17,6 +16,10 @@ import { HoldToConfirm } from '../../shared/hold-to-confirm/hold-to-confirm';
 import { formatDateRange, toLocalIsoDate } from '../../shared/date-utils';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
+import { debounced } from '../../shared/debounce/debounced';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
+import { SortOption, sortItems } from '../../shared/list-toolbar/sort';
+import { RowCard } from '../../shared/row-card/row-card';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment } from '../equipment/equipment.models';
 import { Site } from '../sites/sites.models';
@@ -33,7 +36,8 @@ import { ReservationsService } from './reservations.service';
     MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatTableModule,
+    ListToolbar,
+    RowCard,
     MatTabsModule,
     MatTooltipModule,
     MatPaginatorModule,
@@ -63,21 +67,58 @@ export class ReservationsPage {
   protected readonly site = signal<number | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
-  protected readonly columns = ['equipment', 'site', 'dates', 'status', 'actions'];
-  protected readonly filtered = computed(() =>
-    this.items().filter(
+  protected readonly search = signal('');
+  private readonly query = debounced(this.search);
+  protected readonly sort = signal('start');
+  protected readonly sortOptions: SortOption[] = [
+    { value: 'start', label: 'Start date' },
+    { value: 'machine', label: 'Machine' },
+    { value: 'site', label: 'Site' },
+  ];
+  protected readonly filtered = computed(() => {
+    const search = this.query().trim().toLowerCase();
+    return this.items().filter(
       (r) =>
         (this.tab() === 2 || r.status === (this.tab() === 0 ? 'pending' : 'approved')) &&
-        (this.site() === null || r.site_id === this.site()),
-    ),
-  );
+        (this.site() === null || r.site_id === this.site()) &&
+        (!search ||
+          this.equipmentName(r.equipment_id).toLowerCase().includes(search) ||
+          this.siteName(r.site_id).toLowerCase().includes(search)),
+    );
+  });
+  protected readonly sorted = computed(() => {
+    const items = this.filtered();
+    switch (this.sort()) {
+      case 'machine':
+        return sortItems(items, (r) => this.equipmentName(r.equipment_id));
+      case 'site':
+        return sortItems(items, (r) => this.siteName(r.site_id) + ' ' + r.start_date);
+      default:
+        return sortItems(items, (r) => r.start_date);
+    }
+  });
   protected readonly visible = computed(() =>
-    this.filtered().slice(
+    this.sorted().slice(
       this.pageIndex() * this.pageSize(),
       (this.pageIndex() + 1) * this.pageSize(),
     ),
   );
+  /** How far through its dates a booking is, 0–100, for the period bar. */
+  protected progress(r: Reservation): number {
+    const today = toLocalIsoDate(new Date());
+    if (today < r.start_date) return 0;
+    if (today > r.end_date) return 100;
+    const start = new Date(r.start_date).getTime();
+    const end = new Date(r.end_date).getTime() + 86_400_000;
+    return Math.min(100, Math.max(0, Math.round(((Date.now() - start) / (end - start)) * 100)));
+  }
   constructor() {
+    // A new search or sort starts again from the first page.
+    effect(() => {
+      this.query();
+      this.sort();
+      untracked(() => this.pageIndex.set(0));
+    });
     this.load();
   }
   protected load(): void {

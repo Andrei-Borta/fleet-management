@@ -249,3 +249,14 @@ test('refreshing an open popup never moves keyboard focus', async ({ page }) => 
   await page.clock.runFor(1_500);
   await expect(location).toBeFocused();
 });
+
+test('map filters sit in the list toolbar', async ({ page }) => {
+  await mockMap(page);
+  await page.goto('/map');
+  const toolbar = page.locator('app-list-toolbar');
+  for (const name of ['Type', 'Status', 'Location']) {
+    await expect(toolbar.getByRole('combobox', { name })).toBeVisible();
+  }
+  await expect(toolbar.getByRole('switch', { name: 'Offline only' })).toBeVisible();
+  await expect(page.getByTestId('map-count')).toBeVisible();
+});
