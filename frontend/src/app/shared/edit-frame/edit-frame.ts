@@ -45,7 +45,7 @@ import { EquipmentImage } from '../equipment-image/equipment-image';
     <footer class="edit-actions"><ng-content select="[editActions]" /></footer>
     <!-- Last in the DOM so the dialog opens on the first field, not on Close. -->
     @if (!page()) {
-      <button mat-icon-button type="button" class="edit-close" aria-label="Close" mat-dialog-close>
+      <button mat-icon-button type="button" class="edit-close" aria-label="Close" mat-dialog-close [disabled]="closeDisabled()">
         <span class="material-symbols-rounded" aria-hidden="true">close</span>
       </button>
     }
@@ -180,4 +180,6 @@ export class EditFrame {
   readonly subtitle = input('');
   /** Renders as a card on a form page instead of inside a dialog. */
   readonly page = input(false, { transform: booleanAttribute });
+  /** Disables the header Close button, e.g. while a save that can't be undone is in flight. */
+  readonly closeDisabled = input(false, { transform: booleanAttribute });
 }

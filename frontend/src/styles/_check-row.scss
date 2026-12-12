@@ -1,0 +1,91 @@
+// Checklist answer rows (STYLE_GUIDE: Hold answer row): the item, what was recorded, then the
+// two answers. Critical answers are hold buttons, other answers single taps.
+.check-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name answers'
+    'state answers';
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  legend {
+    // A legend can't sit in a grid cell, so it floats into the name area visually.
+    float: left;
+    grid-area: name;
+    padding: 0;
+    font-weight: 600;
+  }
+
+  &[data-answer='ok'] {
+    border-color: var(--status-available-dot);
+  }
+
+  &[data-answer='bad'] {
+    border-color: var(--status-defective-dot);
+    background: var(--status-defective-bg);
+  }
+}
+
+.answer-state {
+  grid-area: state;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.25rem;
+  font-size: var(--text-caption);
+
+  .material-symbols-rounded {
+    font-size: 1.125rem;
+  }
+
+  [data-answer='ok'] & {
+    color: var(--status-available-fg);
+  }
+
+  [data-answer='bad'] & {
+    color: var(--status-defective-fg);
+  }
+}
+
+.answers {
+  grid-area: answers;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.answer {
+  min-width: 5.5rem;
+  --mat-button-outlined-container-height: 44px;
+
+  &[aria-pressed='true'].answer-ok {
+    --mat-button-outlined-label-text-color: var(--status-available-fg);
+    --mat-button-outlined-outline-color: var(--status-available-dot);
+    background: var(--status-available-bg);
+  }
+
+  &[aria-pressed='true'].answer-bad {
+    --mat-button-outlined-label-text-color: var(--status-defective-fg);
+    --mat-button-outlined-outline-color: var(--status-defective-dot);
+    background: var(--status-defective-bg);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .check-row {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'name'
+      'state'
+      'answers';
+  }
+
+  .answers > .answer {
+    flex: 1;
+  }
+}

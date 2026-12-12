@@ -1,13 +1,23 @@
+import type { Page } from '@playwright/test';
+
 import { loginAs } from './support/auth';
 import { expect, test } from './support/fixtures';
 
-test('operator logs equipment hours and fuel and sees per-site totals in history', async ({ page }) => {
-  const unique = `usage-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const equipment = {
-    id: 101,
-    name: `${unique}-loader`,
-    type: 'loader',
-    serial_no: unique,
+interface Entry {
+  id: number;
+  equipment_id: number;
+  site_id: number;
+  date: string;
+  hours: number;
+  fuel_liters: number;
+}
+
+function machine(id: number, name: string, locationId = 70) {
+  return {
+    id,
+    name,
+    type: 'Excavator',
+    serial_no: `SER-${id}`,
     status: 'available',
     engine_hours: 50,
     hourly_cost: 75,
@@ -15,30 +25,23 @@ test('operator logs equipment hours and fuel and sees per-site totals in history
     service_interval_hours: null,
     last_service_at: null,
     last_service_hours: null,
+    location_id: locationId,
+    location: { id: locationId, name: locationId === 70 ? 'North Ring Road' : 'Dambovita Bridge', kind: 'site' },
   };
-  const site = {
-    id: 201,
-    name: `${unique}-site`,
-    address: 'Usage log Playwright test',
-    budget: 10000,
-    start_date: '2099-01-01',
-    end_date: '2099-12-31',
-  };
-  const usage: {
-    id: number;
-    equipment_id: number;
-    site_id: number;
-    date: string;
-    hours: number;
-    fuel_liters: number;
-  }[] = [];
+}
 
-  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [equipment] }));
-  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) => route.fulfill({ json: [site] }));
+const SITES = [
+  { id: 7, name: 'North Ring Road', address: 'Ring road', budget: 1, start_date: '2026-01-01', end_date: '2027-01-01', archived: false, location_id: 70, lat: null, lng: null },
+  { id: 8, name: 'Dambovita Bridge', address: 'Splaiul', budget: 1, start_date: '2026-01-01', end_date: '2027-01-01', archived: false, location_id: 80, lat: null, lng: null },
+];
+
+async function mockUsage(page: Page, usage: Entry[], equipment = [machine(1, 'Alpha crane'), machine(2, 'Zeta loader', 80)]) {
+  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
+  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) => route.fulfill({ json: SITES }));
+  await page.route('**/api/v1/operations/checklists?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/operations/usage', async (route) => {
     if (route.request().method() === 'POST') {
-      const payload = route.request().postDataJSON() as Omit<(typeof usage)[number], 'id'>;
-      const entry = { ...payload, id: usage.length + 1 };
+      const entry = { ...(route.request().postDataJSON() as Omit<Entry, 'id'>), id: usage.length + 1 };
       usage.unshift(entry);
       await route.fulfill({ status: 201, json: entry });
       return;
@@ -51,85 +54,70 @@ test('operator logs equipment hours and fuel and sees per-site totals in history
       },
     });
   });
+}
 
+const totals = (page: Page) => page.getByRole('list', { name: 'Totals by machine and site' }).getByRole('listitem');
+const history = (page: Page) => page.getByRole('list', { name: 'Usage history' }).getByRole('listitem');
+
+const ENTRIES: Entry[] = [
+  { id: 3, equipment_id: 2, site_id: 8, date: '2026-12-12', hours: 4, fuel_liters: 20 },
+  { id: 2, equipment_id: 1, site_id: 7, date: '2026-12-11', hours: 6, fuel_liters: 30 },
+  { id: 1, equipment_id: 1, site_id: 7, date: '2026-12-10', hours: 2, fuel_liters: 10 },
+];
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setSystemTime(new Date('2026-12-13T08:00:00'));
+});
+
+test('the hours and fuel tab lists totals per machine and site and the history', async ({ page }) => {
+  await mockUsage(page, [...ENTRIES]);
+  await page.goto('/operations');
+  await page.getByRole('tab', { name: 'Hours and fuel' }).click();
+  await expect(totals(page)).toHaveCount(2);
+  const alpha = totals(page).filter({ hasText: 'Alpha crane' });
+  await expect(alpha).toContainText('North Ring Road');
+  await expect(alpha).toContainText('2 entries');
+  await expect(alpha).toContainText('8 h');
+  await expect(alpha).toContainText('40 L');
+  await expect(history(page)).toHaveCount(3);
+  await expect(history(page).first()).toContainText('Zeta loader');
+  await expect(history(page).first()).toContainText('12 Dec 2026');
+  await expect(page.getByTestId('list-count')).toHaveText('12 h · 60 L');
+});
+
+test('filters the hours and fuel tab by machine and site', async ({ page }) => {
+  await mockUsage(page, [...ENTRIES]);
+  await page.goto('/operations');
+  await page.getByRole('tab', { name: 'Hours and fuel' }).click();
+  await page.getByTestId('usage-machine-filter').click();
+  await page.getByRole('option', { name: 'Alpha crane' }).click();
+  await expect(totals(page)).toHaveCount(1);
+  await expect(history(page)).toHaveCount(2);
+  await expect(page.getByTestId('list-count')).toHaveText('8 h · 40 L');
+  await page.getByTestId('usage-machine-filter').click();
+  await page.getByRole('option', { name: 'All machines' }).click();
+  await page.getByTestId('usage-site-filter').click();
+  await page.getByRole('option', { name: 'Dambovita Bridge' }).click();
+  await expect(history(page)).toHaveCount(1);
+  await expect(history(page).first()).toContainText('Zeta loader');
+});
+
+test('operator logs hours from the Today board and sees them in history', async ({ page }) => {
+  const usage: Entry[] = [];
+  await mockUsage(page, usage, [machine(1, 'Alpha crane')]);
   await page.goto('/operations');
   await loginAs(page, 'operator');
+  const board = page.getByRole('list', { name: 'Machines' }).getByRole('listitem');
+  await board.filter({ hasText: 'Alpha crane' }).getByRole('button', { name: 'Log hours' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log hours and fuel' });
+  await dialog.getByLabel('Date').fill('2026-12-08');
+  await dialog.getByLabel('Hours worked').fill('7.5');
+  await dialog.getByLabel('Fuel (liters)').fill('23.25');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(usage[0]).toMatchObject({ equipment_id: 1, site_id: 7, date: '2026-12-08', hours: 7.5, fuel_liters: 23.25 });
   await page.getByRole('tab', { name: 'Hours and fuel' }).click();
-  await page.getByRole('combobox', { name: 'Equipment', exact: true }).click();
-  await page.getByRole('option', { name: equipment.name, exact: true }).click();
-  await page.getByRole('combobox', { name: 'Site', exact: true }).click();
-  await page.getByRole('option', { name: site.name, exact: true }).click();
-  await page.getByLabel('Date').fill('2099-12-08');
-  await page.getByLabel('Hours worked').fill('7.5');
-  await page.getByLabel('Fuel (liters)').fill('23.25');
-
-  await page.getByTestId('save-usage').click();
-  await expect.poll(() => usage.length).toBe(1);
-  expect(usage[0]).toMatchObject({
-    equipment_id: equipment.id,
-    site_id: site.id,
-    date: '2099-12-08',
-    hours: 7.5,
-    fuel_liters: 23.25,
-  });
-  await expect(page.getByText('Usage logged')).toBeVisible();
-  await expect(
-    page.getByText('Enter 0–24 hours with up to two decimal places.'),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText('Enter non-negative liters with up to two decimal places.'),
-  ).toHaveCount(0);
-
-  await page.getByRole('combobox', { name: 'Filter equipment' }).click();
-  await page.getByRole('option', { name: equipment.name, exact: true }).click();
-  await page.getByRole('combobox', { name: 'Filter site' }).click();
-  await page.getByRole('option', { name: site.name, exact: true }).click();
-
-  const totals = page.getByRole('table', { name: 'Usage totals by equipment and site' });
-  await expect(totals.getByRole('row').nth(1)).toContainText(equipment.name);
-  await expect(totals.getByRole('row').nth(1)).toContainText(site.name);
-  await expect(totals.getByRole('row').nth(1)).toContainText('7.50');
-  await expect(totals.getByRole('row').nth(1)).toContainText('23.25');
-
-  const history = page.getByRole('table', { name: 'Usage history' });
-  await expect(history.getByRole('row').nth(1)).toContainText('08 Dec 2099');
-  await expect(history.getByRole('row').nth(1)).toContainText('7.50');
-  await expect(history.getByRole('row').nth(1)).toContainText('23.25');
-});
-test('rejects more than 24 hours a day and keeps the values after a failed save', async ({ page }) => {
-  const equipment = { id: 7, name: 'Loader', type: 'loader', serial_no: 'L-7', status: 'available' };
-  const site = { id: 3, name: 'North', address: 'Main', budget: 1, start_date: '2099-01-01', end_date: '2099-12-31' };
-  let posts = 0;
-  await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: [equipment] }));
-  await page.route(/\/api\/v1\/sites(\?.*)?$/, (route) => route.fulfill({ json: [site] }));
-  await page.route('**/api/v1/operations/usage', (route) => {
-    if (route.request().method() === 'POST') {
-      posts += 1;
-      return route.fulfill({ status: 500, json: { detail: 'Database unavailable' } });
-    }
-    return route.fulfill({ json: { items: [], total_hours: 0, total_fuel_liters: 0 } });
-  });
-
-  await page.goto('/operations');
-  await page.getByRole('tab', { name: 'Hours and fuel' }).click();
-  await page.getByRole('combobox', { name: 'Equipment', exact: true }).click();
-  await page.getByRole('option', { name: 'Loader', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Site', exact: true }).click();
-  await page.getByRole('option', { name: 'North', exact: true }).click();
-  await page.getByLabel('Hours worked').fill('25');
-  await page.getByLabel('Fuel (liters)').fill('40');
-  await page.getByTestId('save-usage').click();
-
-  await expect(page.getByText('Enter 0–24 hours with up to two decimal places.')).toBeVisible();
-  expect(posts).toBe(0);
-
-  await page.getByLabel('Hours worked').fill('8');
-  await page.getByTestId('save-usage').click();
-  await expect(page.getByText('Database unavailable')).toHaveCount(1);
-  expect(posts).toBe(1);
-  // A failed save never shows the success check.
-  // The check would show for 1200ms, so read the classes once instead of waiting for them to change.
-  expect(await page.getByTestId('save-usage').getAttribute('class')).not.toContain('async-done');
-  await expect(page.getByLabel('Hours worked')).toHaveValue('8');
-  await expect(page.getByLabel('Fuel (liters)')).toHaveValue('40');
+  await expect(history(page)).toHaveCount(1);
+  await expect(history(page).first()).toContainText('08 Dec 2026');
+  await expect(history(page).first()).toContainText('7.5 h');
 });

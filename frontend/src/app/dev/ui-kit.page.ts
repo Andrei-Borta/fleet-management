@@ -17,6 +17,7 @@ import { SortOption } from '../shared/list-toolbar/sort';
 import { MiniMap } from '../shared/mini-map/mini-map';
 import { MiniMapScene } from '../shared/mini-map/mini-map-renderer';
 import { RowCard } from '../shared/row-card/row-card';
+import { HoldToConfirm } from '../shared/hold-to-confirm/hold-to-confirm';
 
 /** Endpoint that doesn't exist on the backend. Playwright mocks it to simulate responses. */
 export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
@@ -38,6 +39,7 @@ export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
     ListToolbar,
     MiniMap,
     RowCard,
+    HoldToConfirm,
   ],
   template: `
     <app-page-header title="UI kit" subtitle="Shared building blocks (dev only)" />
@@ -124,6 +126,44 @@ export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
         <button mat-flat-button type="button">Save</button>
       </ng-container>
     </app-edit-frame>
+
+    <h2 class="kit-heading">Hold answer row</h2>
+    <section class="card edit-section">
+      <fieldset class="check-row" [attr.data-answer]="brakes() === null ? null : brakes() ? 'ok' : 'bad'">
+        <legend>Brakes</legend>
+        <span class="answer-state">
+          @if (brakes() === true) {
+            <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>OK
+          } @else if (brakes() === false) {
+            <span class="material-symbols-rounded" aria-hidden="true">cancel</span>Not OK
+          }
+        </span>
+        <span class="answers">
+          <button
+            mat-stroked-button
+            type="button"
+            class="answer answer-ok"
+            appHoldToConfirm
+            hint="Hold to confirm Brakes are OK"
+            [attr.aria-pressed]="brakes() === true"
+            (confirmed)="brakes.set(true)"
+          >
+            OK
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            class="answer answer-bad"
+            appHoldToConfirm
+            hint="Hold to report Brakes as faulty"
+            [attr.aria-pressed]="brakes() === false"
+            (confirmed)="brakes.set(false)"
+          >
+            Not OK
+          </button>
+        </span>
+      </fieldset>
+    </section>
   `,
   styles: `
     .actions {
@@ -144,6 +184,8 @@ export const UI_KIT_PROBE_URL = `${API_URL}/dev/ui-kit-probe`;
   `,
 })
 export class UiKitPage {
+  /** The sample hold answer row's recorded answer. */
+  protected readonly brakes = signal<boolean | null>(null);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(NotificationService);
   private readonly confirmService = inject(ConfirmService);

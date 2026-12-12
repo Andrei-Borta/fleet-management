@@ -1,143 +1,125 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal, ElementRef } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { finalize, forkJoin } from 'rxjs';
 
-import { NotificationService } from '../../core/notification.service';
 import { EquipmentImage } from '../../shared/equipment-image/equipment-image';
+import { ListToolbar } from '../../shared/list-toolbar/list-toolbar';
+import { RowCard } from '../../shared/row-card/row-card';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { Equipment } from '../equipment/equipment.models';
 import { EquipmentService } from '../equipment/equipment.service';
 import { Site } from '../sites/sites.models';
 import { SitesService } from '../sites/sites.service';
+import { UsageRead } from './operations.models';
 import { OperationsService } from './operations.service';
-import { UsageCreate, UsageRead } from './operations.models';
-import { AsyncButton } from '../../shared/async-button/async-button';
-import { shakeInvalid } from '../../shared/motion/shake';
+
+const PAGE_SIZE = 20;
 
 interface UsageGroup {
   equipment_id: number;
   site_id: number;
-  total_hours: number;
-  total_fuel_liters: number;
+  hours: number;
+  fuel: number;
   entries: number;
 }
 
+/** The Hours and fuel tab: totals per machine and site and the history, newest first. */
 @Component({
   selector: 'app-usage-log',
-  imports: [AsyncButton, Skeleton, 
-    EquipmentImage,
+  imports: [
     DatePipe,
     DecimalPipe,
+    EquipmentImage,
+    FormsModule,
+    ListToolbar,
     MatButtonModule,
     MatFormFieldModule,
-    MatInputModule,
     MatPaginatorModule,
     MatSelectModule,
-    MatTableModule,
-    ReactiveFormsModule,
+    RowCard,
+    Skeleton,
   ],
   templateUrl: './usage-log.html',
   styleUrl: './usage-log.scss',
 })
-/** Daily hours and fuel per machine and site, with totals and history. */
 export class UsageLog {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(OperationsService);
   private readonly equipmentApi = inject(EquipmentService);
   private readonly sitesApi = inject(SitesService);
-  private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly fb = inject(FormBuilder);
 
+  protected readonly pageSize = PAGE_SIZE;
   protected readonly equipment = signal<Equipment[]>([]);
-  /** Every site, archived ones included, so past entries keep their site name and can be filtered. */
+  /** Every site, archived ones included, so past entries keep their site name. */
   protected readonly sites = signal<Site[]>([]);
-  /** New usage can only be logged on a site that is still active. */
-  protected readonly activeSites = computed(() => this.sites().filter((site) => !site.archived));
   protected readonly items = signal<UsageRead[]>([]);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
-  protected readonly saving = signal(false);
-  /** The last save failed: the submit button shows no success check. */
-  protected readonly saveFailed = signal(false);
-  protected readonly selectedEquipment = signal<number | null>(null);
-  protected readonly selectedSite = signal<number | null>(null);
+  protected readonly machineId = signal<number | null>(null);
+  protected readonly siteId = signal<number | null>(null);
   protected readonly totalsPage = signal(0);
-  protected readonly totalsPageSize = signal(20);
   protected readonly historyPage = signal(0);
-  protected readonly historyPageSize = signal(20);
-  protected readonly historyColumns = ['equipment', 'site', 'date', 'hours', 'fuel'];
-  protected readonly totalsColumns = ['equipment', 'site', 'entries', 'hours', 'fuel'];
-  protected readonly form = this.fb.group({
-    equipment_id: this.fb.control<number | null>(null, Validators.required),
-    site_id: this.fb.control<number | null>(null, Validators.required),
-    date: this.fb.nonNullable.control(today(), [
-      Validators.required,
-      Validators.pattern(/^\d{4}-\d{2}-\d{2}$/),
-    ]),
-    hours: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(0),
-      Validators.max(24),
-      Validators.pattern(/^\d{1,8}(\.\d{1,2})?$/),
-    ]),
-    fuel_liters: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(0),
-      Validators.pattern(/^\d{1,8}(\.\d{1,2})?$/),
-    ]),
-  });
 
-  protected readonly filteredItems = computed(() =>
-    this.items().filter(
-      (item) =>
-        (this.selectedEquipment() === null || item.equipment_id === this.selectedEquipment()) &&
-        (this.selectedSite() === null || item.site_id === this.selectedSite()),
-    ),
+  /** Machines and sites that have entries, for the filters. */
+  protected readonly machineOptions = computed(() =>
+    this.equipment().filter((machine) => this.items().some((item) => item.equipment_id === machine.id)),
   );
+  protected readonly siteOptions = computed(() =>
+    this.sites().filter((site) => this.items().some((item) => item.site_id === site.id)),
+  );
+
+  protected readonly filtered = computed(() =>
+    this.items()
+      .filter(
+        (item) =>
+          (this.machineId() === null || item.equipment_id === this.machineId()) &&
+          (this.siteId() === null || item.site_id === this.siteId()),
+      )
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+  );
+
   protected readonly totals = computed(() => {
     const groups = new Map<string, UsageGroup>();
-    for (const item of this.filteredItems()) {
+    for (const item of this.filtered()) {
       const key = `${item.equipment_id}:${item.site_id}`;
-      const group = groups.get(key) ?? {
-        equipment_id: item.equipment_id,
-        site_id: item.site_id,
-        total_hours: 0,
-        total_fuel_liters: 0,
-        entries: 0,
-      };
-      group.total_hours += item.hours;
-      group.total_fuel_liters += item.fuel_liters;
+      const group = groups.get(key) ?? { equipment_id: item.equipment_id, site_id: item.site_id, hours: 0, fuel: 0, entries: 0 };
+      group.hours += item.hours;
+      group.fuel += item.fuel_liters;
       group.entries += 1;
       groups.set(key, group);
     }
-    return [...groups.values()].sort((a, b) =>
-      this.equipmentName(a.equipment_id).localeCompare(this.equipmentName(b.equipment_id)) ||
-      this.siteName(a.site_id).localeCompare(this.siteName(b.site_id)),
+    return [...groups.values()].sort(
+      (a, b) =>
+        this.machineName(a.equipment_id).localeCompare(this.machineName(b.equipment_id)) ||
+        this.siteName(a.site_id).localeCompare(this.siteName(b.site_id)),
     );
   });
-  protected readonly visibleTotals = computed(() =>
-    this.totals().slice(
-      this.totalsPage() * this.totalsPageSize(),
-      (this.totalsPage() + 1) * this.totalsPageSize(),
-    ),
-  );
-  protected readonly visibleItems = computed(() =>
-    this.filteredItems().slice(
-      this.historyPage() * this.historyPageSize(),
-      (this.historyPage() + 1) * this.historyPageSize(),
-    ),
-  );
+
+  protected readonly countText = computed(() => {
+    const hours = this.filtered().reduce((sum, item) => sum + item.hours, 0);
+    const fuel = this.filtered().reduce((sum, item) => sum + item.fuel_liters, 0);
+    return `${round(hours)} h · ${round(fuel)} L`;
+  });
+
+  protected readonly visibleTotals = computed(() => page(this.totals(), this.totalsPage()));
+  protected readonly visibleHistory = computed(() => page(this.filtered(), this.historyPage()));
 
   constructor() {
+    // A new filter starts both lists again from their first page.
+    effect(() => {
+      this.machineId();
+      this.siteId();
+      untracked(() => {
+        this.totalsPage.set(0);
+        this.historyPage.set(0);
+      });
+    });
     this.load();
   }
 
@@ -149,7 +131,10 @@ export class UsageLog {
       sites: this.sitesApi.list(true),
       usage: this.api.listUsage(),
     })
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: ({ equipment, sites, usage }) => {
           this.equipment.set(equipment);
@@ -160,11 +145,11 @@ export class UsageLog {
       });
   }
 
-  protected equipmentType(id: number): string {
+  protected machineType(id: number): string {
     return this.equipment().find((item) => item.id === id)?.type ?? 'generic';
   }
 
-  protected equipmentName(id: number): string {
+  protected machineName(id: number): string {
     return this.equipment().find((item) => item.id === id)?.name ?? `Equipment #${id}`;
   }
 
@@ -172,56 +157,16 @@ export class UsageLog {
     return this.sites().find((item) => item.id === id)?.name ?? `Site #${id}`;
   }
 
-  protected filterEquipment(id: number | null): void {
-    this.selectedEquipment.set(id);
-    this.totalsPage.set(0);
-    this.historyPage.set(0);
-  }
-
-  protected filterSite(id: number | null): void {
-    this.selectedSite.set(id);
-    this.totalsPage.set(0);
-    this.historyPage.set(0);
-  }
-
-  protected submit(): void {
-    if (this.saving()) return;
-    this.form.markAllAsTouched();
-    const { equipment_id, site_id, date, hours, fuel_liters } = this.form.getRawValue();
-    if (
-      this.form.invalid ||
-      equipment_id === null ||
-      site_id === null ||
-      hours === null ||
-      fuel_liters === null
-    ) {
-      shakeInvalid(this.host.nativeElement);
-      return;
-    }
-
-    const payload: UsageCreate = { equipment_id, site_id, date, hours, fuel_liters };
-    this.saveFailed.set(false);
-    this.saving.set(true);
-    this.api
-      .logUsage(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false)))
-      .subscribe({
-        next: () => {
-          this.notifications.success('Usage logged');
-          this.form.patchValue({ date: today(), hours: null, fuel_liters: null });
-          this.form.markAsPristine();
-          this.form.markAsUntouched();
-          this.load();
-        },
-        // The error interceptor reports the failure; the form keeps the values for a retry.
-        error: () => this.saveFailed.set(true),
-      });
+  protected clearFilters(): void {
+    this.machineId.set(null);
+    this.siteId.set(null);
   }
 }
 
-function today(): string {
-  const date = new Date();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+function page<T>(items: readonly T[], index: number): T[] {
+  return items.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE);
+}
+
+function round(value: number): string {
+  return String(Math.round(value * 100) / 100);
 }
