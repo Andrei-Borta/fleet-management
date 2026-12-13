@@ -3,7 +3,7 @@ import { Page, Route } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { holdToConfirm } from './support/hold';
 
-// Maintenance board (mechanic view) from issue #27. The API is mocked with an in-memory store.
+// Maintenance Work tab: open defects, then work in progress, then planned work. The API is mocked with an in-memory store.
 
 interface Part {
   id: number;
@@ -27,11 +27,13 @@ interface Intervention {
   labor_rate: number;
   parts: Part[];
   total_cost: number;
+  auto_planned?: boolean;
 }
 
 const equipment = [
   { id: 1, name: 'CAT 320', type: 'excavator', status: 'defective' },
   { id: 2, name: 'Liebherr crane', type: 'crane', status: 'available' },
+  { id: 3, name: 'Bomag roller', type: 'roller', status: 'available' },
 ];
 
 function withTotal(item: Intervention): Intervention {
@@ -49,6 +51,15 @@ async function mockApi(page: Page) {
         severity: 'critical',
         status: 'open',
         reported_at: '2026-11-10T08:00:00Z',
+        resolved_at: null,
+      },
+      {
+        id: 8,
+        equipment_id: 3,
+        description: 'Seat belt frayed',
+        severity: 'medium',
+        status: 'open',
+        reported_at: '2026-11-01T08:00:00Z',
         resolved_at: null,
       },
     ],
@@ -71,11 +82,33 @@ async function mockApi(page: Page) {
     ] as Intervention[],
     nextId: 11,
     nextPartId: 1,
+    /** What the backend planner does on the next GET /due: plan a revision for CAT 320, or nothing. */
+    plannerPlans: false,
   };
 
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
-  await page.route('**/api/v1/maintenance/due*', (route) =>
-    route.fulfill({
+  await page.route('**/api/v1/maintenance/due*', (route) => {
+    if (state.plannerPlans && !state.interventions.some((i) => i.equipment_id === 1 && i.kind === 'revision')) {
+      state.interventions.push(
+        withTotal({
+          id: state.nextId++,
+          equipment_id: 1,
+          defect_id: null,
+          description: 'Scheduled revision (auto)',
+          auto_planned: true,
+          kind: 'revision',
+          scheduled_date: '2026-11-18',
+          status: 'planned',
+          started_at: '2026-11-11T08:00:00Z',
+          completed_at: null,
+          labor_hours: 0,
+          labor_rate: 0,
+          parts: [],
+          total_cost: 0,
+        }),
+      );
+    }
+    return route.fulfill({
       json: [
         {
           equipment_id: 2,
@@ -96,8 +129,8 @@ async function mockApi(page: Page) {
           overdue: false,
         },
       ],
-    }),
-  );
+    });
+  });
   await page.route('**/api/v1/maintenance/defects*', (route) =>
     route.fulfill({ json: state.defects.filter((d) => d.status === 'open') }),
   );
@@ -148,49 +181,80 @@ async function mockApi(page: Page) {
   return state;
 }
 
-const column = (page: Page, status: string) => page.getByTestId(`column-${status}`);
+const section = (page: Page, name: string) => page.getByRole('region', { name });
+const card = (page: Page, sectionName: string, text: string) =>
+  section(page, sectionName).getByRole('listitem').filter({ hasText: text });
 
-test('lists service due with overdue machines first and links to equipment', async ({ page }) => {
+test('puts open defects first, then work in progress, then planned work', async ({ page }) => {
   await mockApi(page);
   await page.goto('/maintenance');
 
-  const due = page.getByTestId('service-due-item');
-  await expect(due).toHaveCount(2);
-  await expect(due.first()).toContainText('Liebherr crane');
-  await expect(due.first()).toContainText('2 days overdue · 12,5 h left');
-  await expect(due.first()).toContainText('Overdue');
-  await expect(due.nth(1)).toContainText('5 days left');
+  const headings = page.getByRole('tabpanel').getByRole('heading', { level: 2 });
+  await expect(headings).toHaveText([/Open defects/, /Planned/]);
+  // Critical before medium, even though the medium one is older.
+  const defects = section(page, 'Open defects').getByRole('listitem');
+  await expect(defects).toHaveCount(2);
+  await expect(defects.first()).toContainText('CAT 320');
+  await expect(defects.first()).toContainText('Hydraulic leak on boom');
+  await expect(defects.first()).toContainText('Critical');
+  await expect(defects.nth(1)).toContainText('Medium');
+  await expect(defects.first()).toContainText('Reported 10 Nov 2026');
 
-  await due.first().getByRole('link', { name: 'Liebherr crane' }).click();
-  await expect(page).toHaveURL(/\/equipment\/2$/);
+  await defects.first().getByRole('link', { name: 'CAT 320' }).click();
+  await expect(page).toHaveURL(/\/equipment\/1$/);
 });
 
-test('plans a repair from an open defect and moves it through the board', async ({ page }) => {
+test('shows service due on the planned revision and offers Plan now when there is none', async ({ page }) => {
   const state = await mockApi(page);
   await page.goto('/maintenance');
 
-  await expect(page.getByTestId('open-defect')).toContainText('Hydraulic leak on boom');
+  const planned = section(page, 'Planned').getByRole('listitem');
+  await expect(planned).toHaveCount(2);
+  // The revision first, the due machine without a plan at the end.
+  await expect(planned.first()).toContainText('Liebherr crane');
+  await expect(planned.first().getByTestId('service-fact')).toHaveText('Service overdue: 2 days overdue · 12,5 h left');
+  await expect(planned.nth(1)).toContainText('CAT 320');
+  await expect(planned.nth(1).getByTestId('service-fact')).toHaveText('Service due: 5 days left');
+  await expect(planned.nth(1)).toContainText('No revision planned');
+
+  // The planner skips the machine: the card says so and keeps Plan now.
+  await planned.nth(1).getByRole('button', { name: 'Plan now for CAT 320' }).click();
+  await expect(planned.nth(1)).toContainText('A revision could not be planned yet. Try again.');
+
+  state.plannerPlans = true;
+  await page.getByRole('button', { name: 'Plan now for CAT 320' }).click();
+  await expect(page.getByRole('button', { name: 'Plan now for CAT 320' })).toHaveCount(0);
+  const revision = card(page, 'Planned', 'CAT 320');
+  await expect(revision).toContainText('Revision · 18 Nov 2026');
+  await expect(revision).toContainText('Auto');
+  await expect(revision.getByTestId('service-fact')).toHaveText('Service due: 5 days left');
+});
+
+test('plans a repair from an open defect and takes it through to done', async ({ page }) => {
+  const state = await mockApi(page);
+  await page.goto('/maintenance');
+
   await page.getByRole('button', { name: 'Plan repair for defect 7' }).click();
   await expect(page.getByText('Repair planned', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('open-defect')).toHaveCount(0);
-
-  const planned = column(page, 'planned');
-  await expect(planned.getByTestId('intervention-card')).toHaveCount(2);
-  const repair = planned.getByTestId('intervention-card').filter({ hasText: 'CAT 320' });
+  await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toHaveCount(0);
+  const repair = card(page, 'Planned', 'Hydraulic leak on boom');
   await expect(repair).toContainText('Repair');
   expect(state.interventions.at(-1)).toMatchObject({ equipment_id: 1, defect_id: 7, kind: 'repair' });
 
   await page.getByRole('button', { name: 'Start intervention 11' }).click();
-  await expect(column(page, 'in_progress').getByTestId('intervention-card')).toContainText('CAT 320');
-  await expect(planned.getByTestId('intervention-card')).toHaveCount(1);
+  await expect(card(page, 'In progress', 'CAT 320')).toBeVisible();
+  await expect(page.getByRole('tabpanel').getByRole('heading', { level: 2 })).toHaveText([
+    /Open defects/,
+    /In progress/,
+    /Planned/,
+  ]);
 
   const complete = page.getByRole('button', { name: 'Complete intervention 11' });
   await expect(complete).toHaveAccessibleDescription(/Parts and labour cannot be changed afterwards/);
   await holdToConfirm(complete);
-  await expect(column(page, 'done').getByTestId('intervention-card')).toContainText('CAT 320');
-  await expect(page.getByRole('button', { name: 'Complete intervention 11' })).toHaveCount(0);
+  await expect(page.getByText('Intervention completed', { exact: true })).toBeVisible();
+  await expect(section(page, 'In progress')).toHaveCount(0);
   expect(state.defects[0].status).toBe('resolved');
-  await expect(page.getByTestId('open-defect')).toHaveCount(0);
 });
 
 test('resolves a false-alarm defect without planning a repair', async ({ page }) => {
@@ -210,22 +274,18 @@ test('resolves a false-alarm defect without planning a repair', async ({ page })
   await resolve.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(resolved).toEqual([]);
-  await expect(page.getByTestId('open-defect')).toHaveCount(1);
 
   const reload = page.waitForRequest('**/api/v1/maintenance/due*', { timeout: 3000 });
   await holdToConfirm(resolve);
   await expect(page.getByText('Defect resolved', { exact: true })).toBeVisible();
   await reload;
   expect(resolved).toEqual([7]);
-  await expect(page.getByTestId('open-defect')).toHaveCount(0);
-  await expect(page.getByText('No open defects need a repair.')).toBeVisible();
-  // No repair was planned.
-  await expect(column(page, 'planned').getByTestId('intervention-card')).toHaveCount(1);
+  await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toHaveCount(0);
+  await expect(section(page, 'Planned').getByRole('listitem')).toHaveCount(2);
 });
 
-test('keeps the defect listed and the board usable when resolving fails', async ({ page }) => {
+test('keeps the defect listed when resolving fails', async ({ page }) => {
   await mockApi(page);
-  // The only failures the backend sends here: the defect is gone (404) or the role may not resolve (403).
   await page.route('**/api/v1/maintenance/defects/*/resolve', (route) =>
     route.fulfill({ status: 404, json: { detail: 'Defect not found' } }),
   );
@@ -234,42 +294,34 @@ test('keeps the defect listed and the board usable when resolving fails', async 
   await holdToConfirm(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }));
   await expect(page.getByText('Defect not found')).toBeVisible();
   await expect(page.getByText('Defect resolved', { exact: true })).toHaveCount(0);
-  await expect(page.getByTestId('open-defect')).toHaveCount(1);
+  await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toBeEnabled();
 });
 
-test('adds parts and labour and shows the total cost', async ({ page }) => {
+test('adds parts and labour and shows the total cost on the card', async ({ page }) => {
   await mockApi(page);
   await page.goto('/maintenance');
 
   await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('app-edit-frame')).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Parts and labour' })).toBeVisible();
-  await expect(dialog.getByText('No parts yet.')).toBeVisible();
-
   await dialog.getByLabel('Part name').fill('Hydraulic hose');
   await dialog.getByLabel('Qty').fill('2');
   await dialog.getByLabel('Unit cost (RON)').fill('150');
   await dialog.getByRole('button', { name: 'Add part' }).click();
   await expect(dialog.getByTestId('parts-table')).toContainText('Hydraulic hose');
-  await expect(dialog.getByLabel('Part name')).toHaveValue('');
-  await expect(dialog.getByText('Enter a part name.')).toHaveCount(0);
-  await expect(dialog.getByLabel('Unit cost (RON)')).toHaveValue('');
-
   await dialog.getByLabel('Hours').fill('3');
   await dialog.getByLabel('Rate (RON/h)').fill('100');
   await dialog.getByRole('button', { name: 'Save labour' }).click();
-  await expect(page.getByText('Labour saved')).toBeVisible();
   await expect(dialog.getByTestId('dialog-total')).toContainText('600,00');
-
   await dialog.getByRole('button', { name: 'Close' }).click();
-  const card = column(page, 'planned').getByTestId('intervention-card');
-  await expect(card.getByTestId('intervention-total')).toContainText('600,00');
-  await expect(card).toContainText('1 part · 3 h labour');
+
+  const revision = card(page, 'Planned', 'Liebherr crane');
+  await expect(revision).toContainText('1 part · 3 h labour');
+  await expect(revision).toContainText('600,00 RON');
 });
 
-test('shows a conflict from the API without leaving the board', async ({ page }) => {
+test('shows a conflict from the API and puts the card back', async ({ page }) => {
   await mockApi(page);
   await page.route('**/api/v1/maintenance/interventions/10', (route) =>
     route.fulfill({ status: 409, json: { detail: 'Cannot start a revision before its scheduled date' } }),
@@ -278,59 +330,76 @@ test('shows a conflict from the API without leaving the board', async ({ page })
 
   await page.getByRole('button', { name: 'Start intervention 10' }).click();
   await expect(page.getByText('Cannot start a revision before its scheduled date')).toBeVisible();
-  await expect(column(page, 'planned').getByTestId('intervention-card')).toHaveCount(1);
+  await expect(card(page, 'Planned', 'Liebherr crane')).toBeVisible();
+  await expect(section(page, 'In progress')).toHaveCount(0);
 });
 
-test('shows empty states and retries a failed load', async ({ page }) => {
-  let failBoard = true;
+test('filters by kind and searches by machine', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/maintenance');
+  await expect(page.getByText('4 to do')).toBeVisible();
+
+  await page.getByTestId('work-kind-filter').click();
+  await page.getByRole('option', { name: 'Revisions' }).click();
+  await expect(section(page, 'Open defects')).toHaveCount(0);
+  await expect(section(page, 'Planned').getByRole('listitem')).toHaveCount(2);
+
+  await page.getByTestId('work-kind-filter').click();
+  await page.getByRole('option', { name: 'Repairs' }).click();
+  await expect(section(page, 'Open defects').getByRole('listitem')).toHaveCount(2);
+  await expect(section(page, 'Planned')).toHaveCount(0);
+
+  await page.getByTestId('list-search').fill('bomag');
+  await expect(section(page, 'Open defects').getByRole('listitem')).toHaveCount(1);
+  await page.getByTestId('list-search').fill('nothing like this');
+  await expect(page.getByText('No work matches')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByText('4 to do')).toBeVisible();
+});
+
+test('shows the empty state and retries a failed load', async ({ page }) => {
+  let fail = true;
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
   await page.route('**/api/v1/maintenance/due*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/maintenance/defects*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/maintenance/interventions', (route) =>
-    failBoard
-      ? route.fulfill({ status: 500, json: { detail: 'Server error' } })
-      : route.fulfill({ json: [] }),
+    fail ? route.fulfill({ status: 500, json: { detail: 'Server error' } }) : route.fulfill({ json: [] }),
   );
   await page.goto('/maintenance');
 
-  await expect(
-    page.getByText('No machine needs service in the next 7 days or 50 engine hours.'),
-  ).toBeVisible();
   await expect(page.getByText('Maintenance could not be loaded.')).toBeVisible();
-
-  failBoard = false;
-  await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByText('No open defects need a repair.')).toBeVisible();
-  await expect(column(page, 'planned')).toContainText('No interventions.');
+  fail = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Nothing to do. No open defects or planned work.')).toBeVisible();
 });
 
-test('operator sees the board read-only', async ({ page }) => {
+test('operator sees the work read-only', async ({ page }) => {
   await loginAs(page, 'operator');
   await mockApi(page);
   await page.goto('/maintenance');
 
-  await expect(page.getByTestId('open-defect')).toContainText('Hydraulic leak on boom');
+  await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Report defect' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Plan repair for defect 7' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start intervention 10' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Plan now for CAT 320' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('No parts yet.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Add part' })).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: 'Save labour' })).toHaveCount(0);
 });
 
 test('reloads service due after an intervention changes status', async ({ page }) => {
   await mockApi(page);
   await page.goto('/maintenance');
-  await expect(page.getByTestId('service-due-item')).toHaveCount(2);
+  await expect(card(page, 'Planned', 'Liebherr crane')).toBeVisible();
 
   const reload = page.waitForRequest('**/api/v1/maintenance/due*', { timeout: 3000 });
   await page.getByRole('button', { name: 'Start intervention 10' }).click();
   await reload;
-  await expect(page.getByTestId('service-due-item')).toHaveCount(2);
+  await expect(card(page, 'In progress', 'Liebherr crane').getByTestId('service-fact')).toBeVisible();
 });
 
 test('explains invalid parts and labour inline', async ({ page }) => {

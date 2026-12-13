@@ -20,13 +20,19 @@ export type Status =
   | 'archived'
   | 'not_checked'
   | 'checked'
-  | 'blocked';
+  | 'blocked'
+  | 'critical'
+  | 'medium'
+  | 'low';
 
 const TONE: Record<Status, string> = {
   planned: 'pending',
   not_checked: 'pending',
   checked: 'available',
   blocked: 'defective',
+  critical: 'defective',
+  medium: 'pending',
+  low: 'retired',
   in_progress: 'service',
   done: 'available',
   available: 'available',

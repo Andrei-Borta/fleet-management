@@ -1,14 +1,15 @@
 import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 
 import { PageHeader } from '../../shared/page-header/page-header';
-import { MaintenanceBoard } from './maintenance-board';
-import { ServiceDueSoon } from './service-due-soon';
+import { MaintenanceWork } from './maintenance-work';
 
+/** The mechanic's page: work to do, most urgent first, and the finished work. */
 @Component({
   selector: 'app-maintenance-page',
-  imports: [MaintenanceBoard, MatButtonModule, PageHeader, RouterLink, ServiceDueSoon],
+  imports: [MaintenanceWork, MatButtonModule, MatTabsModule, PageHeader, RouterLink],
   template: `
     <app-page-header title="Maintenance" subtitle="Defects, interventions, parts and costs">
       <a mat-flat-button routerLink="/maintenance/report"
@@ -16,25 +17,23 @@ import { ServiceDueSoon } from './service-due-soon';
         defect</a
       >
     </app-page-header>
-    <div class="maintenance-grid">
-      <app-service-due-soon #due (revisionsPlanned)="board.load(true)" />
-      <app-maintenance-board #board (statusChanged)="due.load()" />
-    </div>
+    <section class="maintenance">
+      <mat-tab-group class="card-tabs" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms">
+        <mat-tab label="Work">
+          <app-maintenance-work />
+        </mat-tab>
+        <mat-tab label="History">
+          <ng-template matTabContent>
+            <p class="text-muted">Finished work will show here.</p>
+          </ng-template>
+        </mat-tab>
+      </mat-tab-group>
+    </section>
   `,
   styles: `
-    .maintenance-grid {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: var(--space-3);
-      align-items: stretch;
-    }
-    app-service-due-soon {
-      grid-column: span 7;
-    }
-    @media (max-width: 1100px) {
-      app-service-due-soon {
-        grid-column: 1 / -1;
-      }
+    // The tabs sit on the page; under them come the toolbar and the cards.
+    .maintenance > .card-tabs > ::ng-deep .mat-mdc-tab-body-wrapper {
+      padding-top: var(--space-3);
     }
   `,
 })
