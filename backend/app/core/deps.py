@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
@@ -63,5 +63,11 @@ def require_roles(*roles: Role) -> Callable[[Role], Role]:
     return check_role
 
 
-CurrentUser = Annotated[Any, Depends(get_current_user)]
+if TYPE_CHECKING:
+    # Typed for editors and type checkers; at runtime the users module would import this one back.
+    from app.modules.users.models import User
+
+    CurrentUser = Annotated[User, Depends(get_current_user)]
+else:
+    CurrentUser = Annotated[Any, Depends(get_current_user)]
 CurrentRole = Annotated[Role, Depends(get_role)]

@@ -5,6 +5,7 @@ from datetime import date
 from uuid import uuid4
 
 import pytest
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,9 @@ from app.main import app
 from app.modules.equipment.models import Equipment
 from app.modules.logistics.models import Location, LocationKind, Transfer, TransferStatus
 from app.modules.maintenance.models import (
+    Defect,
+    DefectSeverity,
+    DefectStatus,
     InterventionKind,
     InterventionStatus,
     ServiceIntervention,
@@ -22,6 +26,7 @@ from app.modules.notifications.models import Notification
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
 from app.modules.users.models import User
+from app.modules.users.service import get_user_from_token
 
 FLEET = Role.FLEET_MANAGER
 SITE = Role.SITE_MANAGER
@@ -34,47 +39,47 @@ ROUTES = [
     ("GET", "/auth/me", ALL, {}),
     ("GET", "/users", {FLEET}, {}),
     ("POST", "/users", {FLEET}, {}),
-    ("PATCH", "/users/99999999", {FLEET}, {}),
+    ("PATCH", "/users/{user_id}", {FLEET}, {}),
     ("GET", "/equipment", ALL, {}),
-    ("GET", "/equipment/99999999", ALL, {}),
+    ("GET", "/equipment/{equipment_id}", ALL, {}),
     ("POST", "/equipment", {FLEET}, {}),
-    ("PATCH", "/equipment/99999999", {FLEET}, {}),
-    ("DELETE", "/equipment/99999999", {FLEET}, {}),
-    ("POST", "/equipment/99999999/positions", ALL, {}),
+    ("PATCH", "/equipment/{equipment_id}", {FLEET}, {}),
+    ("DELETE", "/equipment/{equipment_id}", {FLEET}, {}),
+    ("POST", "/equipment/{equipment_id}/positions", ALL, {}),
     ("GET", "/sites", ALL, {}),
-    ("GET", "/sites/99999999", ALL, {}),
+    ("GET", "/sites/{site_id}", ALL, {}),
     ("POST", "/sites", {FLEET}, {}),
-    ("PATCH", "/sites/99999999", {FLEET}, {}),
-    ("DELETE", "/sites/99999999", {FLEET}, {}),
+    ("PATCH", "/sites/{site_id}", {FLEET}, {}),
+    ("DELETE", "/sites/{site_id}", {FLEET}, {}),
     ("GET", "/locations", ALL, {}),
-    ("GET", "/locations/99999999", ALL, {}),
+    ("GET", "/locations/{location_id}", ALL, {}),
     ("POST", "/locations", {FLEET}, {}),
-    ("PATCH", "/locations/99999999", {FLEET}, {}),
-    ("DELETE", "/locations/99999999", {FLEET}, {}),
+    ("PATCH", "/locations/{location_id}", {FLEET}, {}),
+    ("DELETE", "/locations/{location_id}", {FLEET}, {}),
     ("GET", "/transfers", ALL, {}),
-    ("GET", "/transfers/99999999", ALL, {}),
+    ("GET", "/transfers/{transfer_id}", ALL, {}),
     ("POST", "/transfers", {FLEET, SITE}, {}),
-    ("POST", "/transfers/99999999/approve", {FLEET}, {}),
-    ("POST", "/transfers/99999999/reject", {FLEET}, {}),
-    ("POST", "/transfers/99999999/complete", {FLEET}, {}),
-    ("POST", "/transfers/99999999/cancel", {FLEET}, {}),
+    ("POST", "/transfers/{transfer_id}/approve", {FLEET}, {}),
+    ("POST", "/transfers/{transfer_id}/reject", {FLEET}, {}),
+    ("POST", "/transfers/{transfer_id}/complete", {FLEET}, {}),
+    ("POST", "/transfers/{transfer_id}/cancel", {FLEET}, {}),
     ("GET", "/logistics/positions/latest", ALL, {}),
     ("GET", "/reservations", ALL, {}),
     ("GET", "/reservations/calendar", ALL, {"from": "2099-05-01", "to": "2099-05-02"}),
     ("GET", "/reservations/alternatives", ALL, {}),
     ("POST", "/reservations", {FLEET, SITE}, {}),
-    ("POST", "/reservations/99999999/approve", {FLEET}, {}),
-    ("POST", "/reservations/99999999/reject", {FLEET}, {}),
-    ("POST", "/reservations/99999999/cancel", {FLEET, SITE}, {}),
+    ("POST", "/reservations/{reservation_id}/approve", {FLEET}, {}),
+    ("POST", "/reservations/{reservation_id}/reject", {FLEET}, {}),
+    ("POST", "/reservations/{reservation_id}/cancel", {FLEET, SITE}, {}),
     ("GET", "/maintenance/due", ALL, {}),
     ("GET", "/maintenance/defects", ALL, {}),
     ("POST", "/maintenance/defects", ALL, {}),
-    ("POST", "/maintenance/defects/99999999/resolve", {FLEET, MECHANIC}, {}),
+    ("POST", "/maintenance/defects/{defect_id}/resolve", {FLEET, MECHANIC}, {}),
     ("GET", "/maintenance/interventions", ALL, {}),
-    ("GET", "/maintenance/interventions/99999999", ALL, {}),
+    ("GET", "/maintenance/interventions/{intervention_id}", ALL, {}),
     ("POST", "/maintenance/interventions", {FLEET, MECHANIC}, {}),
-    ("PATCH", "/maintenance/interventions/99999999", {FLEET, MECHANIC}, {}),
-    ("POST", "/maintenance/interventions/99999999/parts", {FLEET, MECHANIC}, {}),
+    ("PATCH", "/maintenance/interventions/{intervention_id}", {FLEET, MECHANIC}, {}),
+    ("POST", "/maintenance/interventions/{intervention_id}/parts", {FLEET, MECHANIC}, {}),
     ("GET", "/operations/usage", ALL, {}),
     ("GET", "/operations/checklists", ALL, {}),
     ("POST", "/operations/usage", {FLEET, OPERATOR}, {}),
@@ -84,7 +89,7 @@ ROUTES = [
     ("GET", "/recommendations/maintenance", ALL, {}),
     ("GET", "/notifications", ALL, {}),
     ("POST", "/notifications/read-all", ALL, {}),
-    ("POST", "/notifications/99999999/read", ALL, {}),
+    ("POST", "/notifications/{notification_id}/read", ALL, {}),
 ]
 
 
@@ -178,8 +183,6 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
     transfer_target = Location(
         name="Transfer target depot", kind=LocationKind.DEPOT, address="Test address"
     )
-    from app.modules.maintenance.models import Defect, DefectSeverity, DefectStatus
-
     defect = Defect(
         equipment_id=equipment.id,
         description="perm defect",
@@ -239,42 +242,28 @@ def seed_resources(db: Session, role: Role) -> dict[str, int]:
     }
 
 
+def path_ids(method: str, path: str, resources: dict[str, int]) -> dict[str, int]:
+    """The seeded resource each path parameter points at; deletes get their own disposable rows."""
+    deleting = method == "DELETE"
+    return {
+        "equipment_id": resources["deletable_equipment_id" if deleting else "equipment_id"],
+        "site_id": resources["deletable_site_id" if deleting else "site_id"],
+        "location_id": resources["deletable_depot_id" if deleting else "depot_id"],
+        "reservation_id": resources["reservation_id"],
+        "intervention_id": resources["intervention_id"],
+        "notification_id": resources["notification_id"],
+        "defect_id": resources["defect_id"],
+        "user_id": resources["user_id"],
+        "transfer_id": resources[
+            "approved_transfer_id" if path.endswith("/complete") else "requested_transfer_id"
+        ],
+    }
+
+
 def request_for_route(
     method: str, path: str, resources: dict[str, int], params: dict[str, str]
 ) -> tuple[str, dict[str, str], dict[str, object] | None]:
-    if path == "/equipment/99999999/positions":
-        path = f"/equipment/{resources['equipment_id']}/positions"
-    elif path == "/equipment/99999999":
-        if method == "DELETE":
-            resource_id = resources["deletable_equipment_id"]
-        else:
-            resource_id = resources["equipment_id"]
-        path = f"/equipment/{resource_id}"
-    elif path == "/sites/99999999":
-        if method == "DELETE":
-            resource_id = resources["deletable_site_id"]
-        else:
-            resource_id = resources["site_id"]
-        path = f"/sites/{resource_id}"
-    elif path == "/locations/99999999":
-        if method == "DELETE":
-            resource_id = resources["deletable_depot_id"]
-        else:
-            resource_id = resources["depot_id"]
-        path = f"/locations/{resource_id}"
-    elif path.startswith("/reservations/99999999/"):
-        path = path.replace("99999999", str(resources["reservation_id"]))
-    elif path.startswith("/maintenance/interventions/99999999"):
-        path = path.replace("99999999", str(resources["intervention_id"]))
-    elif path == "/notifications/99999999/read":
-        path = path.replace("99999999", str(resources["notification_id"]))
-    elif path.startswith("/maintenance/defects/99999999"):
-        path = path.replace("99999999", str(resources["defect_id"]))
-    elif path == "/users/99999999":
-        path = f"/users/{resources['user_id']}"
-    elif path.startswith("/transfers/99999999"):
-        key = "approved_transfer_id" if path.endswith("/complete") else "requested_transfer_id"
-        path = path.replace("99999999", str(resources[key]))
+    path = path.format(**path_ids(method, path, resources))
 
     if path == "/reservations/alternatives":
         params = {
@@ -443,8 +432,6 @@ def test_authentication_uses_the_current_database_role(
     client: TestClient, db: Session, auth_headers: Callable[[Role], dict[str, str]]
 ) -> None:
     headers = auth_headers(OPERATOR)
-    from app.modules.users.service import get_user_from_token
-
     user = get_user_from_token(db, headers["Authorization"].split()[1])
     user.role = FLEET
     db.flush()
@@ -475,21 +462,10 @@ def test_health_and_login_are_public(db: Session) -> None:
 
 
 def test_permission_matrix_covers_every_protected_route() -> None:
-    from fastapi.routing import APIRoute
-
     actual = {
         (
             method,
-            route.path.removeprefix("/api/v1")
-            .replace("{equipment_id}", "99999999")
-            .replace("{site_id}", "99999999")
-            .replace("{location_id}", "99999999")
-            .replace("{reservation_id}", "99999999")
-            .replace("{intervention_id}", "99999999")
-            .replace("{notification_id}", "99999999")
-            .replace("{defect_id}", "99999999")
-            .replace("{user_id}", "99999999")
-            .replace("{transfer_id}", "99999999"),
+            route.path.removeprefix("/api/v1"),
         )
         for route in app.routes
         if isinstance(route, APIRoute)

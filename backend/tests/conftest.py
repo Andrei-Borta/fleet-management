@@ -32,7 +32,7 @@ def auth_headers(db: Session, monkeypatch: pytest.MonkeyPatch) -> Callable[[Role
             )
             db.add(user)
             db.flush()
-            cached[role] = {"Authorization": f"Bearer {create_access_token(db, user)}"}
+            cached[role] = {"Authorization": f"Bearer {create_access_token(user)}"}
         return cached[role]
 
     return headers

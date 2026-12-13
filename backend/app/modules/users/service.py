@@ -8,7 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import ConflictError, InvalidDataError, NotFoundError
+from app.core.errors import (
+    AuthNotConfiguredError,
+    ConflictError,
+    InvalidDataError,
+    NotFoundError,
+)
 from app.modules.users.models import User
 from app.modules.users.schemas import MAX_EMAIL_LENGTH, UserCreate, UserUpdate
 
@@ -32,11 +37,11 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
     return user
 
 
-def create_access_token(db: Session, user: User) -> str:
+def create_access_token(user: User) -> str:
     if not user.is_active:
         raise AuthenticationError()
     if not settings.jwt_secret:
-        raise RuntimeError("JWT_SECRET must be configured before using authentication")
+        raise AuthNotConfiguredError()
     now = datetime.now(UTC)
     return jwt.encode(
         {"sub": str(user.id), "role": user.role.value, "iat": now, "exp": now + timedelta(hours=8)},
@@ -47,7 +52,7 @@ def create_access_token(db: Session, user: User) -> str:
 
 def get_user_from_token(db: Session, token: str) -> User:
     if not settings.jwt_secret:
-        raise RuntimeError("JWT_SECRET must be configured before using authentication")
+        raise AuthNotConfiguredError()
     try:
         claims = jwt.decode(
             token, settings.jwt_secret, algorithms=["HS256"], options={"require": ["sub", "exp"]}
