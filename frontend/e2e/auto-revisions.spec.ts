@@ -57,37 +57,36 @@ async function mockPlanning(page: Page) {
   return state;
 }
 
+const planned = (page: Page) => page.getByRole('region', { name: /Planned/ }).getByRole('listitem');
+const machineCard = (page: Page, name = 'Revision test excavator') => planned(page).filter({ hasText: name });
+
 for (const role of ['fleet_manager', 'mechanic'] as const) {
   test(role + ' can plan a due revision that the planner skipped', async ({ page }) => {
     const state = await mockPlanning(page);
     state.planAfter = Infinity;
     if (role === 'mechanic') await loginAs(page, role);
     await page.goto('/maintenance');
-    const due = page.getByTestId('service-due-item');
-    await expect(due).toContainText('Revision test excavator');
+    await expect(machineCard(page)).toContainText('No revision planned');
     const initialCalls = state.dueCalls;
     state.planAfter = initialCalls;
-    await due.getByRole('button', { name: 'Plan now for Revision test excavator' }).click();
-    await expect(due.getByRole('status')).toContainText('Revision planned for 12 Dec 2026');
-    const cards = page.getByTestId('column-planned').getByTestId('intervention-card');
-    await expect(cards).toHaveCount(1);
-    await expect(cards.getByTestId('auto-planned')).toHaveText('Auto');
-    // Once a revision is planned the row shows it instead of offering to plan another.
-    await expect(due.getByTestId('plan-revision')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Plan now for Revision test excavator' }).click();
+    // Once a revision is planned the card shows it instead of offering to plan another.
+    await expect(machineCard(page)).toContainText('Revision · 12 Dec 2026');
+    await expect(machineCard(page).getByTestId('auto-planned')).toHaveText('Auto');
+    await expect(page.getByRole('button', { name: /Plan now/ })).toHaveCount(0);
     expect(state.dueCalls).toBe(initialCalls + 1);
     expect(state.posts).toBe(0);
   });
 }
 
-test('a due machine with a planned revision shows it without a Plan now button', async ({
-  page,
-}) => {
+test('a due machine with a planned revision shows it without a Plan now button', async ({ page }) => {
   const state = await mockPlanning(page);
   state.dueCalls = 1;
   await page.goto('/maintenance');
-  const due = page.getByTestId('service-due-item');
-  await expect(due.getByRole('status')).toHaveText('Revision planned for 12 Dec 2026');
-  await expect(due.getByTestId('plan-revision')).toHaveCount(0);
+  await expect(planned(page)).toHaveCount(1);
+  await expect(machineCard(page)).toContainText('Revision · 12 Dec 2026');
+  await expect(machineCard(page).getByTestId('service-fact')).toHaveText('Service due: 2 days left · 20 h left');
+  await expect(page.getByRole('button', { name: /Plan now/ })).toHaveCount(0);
 });
 
 test('operator can read auto revisions but cannot plan', async ({ page }) => {
@@ -96,7 +95,7 @@ test('operator can read auto revisions but cannot plan', async ({ page }) => {
   await loginAs(page, 'operator');
   await page.goto('/maintenance');
   await expect(page.getByTestId('auto-planned')).toHaveText('Auto');
-  await expect(page.getByTestId('plan-revision')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Plan now/ })).toHaveCount(0);
 });
 
 test('manual revisions and repairs do not receive the Auto badge', async ({ page }) => {
@@ -118,7 +117,7 @@ test('manual revisions and repairs do not receive the Auto badge', async ({ page
     { ...base, id: 92, kind: 'repair', auto_planned: false, description: 'Manual repair' },
   );
   await page.goto('/maintenance');
-  await expect(page.getByTestId('intervention-card')).toHaveCount(2);
+  await expect(planned(page)).toHaveCount(2);
   await expect(page.getByTestId('auto-planned')).toHaveCount(0);
 });
 
@@ -129,14 +128,11 @@ test('plan failure is shown inline and a retry reuses the planner', async ({ pag
   await expect(button).toBeVisible();
   await page.route(
     '**/api/v1/maintenance/due*',
-    (route) =>
-      route.fulfill({ status: 409, json: { detail: 'Equipment is being updated. Try again.' } }),
+    (route) => route.fulfill({ status: 409, json: { detail: 'Equipment is being updated. Try again.' } }),
     { times: 1 },
   );
   await button.click();
-  await expect(page.getByTestId('service-due-item').getByRole('status')).toHaveText(
-    'Equipment is being updated. Try again.',
-  );
+  await expect(machineCard(page).getByRole('status')).toHaveText('Equipment is being updated. Try again.');
   await button.click();
   await expect(page.getByTestId('auto-planned')).toBeVisible();
 });
@@ -192,18 +188,16 @@ test('real planner creates one revision and makes it visible on the board and ca
   });
   expect(response.status()).toBe(201);
   const machine = await response.json();
-  // Opening the page runs the planner, so the row already shows the revision it planned.
+  // Opening the page runs the planner, so the machine already shows the revision it planned.
   await page.goto('/maintenance');
-  const row = page.getByTestId('service-due-item').filter({ hasText: name });
-  await expect(row.getByRole('status')).toContainText('Revision planned for');
-  await expect(row.getByTestId('plan-revision')).toHaveCount(0);
-  const card = page
-    .getByTestId('column-planned')
-    .getByTestId('intervention-card')
-    .filter({ hasText: name });
+  await page.getByTestId('list-search').fill(name);
+  const card = machineCard(page, name);
+  await expect(card).toHaveCount(1);
   await expect(card.getByTestId('auto-planned')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Plan now for ' + name })).toHaveCount(0);
   await page.reload();
-  await expect(row.getByRole('status')).toContainText('Revision planned for');
+  await page.getByTestId('list-search').fill(name);
+  await expect(machineCard(page, name).getByTestId('auto-planned')).toBeVisible();
   const history = await request.get('/api/v1/maintenance/interventions?equipment_id=' + machine.id);
   const revisions = (await history.json()).filter(
     (item: { kind: string; status: string }) => item.kind === 'revision' && item.status !== 'done',

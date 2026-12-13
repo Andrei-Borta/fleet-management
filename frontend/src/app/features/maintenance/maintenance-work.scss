@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.work-section + .work-section {
+  margin-top: var(--space-4);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.late {
+  color: var(--status-defective-fg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.list-paginator {
+  margin-top: var(--space-2);
+  background: transparent;
+}
+
+.due-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}

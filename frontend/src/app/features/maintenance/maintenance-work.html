@@ -1,0 +1,234 @@
+<app-list-toolbar [(search)]="search" searchLabel="Search by machine" [count]="hasWork() ? countText() : ''">
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Kind</mat-label>
+    <mat-select data-testid="work-kind-filter" [ngModel]="kind()" (ngModelChange)="kind.set($event)">
+      <mat-option value="">All work</mat-option>
+      <mat-option value="repair">Repairs</mat-option>
+      <mat-option value="revision">Revisions</mat-option>
+    </mat-select>
+  </mat-form-field>
+</app-list-toolbar>
+
+<ng-template #work let-item>
+  <app-row-card
+    [heading]="equipmentName(item.equipment_id)"
+    [subtitle]="(item.kind === 'repair' ? 'Repair' : 'Revision') + ' · ' + (item.scheduled_date | date: 'dd MMM yyyy')"
+    [link]="['/equipment', item.equipment_id]"
+  >
+    <app-equipment-image rowMedia size="card" [type]="equipmentType(item.equipment_id)" />
+    @if (item.description) {
+      <span class="fact description">{{ item.description }}</span>
+    }
+    <span class="fact"
+      ><span class="material-symbols-rounded" aria-hidden="true">build</span>{{ item.parts.length }}
+      {{ item.parts.length === 1 ? 'part' : 'parts' }} · {{ item.labor_hours }} h labour ·
+      <span class="num">{{ item.total_cost | currency: 'RON' : 'code' : '1.2-2' : 'ro' }}</span></span
+    >
+    @if (serviceFact(item.equipment_id); as service) {
+      <span class="fact" [class.late]="service.overdue"
+        ><span class="material-symbols-rounded" aria-hidden="true">schedule</span
+        ><span data-testid="service-fact">{{ service.text }}</span></span
+      >
+    }
+    @if (item.kind === 'revision' && item.auto_planned) {
+      <span class="fact" title="Planned automatically from the service interval"
+        ><span class="material-symbols-rounded" aria-hidden="true">event_repeat</span
+        ><span data-testid="auto-planned">Auto</span></span
+      >
+    }
+    <ng-container rowAside>
+      <app-status-badge [status]="item.status" />
+      <span class="actions">
+        <button
+          mat-button
+          class="compact"
+          type="button"
+          (click)="openCosts(item)"
+          [attr.aria-label]="'Parts and labour for intervention ' + item.id"
+        >
+          {{ canManage() ? 'Parts and labour' : 'View costs' }}
+        </button>
+        @if (canManage() && item.status === 'planned') {
+          <button
+            mat-stroked-button
+            class="compact"
+            type="button"
+            [disabled]="busy()"
+            (click)="move(item, 'in_progress')"
+            [attr.aria-label]="'Start intervention ' + item.id"
+          >
+            Start
+          </button>
+        } @else if (canManage() && item.status === 'in_progress') {
+          <button
+            mat-stroked-button
+            class="compact"
+            type="button"
+            [disabled]="busy()"
+            appHoldToConfirm
+            [hint]="'Hold to complete. Parts and labour cannot be changed afterwards.'"
+            (confirmed)="move(item, 'done')"
+            [attr.aria-label]="'Complete intervention ' + item.id"
+          >
+            Complete
+          </button>
+        }
+      </span>
+    </ng-container>
+  </app-row-card>
+</ng-template>
+
+<div [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <div class="card"><app-skeleton label="Loading maintenance" /></div>
+  } @else if (failed()) {
+    <div class="card empty-state" role="alert">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <p>Maintenance could not be loaded.</p>
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (!hasWork()) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+      <p>Nothing to do. No open defects or planned work.</p>
+    </div>
+  } @else if (!shownCount()) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">search_off</span>
+      <p>No work matches</p>
+      <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
+    </div>
+  } @else {
+    @if (dueFailed()) {
+      <p class="due-note" role="status">
+        <span class="material-symbols-rounded" aria-hidden="true">info</span>Service due could not be loaded.
+        <button mat-button class="compact" type="button" (click)="load(true)">Try again</button>
+      </p>
+    }
+    @if (defectRows().length) {
+      <section class="work-section" aria-labelledby="work-defects">
+        <h2 id="work-defects" class="section-title">
+          Open defects <span class="count-tag num">{{ defectRows().length }}</span>
+        </h2>
+        <ul class="card-list">
+          @for (defect of defectRows(); track defect.id) {
+            <li data-kind="defect">
+              <app-row-card
+                [heading]="equipmentName(defect.equipment_id)"
+                [subtitle]="equipmentType(defect.equipment_id) | titlecase"
+                [link]="['/equipment', defect.equipment_id]"
+              >
+                <app-equipment-image rowMedia size="card" [type]="equipmentType(defect.equipment_id)" />
+                <span class="fact description">{{ defect.description }}</span>
+                <span class="fact"
+                  ><span class="material-symbols-rounded" aria-hidden="true">event</span>Reported
+                  {{ defect.reported_at | date: 'dd MMM yyyy' }}</span
+                >
+                <ng-container rowAside>
+                  <app-status-badge [status]="defect.severity" />
+                  @if (canManage()) {
+                    <span class="actions">
+                      <button
+                        mat-button
+                        class="compact"
+                        type="button"
+                        [disabled]="busy()"
+                        appHoldToConfirm
+                        [hint]="'Hold to resolve as a false alarm'"
+                        (confirmed)="resolveDefect(defect)"
+                        [attr.aria-label]="'Resolve defect ' + defect.id + ' as a false alarm'"
+                      >
+                        Resolve
+                      </button>
+                      <button
+                        mat-stroked-button
+                        class="compact"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="planRepair(defect)"
+                        [attr.aria-label]="'Plan repair for defect ' + defect.id"
+                      >
+                        Plan repair
+                      </button>
+                    </span>
+                  }
+                </ng-container>
+              </app-row-card>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (inProgressRows().length) {
+      <section class="work-section" aria-labelledby="work-in-progress">
+        <h2 id="work-in-progress" class="section-title">
+          In progress <span class="count-tag num">{{ inProgressRows().length }}</span>
+        </h2>
+        <ul class="card-list">
+          @for (item of inProgressRows(); track item.id) {
+            <li [attr.data-kind]="item.kind">
+              <ng-container *ngTemplateOutlet="work; context: { $implicit: item }" />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (plannedRows().length || dueRows().length) {
+      <section class="work-section" aria-labelledby="work-planned">
+        <h2 id="work-planned" class="section-title">
+          Planned <span class="count-tag num">{{ plannedRows().length + dueRows().length }}</span>
+        </h2>
+        <ul class="card-list">
+          @for (item of plannedRows(); track item.id) {
+            <li [attr.data-kind]="item.kind">
+              <ng-container *ngTemplateOutlet="work; context: { $implicit: item }" />
+            </li>
+          }
+          @for (item of dueRows(); track item.equipment_id) {
+            <li data-kind="due">
+              <app-row-card
+                [heading]="item.name"
+                [subtitle]="item.type | titlecase"
+                [link]="['/equipment', item.equipment_id]"
+              >
+                <app-equipment-image rowMedia size="card" [type]="item.type" />
+                @if (serviceFact(item.equipment_id); as service) {
+                  <span class="fact" [class.late]="service.overdue"
+                    ><span class="material-symbols-rounded" aria-hidden="true">schedule</span
+                    ><span data-testid="service-fact">{{ service.text }}</span></span
+                  >
+                }
+                <span class="fact" role="status">
+                  @if (planErrors()[item.equipment_id]; as error) {
+                    <span class="late">{{ error }}</span>
+                  } @else {
+                    No revision planned
+                  }
+                </span>
+                <ng-container rowAside>
+                  <app-status-badge [status]="item.status" />
+                  @if (canManage()) {
+                    <span class="actions">
+                      <button
+                        mat-stroked-button
+                        class="compact"
+                        type="button"
+                        [disabled]="planning()"
+                        [attr.aria-label]="'Plan now for ' + item.name"
+                        (click)="planNow(item)"
+                      >
+                        {{ planning() ? 'Planning…' : 'Plan now' }}
+                      </button>
+                    </span>
+                  }
+                </ng-container>
+              </app-row-card>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
