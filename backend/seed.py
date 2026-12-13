@@ -3,7 +3,7 @@
 Run from ``backend/``:
 
     python seed.py            # idempotent: does nothing if the demo data exists
-    python seed.py --reset    # wipe all fleet data and insert a fresh demo set
+    python seed.py --reset    # wipe all fleet data and every non-demo account; fresh demo set
 
 The data is deterministic so every scene from ``docs/DEMO_SCRIPT.md`` can be
 reproduced from an empty database. All dates below are written as of ``ANCHOR``
@@ -652,6 +652,22 @@ def _clear(session: Session) -> None:
     session.flush()
 
 
+def _reset_accounts(session: Session, accounts: tuple[tuple[str, str, Role], ...]) -> None:
+    """Leave exactly the demo accounts, as seeded: delete every other account (tests leave theirs
+    behind, and the API cannot delete users) and restore each demo account's name, role, active
+    flag and password, which tests may have changed."""
+    emails = [email for email, _, _ in accounts]
+    session.execute(delete(User).where(User.email.not_in(emails)))
+    password_hash = PasswordHash.recommended().hash(DEMO_PASSWORD)
+    existing = {u.email: u for u in session.scalars(select(User).where(User.email.in_(emails)))}
+    for email, name, role in accounts:
+        user = existing.get(email) or User(email=email)
+        user.full_name, user.role, user.is_active = name, role, True
+        user.password_hash = password_hash
+        session.add(user)
+    session.flush()
+
+
 def _usage_days(first: date, last: date) -> list[date]:
     days = (first + timedelta(days=n) for n in range((last - first).days + 1))
     return [day for day in days if day.weekday() != 6]
@@ -702,22 +718,24 @@ def seed(
         ("mechanic@demo.ro", "Mechanic", Role.MECHANIC),
         ("operator@demo.ro", "Operator", Role.OPERATOR),
     )
-    existing = set(
-        session.scalars(select(User.email).where(User.email.in_([a[0] for a in accounts])))
-    )
-    missing = [account for account in accounts if account[0] not in existing]
-    if missing:
-        password_hash = PasswordHash.recommended().hash(DEMO_PASSWORD)
-        session.add_all(
-            User(email=email, full_name=name, role=role, password_hash=password_hash)
-            for email, name, role in missing
-        )
     if reset:
         _clear(session)
-    elif _already_seeded(session):
+        _reset_accounts(session, accounts)
+    else:
+        existing = set(
+            session.scalars(select(User.email).where(User.email.in_([a[0] for a in accounts])))
+        )
+        missing = [account for account in accounts if account[0] not in existing]
         if missing:
-            session.commit()
-        return {}
+            password_hash = PasswordHash.recommended().hash(DEMO_PASSWORD)
+            session.add_all(
+                User(email=email, full_name=name, role=role, password_hash=password_hash)
+                for email, name, role in missing
+            )
+        if _already_seeded(session):
+            if missing:
+                session.commit()
+            return {}
 
     sites = {
         data["name"]: Site(
