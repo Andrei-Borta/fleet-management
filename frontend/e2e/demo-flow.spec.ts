@@ -221,12 +221,11 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     );
 
     await page.getByRole('link', { name: 'Site costs' }).click();
-    await page.getByRole('combobox', { name: 'Site', exact: true }).click();
-    await page.getByRole('option', { name: `Floreasca Tower ${id}`, exact: true }).click();
+    await page.getByTestId('list-search').fill(`Floreasca Tower ${id}`);
     // The booking has no usage logged yet, so it costs nothing: only the 750 RON repair counts.
-    const siteRow = page.getByRole('row').filter({ hasText: `Floreasca Tower ${id}` });
-    await expect(siteRow.getByRole('cell', { name: '750,00 RON', exact: true })).toBeVisible();
-    await page
+    const siteRow = page.getByTestId('site-cost-row').filter({ hasText: `Floreasca Tower ${id}` });
+    await expect(siteRow).toContainText('750,00 RON');
+    await siteRow
       .getByRole('button', { name: `View costs for Floreasca Tower ${id}`, exact: true })
       .click();
     const breakdown = page.getByTestId('cost-breakdown');
