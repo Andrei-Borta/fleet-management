@@ -112,7 +112,12 @@ export class FleetMapWidget {
     this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
+  /** Set while a request is out: a slow backend must not stack refreshes or answer out of order. */
+  private busy = false;
+
   protected load(initial = true): void {
+    if (this.busy && !initial) return;
+    this.busy = true;
     if (initial) {
       this.loading.set(true);
       this.failed.set(false);
@@ -122,6 +127,7 @@ export class FleetMapWidget {
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
+          this.busy = false;
           if (initial) this.loading.set(false);
         }),
       )

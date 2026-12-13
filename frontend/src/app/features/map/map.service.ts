@@ -15,6 +15,14 @@ export class MapService {
     return this.http.get<LatestPosition[]>(API_URL + '/logistics/positions/latest', { params });
   }
 
+  /** The latest fix of one machine (an empty list when it has none, or is retired). Quiet. */
+  latestPositionOf(equipmentId: number) {
+    return this.http.get<LatestPosition[]>(API_URL + '/logistics/positions/latest', {
+      params: { equipment_id: equipmentId },
+      context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+    });
+  }
+
   /** Like `latestPositions()`, without the error message: for pictures that can do without dots. */
   latestPositionsQuietly() {
     return this.http.get<LatestPosition[]>(API_URL + '/logistics/positions/latest', {

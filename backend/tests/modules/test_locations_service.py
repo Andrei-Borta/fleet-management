@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.equipment.models import Equipment, EquipmentStatus
 from app.modules.logistics import service
-from app.modules.logistics.models import EquipmentPosition, Location, LocationKind
+from app.modules.logistics.models import EquipmentPosition, Location, LocationKind, Transfer
 from app.modules.logistics.schemas import DepotCreate, DepotUpdate, PositionCreate
 from app.modules.sites.models import Site
 
@@ -20,6 +20,10 @@ from app.modules.sites.models import Site
 def clear_locations(db: Session) -> None:
     """Start from an empty locations table; the test transaction restores it afterwards."""
     db.execute(update(Equipment).values(location_id=None))
+    # Transfers point at locations, and old fixes would join the results (a seeded dev database
+    # has both).
+    db.execute(delete(Transfer))
+    db.execute(delete(EquipmentPosition))
     db.execute(delete(Location))
     db.flush()
 
@@ -374,3 +378,50 @@ def test_latest_positions_skips_retired_machines(db: Session) -> None:
 
     assert working.id in ids
     assert retired.id not in ids
+
+
+def test_latest_positions_filters_by_equipment(db: Session) -> None:
+    clear_locations(db)
+    depot = make_depot(db)
+    mine = make_equipment(db, depot)
+    other = make_equipment(db, depot)
+    _fix(db, mine, NOW)
+    _fix(db, other, NOW)
+
+    rows = service.list_latest_positions(db, equipment_id=mine.id, now=NOW)
+
+    assert [row.equipment_id for row in rows] == [mine.id]
+
+
+def test_sync_site_location_clears_the_boundary_when_coordinates_move(db: Session) -> None:
+    site = make_site(db)
+    location = service.sync_site_location(db, site, Decimal("44.5"), Decimal("26.5"))
+    location.boundary = [[26.5, 44.5], [26.6, 44.5], [26.6, 44.6], [26.5, 44.5]]
+
+    service.sync_site_location(db, site, Decimal("45.0"), Decimal("27.0"))
+
+    assert location.boundary is None
+
+
+def test_sync_site_location_keeps_the_boundary_when_coordinates_stay(db: Session) -> None:
+    site = make_site(db)
+    location = service.sync_site_location(db, site, Decimal("44.5"), Decimal("26.5"))
+    ring = [[26.5, 44.5], [26.6, 44.5], [26.6, 44.6], [26.5, 44.5]]
+    location.boundary = ring
+
+    service.sync_site_location(db, site, Decimal("44.500000"), Decimal("26.500000"))
+    service.sync_site_location(db, site)
+
+    assert location.boundary == ring
+
+
+def test_latest_positions_have_a_composite_index() -> None:
+    indexes = {
+        tuple(str(column) for column in index.expressions): index.name
+        for index in EquipmentPosition.__table__.indexes
+    }
+    assert any(
+        "equipment_id" in key[0] and "recorded_at" in key[1] and "id" in key[2]
+        for key in indexes
+        if len(key) == 3
+    ), indexes

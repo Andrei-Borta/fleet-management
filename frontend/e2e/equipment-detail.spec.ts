@@ -136,11 +136,33 @@ test.describe('GPS tracker', () => {
   ] as const) {
     test(`equipment detail shows whether its tracker is live: ${name}`, async ({ page }) => {
       await page.route('**/api/v1/equipment/90001', (route) => route.fulfill({ json: machine }));
-      await page.route('**/api/v1/logistics/positions/latest', (route) =>
+      // Only this machine's fix is asked for, not the whole fleet's.
+      await page.route('**/api/v1/logistics/positions/latest?equipment_id=90001', (route) =>
         route.fulfill({ json: positions }),
       );
       await page.goto('/equipment/90001');
       await expect(page.getByTestId('equipment-gps')).toHaveText(text);
     });
   }
+
+  test('a retired machine has no tracker', async ({ page }) => {
+    await page.route('**/api/v1/equipment/90001', (route) => route.fulfill({ json: { ...machine, status: 'retired' } }));
+    await page.route('**/api/v1/logistics/positions/latest?equipment_id=90001', (route) => route.fulfill({ json: [] }));
+    await page.goto('/equipment/90001');
+    await expect(page.getByTestId('equipment-gps')).toHaveText('No tracker');
+  });
+
+  test('the tracker row follows new fixes', async ({ page }) => {
+    let calls = 0;
+    await page.route('**/api/v1/equipment/90001', (route) => route.fulfill({ json: machine }));
+    await page.route('**/api/v1/logistics/positions/latest?equipment_id=90001', (route) => {
+      calls++;
+      return route.fulfill({ json: calls === 1 ? [] : [{ ...fix, is_offline: false }] });
+    });
+    await page.clock.install();
+    await page.goto('/equipment/90001');
+    await expect(page.getByTestId('equipment-gps')).toHaveText('No position yet');
+    await page.clock.fastForward(5_000);
+    await expect(page.getByTestId('equipment-gps')).toHaveText('Live');
+  });
 });

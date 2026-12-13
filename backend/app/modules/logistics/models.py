@@ -11,10 +11,12 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Numeric,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -106,6 +108,13 @@ class EquipmentPosition(Base):
     __table_args__ = (
         CheckConstraint("lat BETWEEN -90 AND 90", name="ck_equipment_positions_lat"),
         CheckConstraint("lng BETWEEN -180 AND 180", name="ck_equipment_positions_lng"),
+        # The maps ask for every machine's latest fix every few seconds, over a growing table.
+        Index(
+            "ix_equipment_positions_latest",
+            "equipment_id",
+            text("recorded_at DESC"),
+            text("id DESC"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

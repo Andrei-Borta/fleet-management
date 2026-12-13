@@ -256,3 +256,24 @@ def test_expired_session_signs_in_again(api: TestClient, db: Session) -> None:
 
     assert signed_in == [1]
     assert result.moved > 0
+
+
+def test_password_comes_from_the_flag_then_the_environment_then_the_seed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from scripts.gps_simulator import resolve_password
+    from seed import DEMO_PASSWORD
+
+    monkeypatch.delenv("SIMULATOR_PASSWORD", raising=False)
+    assert resolve_password(None) == DEMO_PASSWORD
+    monkeypatch.setenv("SIMULATOR_PASSWORD", "from-env")
+    assert resolve_password(None) == "from-env"
+    assert resolve_password("from-flag") == "from-flag"
+
+
+def test_ticks_keep_a_steady_rhythm() -> None:
+    from scripts.gps_simulator import pause_after
+
+    # A tick that took 2 s leaves 3 s of a 5 s interval; one that overran leaves none.
+    assert pause_after(5.0, started=100.0, now=102.0) == pytest.approx(3.0)
+    assert pause_after(5.0, started=100.0, now=106.5) == 0.0

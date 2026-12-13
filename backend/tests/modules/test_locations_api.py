@@ -219,3 +219,16 @@ def test_latest_positions_location_filter_api(client: TestClient, db: Session) -
     assert [row["equipment_id"] for row in rows] == [mine.id]
     assert rows[0]["is_offline"] is False
     assert rows[0]["location_id"] == here.id
+
+
+def test_latest_positions_equipment_filter_api(client: TestClient, db: Session) -> None:
+    depot = make_depot(db, "Depot")
+    mine = make_equipment(db, depot)
+    other = make_equipment(db, depot)
+    for machine in (mine, other):
+        record_position(db, machine.id, PositionCreate(lat=Decimal("44.4"), lng=Decimal("26.1")))
+
+    response = client.get(f"/api/v1/logistics/positions/latest?equipment_id={mine.id}")
+
+    assert response.status_code == 200
+    assert [row["equipment_id"] for row in response.json()] == [mine.id]

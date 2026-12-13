@@ -113,7 +113,12 @@ export class MapPage {
 
   /** The first load shows the loading bar and an error state on failure; later refreshes stay
    * quiet and simply keep the last known positions if the request fails. */
+  /** Set while a request is out: a slow backend must not stack refreshes or answer out of order. */
+  private busy = false;
+
   protected load(initial: boolean): void {
+    if (this.busy && !initial) return;
+    this.busy = true;
     if (initial) {
       this.loading.set(true);
       this.failed.set(false);
@@ -123,6 +128,7 @@ export class MapPage {
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
+          this.busy = false;
           if (initial) this.loading.set(false);
         }),
       )

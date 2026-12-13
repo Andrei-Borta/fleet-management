@@ -69,6 +69,7 @@ test.describe('site map', () => {
   test.use({ timezoneId: 'UTC' });
 
   test('site page shows its machines on a map with a summary', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
     await mockSite(page);
     await page.goto('/sites/7');
     const card = page.getByTestId('site-map');
@@ -81,6 +82,21 @@ test.describe('site map', () => {
     await expect(card.getByTestId('site-map-machine-1')).not.toContainText('last seen');
     await expect(card.getByTestId('site-map-machine-4')).toContainText('No position yet');
     await expect(card.getByTestId('fleet-map')).toHaveAttribute('data-scroll-zoom', 'off');
+  });
+
+  test('re-reads the site machines every minute, so one that left drops off the list', async ({ page }) => {
+    await mockSite(page);
+    let lists = 0;
+    await page.route('**/api/v1/equipment?location_id=70', (route) => {
+      lists++;
+      // After the first read, the machine without a position has left the site.
+      return route.fulfill({ json: lists === 1 ? machines : machines.filter((machine) => machine.id !== 4) });
+    });
+    await page.clock.install();
+    await page.goto('/sites/7');
+    await expect(page.getByTestId('site-map-machine-4')).toBeVisible();
+    await page.clock.fastForward(60_000);
+    await expect(page.getByTestId('site-map-machine-4')).toHaveCount(0);
   });
 
   test('refreshes the site machines every five seconds', async ({ page }) => {
