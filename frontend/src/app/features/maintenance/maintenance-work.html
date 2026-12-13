@@ -49,7 +49,7 @@
           ><span class="material-symbols-rounded" aria-hidden="true">task_alt</span>Completed
           {{ item.completed_at | date: 'dd MMM yyyy' }}</span
         >
-      } @else if (serviceFact(item.equipment_id); as service) {
+      } @else if (item.kind === 'revision' && serviceFact(item.equipment_id); as service) {
         <span class="fact" [class.late]="service.overdue"
           ><span class="material-symbols-rounded" aria-hidden="true">schedule</span
           ><span data-testid="service-fact">{{ service.text }}</span></span
@@ -115,6 +115,52 @@
   </article>
 </ng-template>
 
+<ng-template #dueCard let-item>
+  <li data-kind="due">
+    <article class="work-card unplanned">
+      <header>
+        <app-equipment-image [type]="item.type" />
+        <span class="title">
+          <a class="name" [routerLink]="['/equipment', item.equipment_id]">{{ item.name }}</a>
+          <span class="sub">{{ item.type | titlecase }}</span>
+        </span>
+      </header>
+      <span class="facts">
+        @if (serviceFact(item.equipment_id); as service) {
+          <span class="fact" [class.late]="service.overdue"
+            ><span class="material-symbols-rounded" aria-hidden="true">schedule</span
+            ><span data-testid="service-fact">{{ service.text }}</span></span
+          >
+        }
+        <span class="fact">
+          <span class="material-symbols-rounded" aria-hidden="true">event_busy</span>
+          <span role="status">
+            @if (planErrors()[item.equipment_id]; as error) {
+              <span class="late">{{ error }}</span>
+            } @else {
+              No revision planned
+            }
+          </span>
+        </span>
+      </span>
+      @if (canManage()) {
+        <footer class="actions">
+          <button
+            mat-stroked-button
+            class="compact"
+            type="button"
+            [disabled]="planning()"
+            [attr.aria-label]="'Plan now for ' + item.name"
+            (click)="planNow(item)"
+          >
+            {{ planning() ? 'Planning…' : 'Plan now' }}
+          </button>
+        </footer>
+      }
+    </article>
+  </li>
+</ng-template>
+
 <div [attr.aria-busy]="loading()">
   @if (loading()) {
     <div class="card"><app-skeleton label="Loading maintenance" /></div>
@@ -141,12 +187,13 @@
     @if (kind() !== 'revision') {
       <section class="work-section" aria-labelledby="work-defects">
         <h2 id="work-defects" class="section-title">
-          Open defects <span class="count-tag num">{{ defectRows().length }}</span>
+          Open defects
+          <span class="count-tag num" aria-hidden="true">{{ defectRows().length }}</span>
         </h2>
         @if (!defectRows().length) {
           <p class="column-empty">No open defects.</p>
         }
-        <ul class="card-list">
+        <ul class="card-list" aria-label="Open defects">
           @for (defect of defectRows(); track defect.id) {
             <li data-kind="defect">
               <app-row-card
@@ -204,63 +251,24 @@
       <section class="column" aria-labelledby="work-planned" data-testid="column-planned">
         <h2 id="work-planned" class="column-title">
           <span class="dot tone-reserved" aria-hidden="true"></span>Planned
-          <span class="count-tag num">{{ plannedRows().length + dueRows().length }}</span>
+          <span class="count-tag num" aria-hidden="true">{{
+            plannedRows().length + overdueRows().length + dueSoonRows().length
+          }}</span>
         </h2>
-        <ul class="card-list">
+        <ul class="card-list" aria-label="Planned">
+          @for (item of overdueRows(); track item.equipment_id) {
+            <ng-container *ngTemplateOutlet="dueCard; context: { $implicit: item }" />
+          }
           @for (item of plannedRows(); track item.id) {
             <li [attr.data-kind]="item.kind">
               <ng-container *ngTemplateOutlet="work; context: { $implicit: item }" />
             </li>
           }
-          @for (item of dueRows(); track item.equipment_id) {
-            <li data-kind="due">
-              <article class="work-card unplanned">
-                <header>
-                  <app-equipment-image [type]="item.type" />
-                  <span class="title">
-                    <a class="name" [routerLink]="['/equipment', item.equipment_id]">{{
-                      item.name
-                    }}</a>
-                    <span class="sub">{{ item.type | titlecase }}</span>
-                  </span>
-                </header>
-                <span class="facts">
-                  @if (serviceFact(item.equipment_id); as service) {
-                    <span class="fact" [class.late]="service.overdue"
-                      ><span class="material-symbols-rounded" aria-hidden="true">schedule</span
-                      ><span data-testid="service-fact">{{ service.text }}</span></span
-                    >
-                  }
-                  <span class="fact">
-                    <span class="material-symbols-rounded" aria-hidden="true">event_busy</span>
-                    <span role="status">
-                      @if (planErrors()[item.equipment_id]; as error) {
-                        <span class="late">{{ error }}</span>
-                      } @else {
-                        No revision planned
-                      }
-                    </span>
-                  </span>
-                </span>
-                @if (canManage()) {
-                  <footer class="actions">
-                    <button
-                      mat-stroked-button
-                      class="compact"
-                      type="button"
-                      [disabled]="planning()"
-                      [attr.aria-label]="'Plan now for ' + item.name"
-                      (click)="planNow(item)"
-                    >
-                      {{ planning() ? 'Planning…' : 'Plan now' }}
-                    </button>
-                  </footer>
-                }
-              </article>
-            </li>
+          @for (item of dueSoonRows(); track item.equipment_id) {
+            <ng-container *ngTemplateOutlet="dueCard; context: { $implicit: item }" />
           }
         </ul>
-        @if (!plannedRows().length && !dueRows().length) {
+        @if (!plannedRows().length && !overdueRows().length && !dueSoonRows().length) {
           <p class="column-empty">Nothing planned.</p>
         }
       </section>
@@ -268,9 +276,9 @@
       <section class="column" aria-labelledby="work-in-progress" data-testid="column-in_progress">
         <h2 id="work-in-progress" class="column-title">
           <span class="dot tone-service" aria-hidden="true"></span>In progress
-          <span class="count-tag num">{{ inProgressRows().length }}</span>
+          <span class="count-tag num" aria-hidden="true">{{ inProgressRows().length }}</span>
         </h2>
-        <ul class="card-list">
+        <ul class="card-list" aria-label="In progress">
           @for (item of inProgressRows(); track item.id) {
             <li [attr.data-kind]="item.kind">
               <ng-container *ngTemplateOutlet="work; context: { $implicit: item }" />
@@ -285,9 +293,9 @@
       <section class="column" aria-labelledby="work-done" data-testid="column-done">
         <h2 id="work-done" class="column-title">
           <span class="dot tone-available" aria-hidden="true"></span>Done
-          <span class="count-tag num">{{ doneCount() }}</span>
+          <span class="count-tag num" aria-hidden="true">{{ doneCount() }}</span>
         </h2>
-        <ul class="card-list">
+        <ul class="card-list" aria-label="Done">
           @for (item of doneRows(); track item.id) {
             <li [attr.data-kind]="item.kind">
               <ng-container *ngTemplateOutlet="work; context: { $implicit: item }" />

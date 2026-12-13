@@ -12,6 +12,7 @@
       <mat-option value="not_checked">Not checked</mat-option>
       <mat-option value="checked">Checked</mat-option>
       <mat-option value="blocked">Blocked</mat-option>
+      <mat-option value="in_workshop">In workshop</mat-option>
     </mat-select>
   </mat-form-field>
   <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
@@ -73,9 +74,12 @@
               >
             }
             <ng-container rowAside>
-              <app-status-badge [status]="row.status.state" />
+              <app-status-badge [status]="row.status.state === 'in_workshop' ? 'in_service' : row.status.state" />
               <span class="actions">
                 @switch (row.status.state) {
+                  @case ('in_workshop') {
+                    <a mat-stroked-button class="compact" [routerLink]="['/equipment', row.machine.id]">View machine</a>
+                  }
                   @case ('blocked') {
                     <a mat-stroked-button class="compact" [routerLink]="['/equipment', row.machine.id]">View machine</a>
                   }

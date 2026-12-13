@@ -637,6 +637,88 @@ test('the part form keeps its labels whole and lines up its fields', async ({ pa
   expect(add.y + add.height).toBeGreaterThan(qty.y);
 });
 
+// --- Follow-ups --------------------------------------------------------------------------------
+
+test('an overdue machine without a revision leads Planned; one merely due comes last', async ({ page }) => {
+  const state = await mockApi(page);
+  await page.route('**/api/v1/maintenance/due*', (route) =>
+    route.fulfill({
+      json: [
+        { equipment_id: 1, name: 'CAT 320', type: 'excavator', status: 'defective', days_until_due: -3, hours_until_due: null, overdue: true },
+        { equipment_id: 3, name: 'Bomag roller', type: 'roller', status: 'available', days_until_due: 4, hours_until_due: null, overdue: false },
+      ],
+    }),
+  );
+  state.interventions.push(
+    withTotal({ ...state.interventions[0], id: 12, equipment_id: 2, scheduled_date: '2026-11-05', description: 'Earlier revision' }),
+  );
+  await page.goto('/maintenance');
+  const planned = section(page, 'Planned').getByRole('listitem');
+  await expect(planned).toHaveCount(4);
+  await expect(planned.nth(0)).toContainText('CAT 320');
+  await expect(planned.nth(0)).toContainText('No revision planned');
+  // Planned work by date: 05 Nov before 10 Nov.
+  await expect(planned.nth(1)).toContainText('Earlier revision');
+  await expect(planned.nth(2)).toContainText('500 h revision');
+  await expect(planned.nth(3)).toContainText('Bomag roller');
+});
+
+test('a repair card leaves out the service-due line', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/maintenance');
+  await page.getByRole('button', { name: 'Plan repair for defect 7' }).click();
+  const repair = card(page, 'Planned', 'Hydraulic leak on boom');
+  await expect(repair).toContainText('Repair');
+  // CAT 320 is due for service, but that belongs on its revision, not on a repair.
+  await expect(repair.getByTestId('service-fact')).toHaveCount(0);
+});
+
+test('a resolve the API refuses keeps the defect and says why', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/v1/maintenance/defects/*/resolve', (route) =>
+    route.fulfill({ status: 409, json: { detail: 'A repair is already planned for this defect' } }),
+  );
+  await page.goto('/maintenance');
+  await holdToConfirm(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }));
+  await expect(page.getByText('A repair is already planned for this defect')).toBeVisible();
+  await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toHaveCount(1);
+});
+
+test('a Complete the API refuses puts the card back in progress', async ({ page }) => {
+  const state = await mockApi(page);
+  state.interventions[0].status = 'in_progress';
+  await page.route('**/api/v1/maintenance/interventions/10', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({ status: 409, json: { detail: 'Add the labour before completing' } })
+      : route.fallback(),
+  );
+  await page.goto('/maintenance');
+  await holdToConfirm(page.getByRole('button', { name: 'Complete intervention 10' }));
+  await expect(page.getByText('Add the labour before completing')).toBeVisible();
+  await expect(card(page, 'In progress', 'Liebherr crane')).toBeVisible();
+  await expect(section(page, 'Done').getByRole('listitem')).toHaveCount(0);
+});
+
+test('operator sees work in progress without Complete', async ({ page }) => {
+  await loginAs(page, 'operator');
+  const state = await mockApi(page);
+  state.interventions[0].status = 'in_progress';
+  await page.goto('/maintenance');
+  const job = card(page, 'In progress', 'Liebherr crane');
+  await expect(job.getByRole('button', { name: 'Parts and labour for intervention 10' })).toHaveText(/View costs/);
+  await expect(job.getByRole('button', { name: 'Complete intervention 10' })).toHaveCount(0);
+});
+
+test('each column names its list, and its count is not read into the heading', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/maintenance');
+  for (const name of ['Open defects', 'Planned', 'In progress', 'Done']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('list', { name: 'Planned' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Open defects' })).toBeVisible();
+});
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`work and history fit a 375px screen in ${scheme} mode`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });

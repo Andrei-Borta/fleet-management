@@ -93,6 +93,9 @@
 
   <ng-template #state let-item>
     <span class="answer-state" data-testid="answer-state">
+      @if (item.ok !== null) {
+        <span class="visually-hidden">Recorded: </span>
+      }
       @if (item.ok === true) {
         <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>OK
       } @else if (item.ok === false) {

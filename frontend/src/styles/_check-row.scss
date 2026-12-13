@@ -63,16 +63,21 @@
   min-width: 5.5rem;
   --mat-button-outlined-container-height: 44px;
 
+  // A recorded answer keeps the surface colour and a thicker outline, so it still stands out on a
+  // row tinted for that answer.
+  &[aria-pressed='true'] {
+    --mat-button-outlined-outline-width: 2px;
+    background: var(--color-surface);
+  }
+
   &[aria-pressed='true'].answer-ok {
     --mat-button-outlined-label-text-color: var(--status-available-fg);
     --mat-button-outlined-outline-color: var(--status-available-dot);
-    background: var(--status-available-bg);
   }
 
   &[aria-pressed='true'].answer-bad {
     --mat-button-outlined-label-text-color: var(--status-defective-fg);
     --mat-button-outlined-outline-color: var(--status-defective-dot);
-    background: var(--status-defective-bg);
   }
 }
 
