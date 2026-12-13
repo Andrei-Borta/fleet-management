@@ -144,7 +144,8 @@ def sync_site_location(
 ) -> Location:
     """Create or update the location of a site from its name and address.
 
-    Coordinates are only changed when given. A new site location without coordinates keeps
+    Coordinates are only changed when given; moving them clears the drawn work area, which
+    belonged to the old place. A new site location without coordinates keeps
     `lat`/`lng` null, so clients can tell "not set yet" from real coordinates; the fleet map
     places such a site at the main depot until they are set.
     Flushes but does not commit: the caller commits together with the site.
@@ -156,6 +157,8 @@ def sync_site_location(
     location.name = site.name
     location.address = site.address
     if lat is not None and lng is not None:
+        if location.lat is not None and (location.lat, location.lng) != (lat, lng):
+            location.boundary = None
         location.lat, location.lng = lat, lng
     db.flush()
     return location
@@ -177,9 +180,14 @@ OFFLINE_AFTER = timedelta(minutes=5)
 
 
 def list_latest_positions(
-    db: Session, *, location_id: int | None = None, now: datetime | None = None
+    db: Session,
+    *,
+    location_id: int | None = None,
+    equipment_id: int | None = None,
+    now: datetime | None = None,
 ) -> list[LatestPositionRead]:
-    """One row per working machine with its latest recorded position, optionally at one location.
+    """One row per working machine with its latest recorded position, optionally at one location
+    or for one machine.
 
     Retired machines are left out. ``is_offline`` marks fixes older than ``OFFLINE_AFTER``.
     """
@@ -200,6 +208,8 @@ def list_latest_positions(
     )
     if location_id is not None:
         query = query.where(Equipment.location_id == location_id)
+    if equipment_id is not None:
+        query = query.where(Equipment.id == equipment_id)
     rows = db.execute(query).all()
     return [
         LatestPositionRead(

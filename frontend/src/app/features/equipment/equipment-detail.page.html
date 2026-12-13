@@ -190,7 +190,9 @@
             <dt>GPS</dt>
             <dd data-testid="equipment-gps">
               @let fix = gps();
-              @if (fix === undefined) {
+              @if (item.status === 'retired') {
+                No tracker
+              } @else if (fix === undefined) {
                 —
               } @else if (fix === null) {
                 No position yet

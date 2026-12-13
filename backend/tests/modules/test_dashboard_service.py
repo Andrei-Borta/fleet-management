@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import InvalidDataError, NotFoundError
 from app.modules.dashboard import service
 from app.modules.equipment.models import Equipment, EquipmentStatus
+from app.modules.logistics.models import Transfer
 from app.modules.maintenance.models import (
     Defect,
     InterventionKind,
@@ -36,6 +37,7 @@ def empty_fleet(db: Session) -> None:
         ServiceIntervention,
         Defect,
         Reservation,
+        Transfer,
         Equipment,
         Site,
     ):

@@ -27,6 +27,9 @@ import { serviceDueInDays } from './service-due-days';
 import { LatestPosition } from '../map/map.models';
 import { MapService } from '../map/map.service';
 
+/** The trackers report every few seconds. */
+const GPS_REFRESH_MS = 5_000;
+
 @Component({
   selector: 'app-equipment-detail-page',
   imports: [Skeleton, 
@@ -128,15 +131,29 @@ export class EquipmentDetailPage {
     this.loadGps();
   }
 
-  /** Optional: if positions can't be loaded the row just shows a dash. */
+  /**
+   * Optional: if the position can't be loaded the row just shows a dash. Follows the tracker every
+   * few seconds, like the maps; a tick is skipped while the last request is still out.
+   */
   private loadGps(): void {
-    this.mapService
-      .latestPositions()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (rows) => this.gps.set(rows.find((row) => String(row.equipment_id) === this.id) ?? null),
-        error: () => this.gps.set(undefined),
-      });
+    let busy = false;
+    const read = () => {
+      if (busy) return;
+      busy = true;
+      this.mapService
+        .latestPositionOf(Number(this.id))
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => (busy = false)),
+        )
+        .subscribe({
+          next: (rows) => this.gps.set(rows[0] ?? null),
+          error: () => this.gps.set(undefined),
+        });
+    };
+    read();
+    const timer = setInterval(read, GPS_REFRESH_MS);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   /** Optional: if the forecast can't be loaded the row just shows a dash. */

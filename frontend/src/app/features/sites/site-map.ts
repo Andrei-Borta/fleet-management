@@ -2,18 +2,20 @@ import { Component, DestroyRef, computed, effect, inject, input, signal, untrack
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, of } from 'rxjs';
 
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment, EquipmentStatus } from '../equipment/equipment.models';
 import { EquipmentService } from '../equipment/equipment.service';
-import { clockTime, FleetMap, FleetMapMarker } from '../map/fleet-map';
+import { FleetMap, FleetMapMarker, lastSeenText } from '../map/fleet-map';
 import { LatestPosition } from '../map/map.models';
 import { MapService } from '../map/map.service';
 import { Site } from './sites.models';
 
 const REFRESH_MS = 5_000;
+/** The site's machine list changes rarely (a transfer); it is re-read this often. */
+const EQUIPMENT_REFRESH_MS = 60_000;
 
 interface SiteMachine {
   id: number;
@@ -127,6 +129,9 @@ export class SiteMap {
 
   protected readonly positions = signal<LatestPosition[]>([]);
   private readonly equipment = signal<Equipment[]>([]);
+  /** When the machine list was last read (ms), and whether a refresh is out. */
+  private equipmentReadAt = 0;
+  private refreshing = false;
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
 
@@ -204,23 +209,43 @@ export class SiteMap {
           this.failed.set(false);
           this.positions.set(positions);
           this.equipment.set(equipment);
+          this.equipmentReadAt = Date.now();
         },
         error: () => this.failed.set(true),
       });
   }
 
-  /** Every few seconds: positions only, quietly; a failed refresh keeps the last ones. */
+  /**
+   * Every few seconds the positions, and every minute the machine list too, so a machine that left
+   * drops off. Quiet: a failed refresh keeps the last ones. Skipped while one is still out.
+   */
   private refresh(): void {
     const locationId = this.site().location_id;
-    if (locationId == null || this.loading() || this.failed()) return;
-    this.mapService
-      .latestPositions(locationId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (positions) => this.positions.set(positions), error: () => undefined });
+    if (locationId == null || this.loading() || this.failed() || this.refreshing) return;
+    this.refreshing = true;
+    const withEquipment = Date.now() - this.equipmentReadAt >= EQUIPMENT_REFRESH_MS;
+    forkJoin({
+      positions: this.mapService.latestPositions(locationId),
+      equipment: withEquipment ? this.equipmentService.list(locationId) : of(null),
+    })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => (this.refreshing = false)),
+      )
+      .subscribe({
+        next: ({ positions, equipment }) => {
+          this.positions.set(positions);
+          if (equipment) {
+            this.equipment.set(equipment);
+            this.equipmentReadAt = Date.now();
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   protected time(iso: string): string {
-    return clockTime(iso);
+    return lastSeenText(iso);
   }
 
   protected open(equipmentId: number): void {

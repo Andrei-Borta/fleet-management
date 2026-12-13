@@ -13,6 +13,7 @@ from app.core.db import get_db
 from app.core.deps import Role
 from app.main import app
 from app.modules.equipment.models import Equipment
+from app.modules.logistics.models import Transfer
 from app.modules.maintenance.models import Defect, InterventionPart, ServiceIntervention
 from app.modules.operations.models import Checklist, ChecklistItem, UsageLog
 from app.modules.reservations.models import Reservation, ReservationStatus
@@ -33,6 +34,7 @@ def empty_fleet(db: Session) -> None:
         ServiceIntervention,
         Defect,
         Reservation,
+        Transfer,
         Equipment,
         Site,
     ):

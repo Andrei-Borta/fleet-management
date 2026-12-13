@@ -136,6 +136,7 @@ test.describe('offline trackers', () => {
   test.use({ timezoneId: 'UTC' });
 
   test('offline machines show as rings with last seen and can be filtered', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'));
     const broken = {
       ...positions[0],
       equipment_id: 3,
@@ -186,6 +187,79 @@ for (const [width, height] of [
     );
   });
 }
+
+test.describe('last seen on another day', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('says the day as well as the time', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-13T12:00:00Z'));
+    const broken = { ...positions[0], equipment_name: 'JCB 3CX', is_offline: true, recorded_at: '2026-12-10T09:42:00Z' };
+    await mockMap(page, { positions: [broken] });
+    await page.goto('/map');
+    const marker = page.getByTestId('map-marker-1');
+    await expect(marker).toHaveAccessibleName('JCB 3CX, offline, last seen 10 Dec, 09:42');
+    await marker.click();
+    await expect(page.getByTestId('map-popup-last-seen')).toContainText('last seen 10 Dec, 09:42');
+  });
+});
+
+test('markers keep moving between fixes instead of stopping', async ({ page }) => {
+  let calls = 0;
+  await mockMap(page);
+  await page.route('**/api/v1/logistics/positions/latest', (route) => {
+    calls++;
+    // Each fix is 5 s after the last, 3 km further east.
+    const fix = { ...positions[0], lng: 26.1 + 0.04 * (calls - 1), recorded_at: new Date(Date.UTC(2026, 11, 10, 8, 0, 5 * (calls - 1))).toISOString() };
+    return route.fulfill({ json: [fix, positions[1]] });
+  });
+  await page.clock.install();
+  await page.goto('/map');
+  const marker = page.getByTestId('map-marker-1');
+  await expect(marker).toBeVisible();
+  const x = async () => (await marker.boundingBox())!.x;
+  const start = await x();
+  await page.clock.fastForward(5_000);
+  await expect.poll(() => calls).toBe(2);
+  // Halfway between the fixes the machine is still on its way, not parked at the new fix.
+  await page.clock.runFor(2_500);
+  const halfway = await x();
+  await page.clock.runFor(2_600);
+  const arrived = await x();
+  expect(halfway).toBeGreaterThan(start + 5);
+  expect(arrived).toBeGreaterThan(halfway + 5);
+});
+
+test('skips a refresh while the last one is still loading', async ({ page }) => {
+  let calls = 0;
+  const held: import('@playwright/test').Route[] = [];
+  await mockMap(page);
+  await page.route('**/api/v1/logistics/positions/latest', (route) => {
+    calls++;
+    if (calls === 2) {
+      held.push(route);
+      return;
+    }
+    return route.fulfill({ json: positions });
+  });
+  await page.clock.install();
+  await page.goto('/map');
+  await expect(page.getByTestId('map-marker-1')).toBeVisible();
+  await page.clock.fastForward(5_000);
+  await expect.poll(() => calls).toBe(2);
+  await page.clock.fastForward(10_000);
+  expect(calls).toBe(2);
+  await held[0].fulfill({ json: positions });
+  await page.clock.fastForward(5_000);
+  await expect.poll(() => calls).toBe(3);
+});
+
+test('the status filter leaves out Retired (retired machines have no tracker)', async ({ page }) => {
+  await mockMap(page);
+  await page.goto('/map');
+  await page.getByRole('combobox', { name: 'Status' }).click();
+  await expect(page.getByRole('option', { name: 'Defective', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Retired', exact: true })).toHaveCount(0);
+});
 
 test('dark theme applies when switched before the style loads', async ({ page }) => {
   await mockMap(page);

@@ -21,6 +21,7 @@ restart starts a drive again from the origin.
 """
 
 import argparse
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -234,12 +235,29 @@ class Simulator:
         self._send("POST", path, json=payload).raise_for_status()
 
 
-def _sign_in(client: httpx.Client) -> None:
-    """Signs the client in as the demo fleet manager (again, when the session expired)."""
+def pause_after(interval: float, started: float, now: float) -> float:
+    """How long to wait so ticks start every ``interval`` seconds, however long a tick took.
+
+    A steady rhythm keeps the maps' glides continuous: they expect a fix every ``interval``.
+    """
+    return max(interval - (now - started), 0.0)
+
+
+def resolve_password(flag: str | None) -> str:
+    """The sign-in password: ``--password``, else ``SIMULATOR_PASSWORD``, else the seed's."""
+    if flag:
+        return flag
+    if env := os.environ.get("SIMULATOR_PASSWORD"):
+        return env
     from seed import DEMO_PASSWORD  # the demo accounts' password, kept in one place
 
+    return DEMO_PASSWORD
+
+
+def _sign_in(client: httpx.Client, password: str) -> None:
+    """Signs the client in as the demo fleet manager (again, when the session expired)."""
     client.headers.pop("Authorization", None)
-    response = client.post("auth/login", json={"email": DEMO_ACCOUNT, "password": DEMO_PASSWORD})
+    response = client.post("auth/login", json={"email": DEMO_ACCOUNT, "password": password})
     response.raise_for_status()
     client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
 
@@ -253,18 +271,24 @@ def main() -> None:
         "--broken", nargs="*", default=["DEMO-BHL-01"], help="serials whose tracker is broken"
     )
     parser.add_argument("--once", action="store_true", help="run one tick and stop")
+    parser.add_argument(
+        "--password",
+        help="password of fleet@demo.ro (default: $SIMULATOR_PASSWORD, else the seed's)",
+    )
     args = parser.parse_args()
+    password = resolve_password(args.password)
 
     client = httpx.Client(base_url=args.api, timeout=10.0)
-    _sign_in(client)
+    _sign_in(client, password)
     simulator = Simulator(
         client,
         broken=set(args.broken),
         speed=args.speed,
-        sign_in=lambda: _sign_in(client),
+        sign_in=lambda: _sign_in(client, password),
     )
     try:
         while True:
+            started = time.monotonic()
             try:
                 result = simulator.tick()
                 line = f"moved {result.moved}, offline {result.offline}, driving {result.driving}"
@@ -275,7 +299,7 @@ def main() -> None:
                 print(f"{datetime.now():%H:%M:%S}  API error, retrying: {error}", flush=True)
             if args.once:
                 break
-            time.sleep(args.interval)
+            time.sleep(pause_after(args.interval, started, time.monotonic()))
     except KeyboardInterrupt:
         print("stopped")
 

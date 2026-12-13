@@ -28,7 +28,15 @@ const STATUS_LABEL: Record<EquipmentStatus, string> = {
 };
 
 const DEFAULT_CENTER = MAP_HOME;
-const GLIDE_MS = 1000;
+/** How long a move takes when the fix times don't say (the trackers report every 5 s). */
+const GLIDE_MS = 5000;
+/**
+ * A move is planned to take twice the gap between its two fixes, within these bounds. The next fix
+ * normally takes over halfway, so a refresh that finds no new fix never leaves a machine standing.
+ */
+const GLIDE_STRETCH = 2;
+const GLIDE_MIN_MS = 1000;
+const GLIDE_MAX_MS = 15_000;
 const TONES = ['available', 'reserved', 'service', 'defective', 'retired'].map((tone) => 'tone-' + tone);
 
 interface PlacedMarker {
@@ -39,11 +47,21 @@ interface PlacedMarker {
   /** What the popup shows, so a refresh that changes nothing leaves it alone. */
   popupKey: string;
   glide?: number;
+  /** When the fix it is moving to was recorded (ms), to time the next move. */
+  seenAt?: number;
 }
 
 /** "14:05", in the viewer's time zone. */
 export function clockTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+/** When a tracker last reported: "14:05" today, "10 Dec, 14:05" on another day. */
+export function lastSeenText(iso: string, now = new Date()): string {
+  const seen = new Date(iso);
+  if (seen.toDateString() === now.toDateString()) return clockTime(iso);
+  const day = seen.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `${day}, ${clockTime(iso)}`;
 }
 
 /**
@@ -150,9 +168,9 @@ export class FleetMap {
     });
   }
 
+  /** Runs now if the map's style has loaded, else once it has (even if the map isn't made yet). */
   private whenLoaded(run: () => void): void {
-    if (!this.map) return;
-    if (this.loaded) run();
+    if (this.map && this.loaded) run();
     else this.onLoad.push(run);
   }
 
@@ -236,7 +254,7 @@ export class FleetMap {
           this.fillPopup(existing.popupRoot, data);
           existing.popupKey = key;
         }
-        this.glide(existing, [data.lng, data.lat]);
+        this.glide(existing, [data.lng, data.lat], data.lastSeen);
         continue;
       }
       const element = document.createElement('div');
@@ -249,7 +267,12 @@ export class FleetMap {
       const popup = new maplibregl.Popup({ offset: 12, closeButton: false, maxWidth: '260px' }).setDOMContent(
         popupRoot,
       );
-      const marker = new maplibregl.Marker({ element }).setLngLat([data.lng, data.lat]).setPopup(popup).addTo(map);
+      // Sub-pixel placement: a machine at walking pace moves less than a pixel per frame, and
+      // whole-pixel rounding would turn its glide into a jump every second or two.
+      const marker = new maplibregl.Marker({ element, subpixelPositioning: true })
+        .setLngLat([data.lng, data.lat])
+        .setPopup(popup)
+        .addTo(map);
       this.decorate(element, data);
       element.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -257,7 +280,13 @@ export class FleetMap {
           marker.togglePopup();
         }
       });
-      this.placed.set(data.equipmentId, { marker, element, popupRoot, popupKey: this.popupKey(data) });
+      this.placed.set(data.equipmentId, {
+        marker,
+        element,
+        popupRoot,
+        popupKey: this.popupKey(data),
+        seenAt: data.lastSeen ? Date.parse(data.lastSeen) : undefined,
+      });
     }
     for (const [id, placed] of this.placed) {
       if (seen.has(id)) continue;
@@ -276,24 +305,36 @@ export class FleetMap {
     element.setAttribute(
       'aria-label',
       data.offline && data.lastSeen
-        ? `${data.name}, offline, last seen ${clockTime(data.lastSeen)}`
+        ? `${data.name}, offline, last seen ${lastSeenText(data.lastSeen)}`
         : `${data.name}, ${STATUS_LABEL[data.status]}`,
     );
   }
 
-  /** Moves a marker to its new fix over a second, so machines drive instead of jumping. */
-  private glide(placed: PlacedMarker, to: [number, number]): void {
+  /**
+   * Moves a marker toward its new fix at a steady pace, planned to take twice the gap between the
+   * two fixes, so a machine is still driving when the next fix arrives (even a refresh late) instead
+   * of stopping and waiting. The next fix takes over from wherever the marker is. The map runs about
+   * one fix behind the tracker; in exchange, machines move without pauses.
+   */
+  private glide(placed: PlacedMarker, to: [number, number], recordedAt?: string): void {
+    const at = recordedAt ? Date.parse(recordedAt) : undefined;
+    const previous = placed.seenAt;
+    // The same fix again (a refresh between two reports): let the current move finish.
+    if (at !== undefined && at === previous && placed.glide !== undefined) return;
     cancelAnimationFrame(placed.glide ?? 0);
+    placed.glide = undefined;
+    placed.seenAt = at;
     const from = placed.marker.getLngLat();
     if ((from.lng === to[0] && from.lat === to[1]) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       placed.marker.setLngLat(to);
       return;
     }
+    const gap = at !== undefined && previous !== undefined && at > previous ? at - previous : GLIDE_MS;
+    const duration = Math.min(Math.max(gap * GLIDE_STRETCH, GLIDE_MIN_MS), GLIDE_MAX_MS);
     const start = performance.now();
     const step = (now: number) => {
-      const t = Math.min((now - start) / GLIDE_MS, 1);
-      const eased = t * (2 - t);
-      placed.marker.setLngLat([from.lng + (to[0] - from.lng) * eased, from.lat + (to[1] - from.lat) * eased]);
+      const t = Math.min((now - start) / duration, 1);
+      placed.marker.setLngLat([from.lng + (to[0] - from.lng) * t, from.lat + (to[1] - from.lat) * t]);
       placed.glide = t < 1 ? requestAnimationFrame(step) : undefined;
     };
     placed.glide = requestAnimationFrame(step);
@@ -304,7 +345,7 @@ export class FleetMap {
   }
 
   private popupKey(marker: FleetMapMarker): string {
-    const seen = marker.offline && marker.lastSeen ? clockTime(marker.lastSeen) : '';
+    const seen = marker.offline && marker.lastSeen ? lastSeenText(marker.lastSeen) : '';
     return [marker.name, marker.status, seen].join('|');
   }
 
@@ -324,7 +365,7 @@ export class FleetMap {
       const seen = document.createElement('p');
       seen.className = 'fleet-popup-seen';
       seen.dataset['testid'] = 'map-popup-last-seen';
-      seen.textContent = `Tracker offline · last seen ${clockTime(marker.lastSeen)}`;
+      seen.textContent = `Tracker offline · last seen ${lastSeenText(marker.lastSeen)}`;
       root.append(seen);
     }
     const link = document.createElement('button');
