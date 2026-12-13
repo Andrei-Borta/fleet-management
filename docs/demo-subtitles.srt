@@ -1,160 +1,160 @@
 1
-00:00:00,000 --> 00:00:04,900
+00:00:00,000 --> 00:00:05,000
 Construction fleets: dozens of machines
 across many sites
 
 2
-00:00:05,000 --> 00:00:09,900
-Machines get double-booked
+00:00:05,000 --> 00:00:10,000
+Where is each machine right now?
 
 3
-00:00:10,000 --> 00:00:14,900
-Broken machines keep working
-until someone notices
+00:00:10,000 --> 00:00:15,000
+Double bookings, and broken machines
+that keep working
 
 4
-00:00:15,000 --> 00:00:19,900
-Site costs stay invisible
-until the invoices arrive
-
-5
-00:00:20,000 --> 00:00:24,900
-Fleet Management: one place for equipment,
+00:00:15,000 --> 00:00:20,000
+Fleet Management: one place for machines,
 bookings, repairs and costs
 
-6
-00:00:25,000 --> 00:00:30,900
+5
+00:00:20,000 --> 00:00:27,000
 Fleet manager: the whole fleet at a glance
 
+6
+00:00:27,000 --> 00:00:35,000
+Top priority: a critical defect
+on the Volvo excavator
+
 7
-00:00:31,000 --> 00:00:36,900
-Available, reserved, in service, defective
+00:00:35,000 --> 00:00:43,000
+Every machine reports its GPS position
+every few seconds
 
 8
-00:00:37,000 --> 00:00:42,900
-Two machines are overdue for service.
-They can't be booked until serviced.
+00:00:43,000 --> 00:00:53,000
+The Hitachi excavator is on the road
+from the depot to North Ring Road
 
 9
-00:00:43,000 --> 00:00:47,900
-The bell already flagged them
+00:00:53,000 --> 00:01:05,000
+One site's crew, moving live
+inside its work area
 
 10
-00:00:48,000 --> 00:01:04,900
-A new excavator arrives:
-CAT 323 joins the fleet
+00:01:05,000 --> 00:01:15,000
+A new excavator arrives
 
 11
-00:01:05,000 --> 00:01:11,900
+00:01:15,000 --> 00:01:25,000
+CAT 323 joins the fleet
+and can be booked at once
+
+12
+00:01:25,000 --> 00:01:33,000
 Site manager at North Ring Road
 needs an excavator next week
 
-12
-00:01:12,000 --> 00:01:21,900
-Reserve equipment from the site page
-
 13
-00:01:22,000 --> 00:01:31,900
+00:01:33,000 --> 00:01:43,000
 First choice: the CAT 320
 
 14
-00:01:32,000 --> 00:01:41,900
-Conflict: it's booked until then.
-The app shows the overlapping booking.
+00:01:43,000 --> 00:01:53,000
+Conflict: it's already booked.
+The app names the overlapping booking.
 
 15
-00:01:42,000 --> 00:01:51,900
-Free excavators of the same type
-for exactly those dates
+00:01:53,000 --> 00:02:03,000
+Free excavators for exactly those dates,
+the best match first
 
 16
-00:01:52,000 --> 00:01:59,900
-Including the new CAT 323.
-One click sends the request.
+00:02:03,000 --> 00:02:10,000
+One click requests the new CAT 323
 
 17
-00:02:00,000 --> 00:02:07,900
+00:02:10,000 --> 00:02:18,000
 Fleet manager: the approvals inbox
 
 18
-00:02:08,000 --> 00:02:15,900
-Approving re-checks the fleet
+00:02:18,000 --> 00:02:26,000
+Approving re-checks the fleet:
+the CAT 323 is approved
 
 19
-00:02:16,000 --> 00:02:23,900
-An older CAT 320 request now conflicts,
-so it is rejected
+00:02:26,000 --> 00:02:36,000
+An older CAT 320 request now conflicts.
+The inbox shows why, so it's rejected.
 
 20
-00:02:24,000 --> 00:02:31,900
-The booking is on the central calendar,
-next to maintenance
+00:02:36,000 --> 00:02:45,000
+The booking is on the calendar,
+next to the planned maintenance
 
 21
-00:02:32,000 --> 00:02:39,900
-The site manager is notified right away
+00:02:45,000 --> 00:02:53,000
+Operator: today's machines and their checks
 
 22
-00:02:40,000 --> 00:02:47,900
-Operator: daily safety check before the shift
+00:02:53,000 --> 00:03:03,000
+Safety check on the CAT 950M loader.
+Critical answers need a one-second hold.
 
 23
-00:02:48,000 --> 00:02:57,900
-The loader's brakes fail.
-That's a critical item.
+00:03:03,000 --> 00:03:13,000
+The brakes fail:
+"Do not operate this machine"
 
 24
-00:02:58,000 --> 00:03:07,900
-The app warns: do not operate this machine
+00:03:13,000 --> 00:03:25,000
+Submitting records a critical defect
+and blocks the loader
 
 25
-00:03:08,000 --> 00:03:19,900
-A critical defect is recorded
-and the loader is blocked automatically
+00:03:25,000 --> 00:03:33,000
+Mechanic: the new defect is waiting
+on the maintenance board
 
 26
-00:03:20,000 --> 00:03:27,900
-Mechanic: notified of the new defect
+00:03:33,000 --> 00:03:43,000
+Plan the repair, then start it.
+The loader is now in the workshop.
 
 27
-00:03:28,000 --> 00:03:37,900
-Plan the repair, then start it.
-The loader is now in service.
-
-28
-00:03:38,000 --> 00:03:51,900
+00:03:43,000 --> 00:03:55,000
 Log parts and labour:
 2 brake pad sets, 3 hours
 
-29
-00:03:52,000 --> 00:04:01,900
+28
+00:03:55,000 --> 00:04:03,000
 Total repair cost: 1.150 RON
 
-30
-00:04:02,000 --> 00:04:14,900
+29
+00:04:03,000 --> 00:04:15,000
 Complete: the defect is resolved
 and the loader is available again
 
-31
-00:04:15,000 --> 00:04:22,900
+30
+00:04:15,000 --> 00:04:23,000
 Fleet manager: site costs against budget
 
-32
-00:04:23,000 --> 00:04:32,900
-Bookings and repairs are charged
+31
+00:04:23,000 --> 00:04:33,000
+Logged hours, fuel and repairs are charged
 to the site that had the machine
 
-33
-00:04:33,000 --> 00:04:44,900
-Pipera Business Park: 112% → 118%,
+32
+00:04:33,000 --> 00:04:45,000
+Pipera Business Park: 113% → 141%,
 visible today, not at month end
 
-34
-00:04:45,000 --> 00:04:51,900
-No double bookings. Broken machines blocked.
-Costs visible per site.
+33
+00:04:45,000 --> 00:04:52,000
+Live positions. No double bookings.
+Broken machines blocked.
 
-35
-00:04:52,000 --> 00:04:59,900
-Next: user accounts with real permissions
-and GPS tracking
+34
+00:04:52,000 --> 00:05:00,000
+Every cost visible per site,
+the day it happens

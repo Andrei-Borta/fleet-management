@@ -7,13 +7,15 @@ never get sent to a site.
 **Stack:** FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL · Angular 20 · Angular Material · Playwright
 
 ## Screenshots
-| Dashboard | Reservation conflict with alternatives |
+| Dashboard | Live fleet map |
 |---|---|
-| ![Dashboard with fleet status and utilization](docs/images/dashboard.png) | ![A conflicting request suggests free excavators](docs/images/reservation-conflict.png) |
-| **Site costs vs. budget** | **Reporting a defect** |
-| ![Site costs with an over-budget site](docs/images/site-costs.png) | ![Operator reporting a critical defect](docs/images/report-defect.png) |
-| **Maintenance board** | |
-| ![Mechanic's maintenance board with planned, in-progress and done repairs](docs/images/maintenance-board.png) | |
+| ![Dashboard with the top-priority machine, fleet KPIs, a live map and fleet status](docs/images/dashboard.png) | ![Every machine's last GPS position on one map, with location, type and status filters](docs/images/fleet-map.png) |
+| **Site map: machines on site now** | **Reservation conflict with alternatives** |
+| ![A site's work area with the machines inside it, updated every few seconds](docs/images/site-map.png) | ![A conflicting request names the overlapping booking and recommends free excavators](docs/images/reservation-conflict.png) |
+| **Operator's Today board** | **Safety check that blocks a machine** |
+| ![Every machine with its check status and hours for today](docs/images/today-board.png) | ![Failed brakes: the operator is told not to operate the machine and submitting blocks it](docs/images/safety-check.png) |
+| **Maintenance board** | **Site costs vs. budget** |
+| ![Planned, in-progress and done work with parts, labour and cost on each card](docs/images/maintenance-board.png) | ![Operating and maintenance costs per site, with an over-budget site flagged](docs/images/site-costs.png) |
 
 How to use the app as each role: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
