@@ -4,12 +4,13 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 
 import { PageHeader } from '../../shared/page-header/page-header';
+import { MaintenanceHistory } from './maintenance-history';
 import { MaintenanceWork } from './maintenance-work';
 
 /** The mechanic's page: work to do, most urgent first, and the finished work. */
 @Component({
   selector: 'app-maintenance-page',
-  imports: [MaintenanceWork, MatButtonModule, MatTabsModule, PageHeader, RouterLink],
+  imports: [MaintenanceHistory, MaintenanceWork, MatButtonModule, MatTabsModule, PageHeader, RouterLink],
   template: `
     <app-page-header title="Maintenance" subtitle="Defects, interventions, parts and costs">
       <a mat-flat-button routerLink="/maintenance/report"
@@ -24,7 +25,7 @@ import { MaintenanceWork } from './maintenance-work';
         </mat-tab>
         <mat-tab label="History">
           <ng-template matTabContent>
-            <p class="text-muted">Finished work will show here.</p>
+            <app-maintenance-history />
           </ng-template>
         </mat-tab>
       </mat-tab-group>

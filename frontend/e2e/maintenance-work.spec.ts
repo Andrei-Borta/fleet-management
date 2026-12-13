@@ -448,3 +448,95 @@ test('Enter in the part name moves to the quantity instead of adding the part', 
   expect(posts).toBe(1);
   await expect(dialog.getByText('Enter a part name.')).toHaveCount(0);
 });
+
+// --- History tab --------------------------------------------------------------------------------
+
+function done(id: number, equipmentId: number, kind: 'repair' | 'revision', completed: string, cost: number): Intervention {
+  return {
+    id,
+    equipment_id: equipmentId,
+    defect_id: null,
+    description: kind === 'repair' ? 'Replaced the boom hose' : '500 h revision',
+    kind,
+    scheduled_date: completed.slice(0, 10),
+    status: 'done',
+    started_at: completed,
+    completed_at: completed,
+    labor_hours: 2,
+    labor_rate: 100,
+    parts: [],
+    total_cost: cost,
+  };
+}
+
+async function openHistory(page: Page) {
+  await page.goto('/maintenance');
+  await page.getByRole('tab', { name: 'History' }).click();
+}
+
+test('history lists finished work newest first with its cost', async ({ page }) => {
+  const state = await mockApi(page);
+  state.interventions.push(
+    done(20, 1, 'repair', '2026-11-02T10:00:00Z', 750),
+    done(21, 2, 'revision', '2026-11-20T10:00:00Z', 200.5),
+  );
+  await openHistory(page);
+
+  const items = page.getByRole('list', { name: 'Finished work' }).getByRole('listitem');
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText('Liebherr crane');
+  await expect(items.first()).toContainText('Completed 20 Nov 2026');
+  await expect(items.first()).toContainText('200,50 RON');
+  await expect(items.nth(1)).toContainText('CAT 320');
+  await expect(page.getByText('2 done · 950,50 RON')).toBeVisible();
+  // Finished work is not in the Work tab.
+  await page.getByRole('tab', { name: 'Work' }).click();
+  await expect(page.getByRole('tabpanel').getByText('Replaced the boom hose')).toHaveCount(0);
+});
+
+test('history filters by kind and machine and opens costs read-only', async ({ page }) => {
+  const state = await mockApi(page);
+  state.interventions.push(
+    done(20, 1, 'repair', '2026-11-02T10:00:00Z', 750),
+    done(21, 2, 'revision', '2026-11-20T10:00:00Z', 200),
+  );
+  await openHistory(page);
+  const items = page.getByRole('list', { name: 'Finished work' }).getByRole('listitem');
+
+  await page.getByTestId('history-kind-filter').click();
+  await page.getByRole('option', { name: 'Repairs' }).click();
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText('CAT 320');
+
+  await page.getByTestId('history-kind-filter').click();
+  await page.getByRole('option', { name: 'All work' }).click();
+  await page.getByRole('tabpanel').getByTestId('list-search').fill('liebherr');
+  await expect(items).toHaveCount(1);
+
+  await items.first().getByRole('button', { name: 'View costs for intervention 21' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Parts and labour' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Add part' })).toHaveCount(0);
+});
+
+test('history says so when nothing is finished yet', async ({ page }) => {
+  await mockApi(page);
+  await openHistory(page);
+  await expect(page.getByText('No finished work yet.')).toBeVisible();
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`work and history fit a 375px screen in ${scheme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ colorScheme: scheme });
+    const state = await mockApi(page);
+    state.interventions.push(done(20, 1, 'repair', '2026-11-02T10:00:00Z', 750));
+    await page.goto('/maintenance');
+    await expect(page.getByRole('region', { name: /Open defects/ })).toBeVisible();
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await page.getByRole('tab', { name: 'History' }).click();
+    await expect(page.getByRole('list', { name: 'Finished work' })).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  });
+}

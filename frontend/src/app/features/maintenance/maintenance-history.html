@@ -1,0 +1,84 @@
+<app-list-toolbar [(search)]="search" searchLabel="Search by machine" [count]="hasAny() ? countText() : ''">
+  <mat-form-field toolbarFilter class="chip-field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Kind</mat-label>
+    <mat-select data-testid="history-kind-filter" [ngModel]="kind()" (ngModelChange)="kind.set($event)">
+      <mat-option value="">All work</mat-option>
+      <mat-option value="repair">Repairs</mat-option>
+      <mat-option value="revision">Revisions</mat-option>
+    </mat-select>
+  </mat-form-field>
+</app-list-toolbar>
+
+<div [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <div class="card"><app-skeleton label="Loading history" /></div>
+  } @else if (failed()) {
+    <div class="card empty-state" role="alert">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <p>The history could not be loaded.</p>
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (!hasAny()) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">history</span>
+      <p>No finished work yet.</p>
+    </div>
+  } @else if (!filtered().length) {
+    <div class="card empty-state" role="status">
+      <span class="material-symbols-rounded" aria-hidden="true">search_off</span>
+      <p>No work matches</p>
+      <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
+    </div>
+  } @else {
+    <ul class="card-list" aria-label="Finished work">
+      @for (item of visible(); track item.id) {
+        <li [attr.data-kind]="item.kind">
+          <app-row-card
+            [heading]="equipmentName(item.equipment_id)"
+            [subtitle]="item.kind === 'repair' ? 'Repair' : 'Revision'"
+            [link]="['/equipment', item.equipment_id]"
+          >
+            <app-equipment-image rowMedia size="card" [type]="equipmentType(item.equipment_id)" />
+            @if (item.description) {
+              <span class="fact">{{ item.description }}</span>
+            }
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">event_available</span>Completed
+              {{ item.completed_at | date: 'dd MMM yyyy' }}</span
+            >
+            <span class="fact"
+              ><span class="material-symbols-rounded" aria-hidden="true">build</span>{{ item.parts.length }}
+              {{ item.parts.length === 1 ? 'part' : 'parts' }} · {{ item.labor_hours }} h labour ·
+              <span class="num">{{ item.total_cost | currency: 'RON' : 'code' : '1.2-2' : 'ro' }}</span></span
+            >
+            <ng-container rowAside>
+              <app-status-badge status="done" />
+              <span class="actions">
+                <button
+                  mat-button
+                  class="compact"
+                  type="button"
+                  (click)="openCosts(item)"
+                  [attr.aria-label]="'View costs for intervention ' + item.id"
+                >
+                  View costs
+                </button>
+              </span>
+            </ng-container>
+          </app-row-card>
+        </li>
+      }
+    </ul>
+    @if (filtered().length > pageSize) {
+      <mat-paginator
+        class="list-paginator"
+        aria-label="History pages"
+        [length]="filtered().length"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex()"
+        [hidePageSize]="true"
+        (page)="onPage($event)"
+      />
+    }
+  }
+</div>
