@@ -1,0 +1,205 @@
+1
+00:00:00,000 --> 00:00:05,000
+Construction fleets: dozens of machines
+across many sites
+
+2
+00:00:05,000 --> 00:00:10,000
+Where is each machine? When is it due?
+Who booked it twice?
+
+3
+00:00:10,000 --> 00:00:15,000
+Fleet Management: one place for machines,
+bookings, repairs and costs
+
+4
+00:00:15,000 --> 00:00:24,000
+Fleet manager: the most urgent problem first,
+then the whole fleet in four numbers
+
+5
+00:00:24,500 --> 00:00:31,000
+Live map: every machine reports
+its GPS position every few seconds
+
+6
+00:00:31,000 --> 00:00:36,000
+The Hitachi ZX210 excavator
+leaving the depot, live on the road
+
+7
+00:00:36,500 --> 00:00:47,000
+A1 Highway Section 4: 5 machines live,
+moving inside the site's work area
+
+8
+00:00:47,000 --> 00:00:53,000
+Service forecast: each machine's next service,
+predicted from how much it works
+
+9
+00:00:53,000 --> 00:00:58,000
+Due machines get a revision planned
+automatically, and the team is notified
+
+10
+00:00:58,000 --> 00:01:07,000
+On the maintenance board:
+tagged Auto, created by nobody
+
+11
+00:01:07,000 --> 00:01:16,000
+A new excavator arrives
+
+12
+00:01:16,000 --> 00:01:27,000
+CAT 323 joins the fleet
+and can be booked at once
+
+13
+00:01:27,000 --> 00:01:33,000
+Site manager: their own sites,
+each with its live map and budget
+
+14
+00:01:33,000 --> 00:01:44,000
+An excavator for North Ring Road, 20–24 Dec:
+first choice, the CAT 320
+
+15
+00:01:44,000 --> 00:01:49,000
+Conflict: it's already booked, 12–22 Dec
+
+16
+00:01:49,000 --> 00:01:54,500
+Smart recommendation: free all period, 0% used,
+lowest cost and closest (15 km)
+
+17
+00:01:54,500 --> 00:02:00,000
+Every suggestion is free for those dates.
+One click requests the new CAT 323.
+
+18
+00:02:00,000 --> 00:02:05,000
+Fleet manager: the approvals inbox
+
+19
+00:02:05,000 --> 00:02:11,000
+Approving re-checks the fleet:
+the CAT 323 is approved
+
+20
+00:02:11,000 --> 00:02:21,000
+An older CAT 320 request now conflicts.
+The inbox shows why, so it's rejected.
+
+21
+00:02:21,000 --> 00:02:29,000
+The calendar: bookings next to maintenance,
+automatic revisions included
+
+22
+00:02:29,000 --> 00:02:39,000
+The new CAT 323 booking:
+North Ring Road, 20–24 Dec
+
+23
+00:02:39,000 --> 00:02:45,000
+Operator: today's machines and their checks
+
+24
+00:02:45,000 --> 00:02:50,000
+Safety check on the CAT 950M loader.
+Critical answers need a one-second hold.
+
+25
+00:02:50,000 --> 00:02:56,000
+The brakes fail:
+"Do not operate this machine"
+
+26
+00:02:56,000 --> 00:03:01,000
+Submitting records a critical defect
+and blocks the loader
+
+27
+00:03:01,000 --> 00:03:08,000
+Mechanic: the new defect is waiting,
+next to the automatic revisions
+
+28
+00:03:08,000 --> 00:03:14,000
+Plan the repair, then start it.
+The loader is now in the workshop.
+
+29
+00:03:14,000 --> 00:03:25,000
+Log parts and labour:
+2 brake pad sets at 350 RON
+
+30
+00:03:25,000 --> 00:03:34,000
+plus 3 hours of labour:
+1.150 RON for the repair
+
+31
+00:03:34,000 --> 00:03:44,000
+Complete: the defect is resolved
+and the repair's cost is recorded
+
+32
+00:03:44,000 --> 00:03:51,000
+Fleet manager: site costs against budget
+
+33
+00:03:51,000 --> 00:03:56,000
+Hours, fuel and repairs are charged
+to the site that had the machine
+
+34
+00:03:56,000 --> 00:04:01,000
+Pipera Business Park: 113% → 141%,
+visible today, not at month end
+
+35
+00:04:01,000 --> 00:04:07,000
+Live map. Predicted services.
+Recommendations that explain themselves.
+
+36
+00:04:07,000 --> 00:04:13,030
+No double bookings, broken machines blocked,
+every cost visible the day it happens
+
+37
+00:04:13,200 --> 00:04:20,000
+How we worked: two sprints,
+each ending in a live demo
+
+38
+00:04:20,000 --> 00:04:26,500
+Stories split into backend, frontend,
+UI and QA tasks on one board
+
+39
+00:04:26,500 --> 00:04:33,500
+Test-driven: the failing test comes first,
+then the code that makes it pass
+
+40
+00:04:33,500 --> 00:04:40,000
+987 backend and 365 browser tests
+run on every pull request
+
+41
+00:04:40,200 --> 00:04:50,000
+The team: thirteen people,
+led by Borta Andrei-Florin
+
+42
+00:04:50,000 --> 00:05:00,000
+Backend, frontend and QA / Docs.
+Thank you for watching!
+
