@@ -22,6 +22,11 @@ export class NotificationService {
     });
   }
 
+  /** Neutral hint, e.g. "Hold to complete". Closes after 3 seconds. */
+  info(message: string): void {
+    this.snackBar.open(message, undefined, { duration: SUCCESS_DURATION_MS });
+  }
+
   /** Error message. Stays until the user dismisses it. */
   error(message: string): void {
     this.snackBar.open(message, 'Dismiss', {

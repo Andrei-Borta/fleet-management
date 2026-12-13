@@ -4,6 +4,8 @@ import { computed, DestroyRef, Directive, effect, inject, input, output, signal 
 import { MatMenuItem } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 
+import { NotificationService } from '../../core/notification.service';
+
 /** How long a destructive action has to be held. */
 export const HOLD_MS = 1000;
 /** How long a first assistive-technology activation stays armed. */
@@ -12,7 +14,7 @@ export const ARM_MS = 5000;
 /**
  * Hold to confirm for destructive buttons (STYLE_GUIDE §6.7), instead of a confirm dialog.
  * The button fills while held with a pointer, Enter or Space; `confirmed` fires when it is full.
- * Letting go early cancels, and a plain click only shows the hint.
+ * Letting go early cancels, and a plain click only shows the hint (its tooltip, or a short message).
  *
  * Screen readers, voice control and switch access cannot hold: they send a bare click with no
  * pointer press. The first such click arms the button and says so; a second one within ARM_MS confirms.
@@ -50,12 +52,15 @@ export class HoldToConfirm {
   );
   private readonly announcer = inject(LiveAnnouncer);
   private readonly document = inject(DOCUMENT);
+  private readonly notifications = inject(NotificationService);
   /** Set when the button is a menu item: the menu closes once the hold confirms. */
   private readonly menuItem = inject(MatMenuItem, { optional: true, self: true });
   /** A matTooltip on the button shows the hint instead of the native title, and pops up on a plain click. */
   protected readonly tooltip = inject(MatTooltip, { optional: true, self: true });
   private timer?: ReturnType<typeof setTimeout>;
   private armTimer?: ReturnType<typeof setTimeout>;
+  /** Set when a hold has just confirmed: the click that ends that press is not a plain click. */
+  private justConfirmed = false;
   /** Set while a key that started the hold is still down. */
   private heldKey: string | null = null;
 
@@ -98,9 +103,14 @@ export class HoldToConfirm {
     event.preventDefault();
     event.stopPropagation();
     if (event.detail !== 0 || this.holding()) {
-      this.tooltip?.show();
+      // A quick click must not look like nothing happened: say how to confirm.
+      if (this.justConfirmed) this.justConfirmed = false;
+      else if (this.tooltip) this.tooltip.show();
+      else if (!this.holding()) this.notifications.info(this.hint());
     } else if (this.armed()) {
       this.confirm();
+      // No pointer press follows an assistive-technology confirm.
+      this.justConfirmed = false;
     } else {
       this.armed.set(true);
       this.announcer.announce(this.description());
@@ -115,11 +125,13 @@ export class HoldToConfirm {
   }
 
   private begin(): void {
+    this.justConfirmed = false;
     this.holding.set(true);
     this.timer = setTimeout(() => this.confirm(), this.holdMs());
   }
 
   private confirm(): void {
+    this.justConfirmed = true;
     clearTimeout(this.armTimer);
     this.holding.set(false);
     this.armed.set(false);

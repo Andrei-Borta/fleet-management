@@ -81,13 +81,13 @@ export interface InterventionDialogData {
 
       @if (editable()) {
         <form
-          class="row"
+          class="cost-form"
           [formGroup]="partForm"
           #partFormDirective="ngForm"
           (ngSubmit)="addPart(partFormDirective)"
           data-testid="part-form"
         >
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wide">
             <mat-label>Part name</mat-label>
             <!-- Enter moves on to the quantity instead of adding a half-filled part. -->
             <input
@@ -97,12 +97,12 @@ export interface InterventionDialogData {
             />
             <mat-error>Enter a part name.</mat-error>
           </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="small">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Qty</mat-label>
             <input #qtyInput matInput type="number" min="1" step="1" formControlName="qty" />
             <mat-error>Enter a quantity of 1 or more.</mat-error>
           </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="small">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Unit cost (RON)</mat-label>
             <input matInput type="number" min="0" step="0.01" formControlName="unit_cost" />
             <mat-error>Enter a unit cost of 0 or more.</mat-error>
@@ -115,13 +115,13 @@ export interface InterventionDialogData {
       <section class="edit-section">
       <h3>Labour</h3>
       @if (editable()) {
-        <form class="row" [formGroup]="laborForm" (ngSubmit)="saveLabor()" data-testid="labor-form">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="small">
+        <form class="cost-form" [formGroup]="laborForm" (ngSubmit)="saveLabor()" data-testid="labor-form">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Hours</mat-label>
             <input matInput type="number" min="0" step="0.5" formControlName="labor_hours" />
             <mat-error>Enter 0 or more hours.</mat-error>
           </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="small">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Rate (RON/h)</mat-label>
             <input matInput type="number" min="0" step="0.01" formControlName="labor_rate" />
             <mat-error>Enter a rate of 0 or more.</mat-error>
@@ -164,17 +164,20 @@ export interface InterventionDialogData {
         text-align: right;
       }
     }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-2);
-      margin-top: var(--space-2);
-      mat-form-field {
-        flex: 1 1 calc(var(--space-6) * 5);
+    // Two equal fields and the button on one row; the part name takes a row of its own. Fields
+    // and the button line up at the top, so an error under one field never shifts the others.
+    .cost-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      align-items: start;
+      gap: var(--space-3) var(--space-2);
+      margin-top: var(--space-3);
+      .wide {
+        grid-column: 1 / -1;
       }
-      .small {
-        flex: 0 1 calc(var(--space-7) * 3);
+      button {
+        // Centred on the outlined field beside it (field 56px, button 40px).
+        margin-top: var(--space-2);
       }
     }
     .summary {

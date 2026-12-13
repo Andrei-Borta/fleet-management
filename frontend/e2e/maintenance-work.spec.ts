@@ -3,7 +3,7 @@ import { Page, Route } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { holdToConfirm } from './support/hold';
 
-// Maintenance Work tab: open defects, then work in progress, then planned work. The API is mocked with an in-memory store.
+// Maintenance Work tab: open defects, then a board of Planned, In progress and Done. The API is mocked with an in-memory store.
 
 interface Part {
   id: number;
@@ -181,16 +181,31 @@ async function mockApi(page: Page) {
   return state;
 }
 
+/**
+ * Opens the editable dialog and waits until it has focused its first field: the dialog moves focus
+ * there when it finishes opening, which would otherwise pull typing out of another field.
+ */
+async function openPartsAndLabour(page: Page, id: number) {
+  await page.getByRole('button', { name: `Parts and labour for intervention ${id}` }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Part name')).toBeFocused();
+  return dialog;
+}
+
 const section = (page: Page, name: string) => page.getByRole('region', { name });
 const card = (page: Page, sectionName: string, text: string) =>
   section(page, sectionName).getByRole('listitem').filter({ hasText: text });
 
-test('puts open defects first, then work in progress, then planned work', async ({ page }) => {
+const boardHeadings = [/Open defects/, /Planned/, /In progress/, /Done/];
+
+test('puts open defects first, then a board of Planned, In progress and Done', async ({ page }) => {
   await mockApi(page);
   await page.goto('/maintenance');
 
   const headings = page.getByRole('tabpanel').getByRole('heading', { level: 2 });
-  await expect(headings).toHaveText([/Open defects/, /Planned/]);
+  await expect(headings).toHaveText(boardHeadings);
+  await expect(section(page, 'In progress')).toContainText('Nothing in progress.');
+  await expect(section(page, 'Done')).toContainText('Nothing done yet.');
   // Critical before medium, even though the medium one is older.
   const defects = section(page, 'Open defects').getByRole('listitem');
   await expect(defects).toHaveCount(2);
@@ -243,17 +258,15 @@ test('plans a repair from an open defect and takes it through to done', async ({
 
   await page.getByRole('button', { name: 'Start intervention 11' }).click();
   await expect(card(page, 'In progress', 'CAT 320')).toBeVisible();
-  await expect(page.getByRole('tabpanel').getByRole('heading', { level: 2 })).toHaveText([
-    /Open defects/,
-    /In progress/,
-    /Planned/,
-  ]);
 
   const complete = page.getByRole('button', { name: 'Complete intervention 11' });
   await expect(complete).toHaveAccessibleDescription(/Parts and labour cannot be changed afterwards/);
   await holdToConfirm(complete);
   await expect(page.getByText('Intervention completed', { exact: true })).toBeVisible();
-  await expect(section(page, 'In progress')).toHaveCount(0);
+  // The click that ends a completed hold is not a plain click: no "hold" hint.
+  await expect(page.getByText(/^Hold to complete/)).toHaveCount(0);
+  await expect(section(page, 'In progress').getByRole('listitem')).toHaveCount(0);
+  await expect(card(page, 'Done', 'CAT 320')).toContainText('Completed 11 Nov 2026');
   expect(state.defects[0].status).toBe('resolved');
 });
 
@@ -302,8 +315,7 @@ test('adds parts and labour and shows the total cost on the card', async ({ page
   await mockApi(page);
   await page.goto('/maintenance');
 
-  await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openPartsAndLabour(page, 10);
   await expect(dialog.getByRole('heading', { name: 'Parts and labour' })).toBeVisible();
   await dialog.getByLabel('Part name').fill('Hydraulic hose');
   await dialog.getByLabel('Qty').fill('2');
@@ -331,7 +343,7 @@ test('shows a conflict from the API and puts the card back', async ({ page }) =>
   await page.getByRole('button', { name: 'Start intervention 10' }).click();
   await expect(page.getByText('Cannot start a revision before its scheduled date')).toBeVisible();
   await expect(card(page, 'Planned', 'Liebherr crane')).toBeVisible();
-  await expect(section(page, 'In progress')).toHaveCount(0);
+  await expect(section(page, 'In progress').getByRole('listitem')).toHaveCount(0);
 });
 
 test('filters by kind and searches by machine', async ({ page }) => {
@@ -347,7 +359,7 @@ test('filters by kind and searches by machine', async ({ page }) => {
   await page.getByTestId('work-kind-filter').click();
   await page.getByRole('option', { name: 'Repairs' }).click();
   await expect(section(page, 'Open defects').getByRole('listitem')).toHaveCount(2);
-  await expect(section(page, 'Planned')).toHaveCount(0);
+  await expect(section(page, 'Planned').getByRole('listitem')).toHaveCount(0);
 
   await page.getByTestId('list-search').fill('bomag');
   await expect(section(page, 'Open defects').getByRole('listitem')).toHaveCount(1);
@@ -370,7 +382,8 @@ test('shows the empty state and retries a failed load', async ({ page }) => {
   await expect(page.getByText('Maintenance could not be loaded.')).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Nothing to do. No open defects or planned work.')).toBeVisible();
+  await expect(section(page, 'Open defects')).toContainText('No open defects.');
+  await expect(section(page, 'Planned')).toContainText('Nothing planned.');
 });
 
 test('operator sees the work read-only', async ({ page }) => {
@@ -442,8 +455,7 @@ test('a failed service-due request still shows the work', async ({ page }) => {
 test('explains invalid parts and labour inline', async ({ page }) => {
   await mockApi(page);
   await page.goto('/maintenance');
-  await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openPartsAndLabour(page, 10);
 
   await dialog.getByLabel('Qty').fill('0');
   await dialog.getByRole('button', { name: 'Add part' }).click();
@@ -462,8 +474,7 @@ test('Enter in the part name moves to the quantity instead of adding the part', 
     if (request.method() === 'POST' && request.url().includes('/parts')) posts += 1;
   });
   await page.goto('/maintenance');
-  await page.getByRole('button', { name: 'Parts and labour for intervention 10' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openPartsAndLabour(page, 10);
 
   await dialog.getByLabel('Part name').fill('Brake pad set');
   await dialog.getByLabel('Part name').press('Enter');
@@ -526,9 +537,9 @@ test('history lists finished work newest first with its cost', async ({ page }) 
   await expect(items.first()).toContainText('200,50 RON');
   await expect(items.nth(1)).toContainText('CAT 320');
   await expect(page.getByText('2 done · 950,50 RON')).toBeVisible();
-  // Finished work is not in the Work tab.
+  // The Work tab shows the same finished work in its Done column.
   await page.getByRole('tab', { name: 'Work' }).click();
-  await expect(page.getByRole('tabpanel').getByText('Replaced the boom hose')).toHaveCount(0);
+  await expect(card(page, 'Done', 'CAT 320')).toContainText('Completed 02 Nov 2026');
 });
 
 test('history filters by kind and machine and opens costs read-only', async ({ page }) => {
@@ -560,6 +571,70 @@ test('history says so when nothing is finished yet', async ({ page }) => {
   await mockApi(page);
   await openHistory(page);
   await expect(page.getByText('No finished work yet.')).toBeVisible();
+});
+
+test('Done shows the latest 10 finished jobs and opens History for the rest', async ({ page }) => {
+  const state = await mockApi(page);
+  for (let day = 1; day <= 12; day++) {
+    state.interventions.push(done(30 + day, 2, 'revision', `2026-11-${String(day).padStart(2, '0')}T10:00:00Z`, day * 10));
+  }
+  await page.goto('/maintenance');
+
+  const finished = section(page, 'Done').getByRole('listitem');
+  await expect(finished).toHaveCount(10);
+  await expect(finished.first()).toContainText('Completed 12 Nov 2026');
+  await expect(finished.first()).toContainText('120,00 RON');
+  await expect(finished.last()).toContainText('Completed 03 Nov 2026');
+  await expect(section(page, 'Done').getByRole('heading')).toContainText('12');
+  // Finished work has no actions but its costs.
+  await expect(finished.first().getByRole('button', { name: 'View costs for intervention 42' })).toBeVisible();
+  await expect(page.getByText('4 to do')).toBeVisible();
+
+  await section(page, 'Done').getByRole('button', { name: 'All finished work' }).click();
+  await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('list', { name: 'Finished work' }).getByRole('listitem')).toHaveCount(12);
+});
+
+test('a plain click on Complete or Resolve says to hold it', async ({ page }) => {
+  const state = await mockApi(page);
+  state.interventions[0].status = 'in_progress';
+  let changes = 0;
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/maintenance/')) changes += 1;
+  });
+  await page.goto('/maintenance');
+
+  await page.getByRole('button', { name: 'Complete intervention 10' }).click();
+  await expect(page.getByText('Hold to complete. Parts and labour cannot be changed afterwards.')).toBeVisible();
+  await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
+  await expect(page.getByText('Hold to resolve as a false alarm')).toBeVisible();
+  expect(changes).toBe(0);
+  await expect(card(page, 'In progress', 'Liebherr crane')).toBeVisible();
+});
+
+test('the part form keeps its labels whole and lines up its fields', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/maintenance');
+  await openPartsAndLabour(page, 10);
+  const form = page.getByTestId('part-form');
+  await form.getByRole('button', { name: 'Add part' }).click();
+  await expect(form.getByText('Enter a unit cost of 0 or more.')).toBeVisible();
+
+  // No label is cut off.
+  const cut = await form.locator('mat-label').evaluateAll((labels) =>
+    labels.filter((label) => label.parentElement!.scrollWidth > label.parentElement!.clientWidth + 1).map((l) => l.textContent),
+  );
+  expect(cut).toEqual([]);
+  // The name has a row of its own; quantity, unit cost and the button share the next one.
+  const box = async (name: string) => (await form.getByLabel(name).boundingBox())!;
+  const name = await box('Part name');
+  const qty = await box('Qty');
+  const cost = await box('Unit cost (RON)');
+  const add = (await form.getByRole('button', { name: 'Add part' }).boundingBox())!;
+  expect(qty.y).toBeGreaterThan(name.y + name.height);
+  expect(Math.abs(qty.y - cost.y)).toBeLessThan(2);
+  expect(add.y).toBeLessThan(qty.y + qty.height);
+  expect(add.y + add.height).toBeGreaterThan(qty.y);
 });
 
 for (const scheme of ['light', 'dark'] as const) {
