@@ -5,133 +5,138 @@ across many sites
 
 2
 00:00:05,000 --> 00:00:10,000
-Where is each machine right now?
+Where is each machine? When is it due?
+Who booked it twice?
 
 3
 00:00:10,000 --> 00:00:15,000
-Double bookings, and broken machines
-that keep working
-
-4
-00:00:15,000 --> 00:00:20,000
 Fleet Management: one place for machines,
 bookings, repairs and costs
 
+4
+00:00:15,000 --> 00:00:23,000
+Fleet manager: the most urgent problem first,
+then the whole fleet in four numbers
+
 5
-00:00:20,000 --> 00:00:27,000
-Fleet manager: the whole fleet at a glance
+00:00:23,000 --> 00:00:33,000
+Live map: every machine reports
+its GPS position every few seconds
 
 6
-00:00:27,000 --> 00:00:35,000
-Top priority: a critical defect
-on the Volvo excavator
-
-7
-00:00:35,000 --> 00:00:43,000
-Every machine reports its GPS position
-every few seconds
-
-8
-00:00:43,000 --> 00:00:53,000
+00:00:33,000 --> 00:00:43,000
 The Hitachi excavator is on the road
 from the depot to North Ring Road
 
-9
-00:00:53,000 --> 00:01:05,000
+7
+00:00:43,000 --> 00:00:55,000
 One site's crew, moving live
 inside its work area
 
+8
+00:00:55,000 --> 00:01:03,000
+Service forecast: each machine's next service,
+predicted from how much it works
+
+9
+00:01:03,000 --> 00:01:11,000
+Due machines get a revision planned
+automatically, and the team is notified
+
 10
-00:01:05,000 --> 00:01:15,000
-A new excavator arrives
+00:01:11,000 --> 00:01:20,000
+On the maintenance board:
+tagged Auto, created by nobody
 
 11
-00:01:15,000 --> 00:01:25,000
+00:01:20,000 --> 00:01:27,000
+A new excavator arrives
+
+12
+00:01:27,000 --> 00:01:35,000
 CAT 323 joins the fleet
 and can be booked at once
 
-12
-00:01:25,000 --> 00:01:33,000
-Site manager at North Ring Road
-needs an excavator next week
-
 13
-00:01:33,000 --> 00:01:43,000
-First choice: the CAT 320
+00:01:35,000 --> 00:01:43,000
+Site manager: the site's own live map,
+just the machines on this site
 
 14
-00:01:43,000 --> 00:01:53,000
+00:01:43,000 --> 00:01:50,000
+An excavator for next week:
+first choice, the CAT 320
+
+15
+00:01:50,000 --> 00:01:58,000
 Conflict: it's already booked.
 The app names the overlapping booking.
 
-15
-00:01:53,000 --> 00:02:03,000
-Free excavators for exactly those dates,
-the best match first
-
 16
-00:02:03,000 --> 00:02:10,000
-One click requests the new CAT 323
+00:01:58,000 --> 00:02:10,000
+Smart recommendation: free all week,
+barely used, cheapest and closest
 
 17
-00:02:10,000 --> 00:02:18,000
-Fleet manager: the approvals inbox
+00:02:10,000 --> 00:02:20,000
+Every suggestion is free for those dates.
+One click requests the new CAT 323.
 
 18
-00:02:18,000 --> 00:02:26,000
+00:02:20,000 --> 00:02:27,000
+Fleet manager: the approvals inbox
+
+19
+00:02:27,000 --> 00:02:35,000
 Approving re-checks the fleet:
 the CAT 323 is approved
 
-19
-00:02:26,000 --> 00:02:36,000
+20
+00:02:35,000 --> 00:02:47,000
 An older CAT 320 request now conflicts.
 The inbox shows why, so it's rejected.
 
-20
-00:02:36,000 --> 00:02:45,000
-The booking is on the calendar,
-next to the planned maintenance
-
 21
-00:02:45,000 --> 00:02:53,000
-Operator: today's machines and their checks
+00:02:47,000 --> 00:02:58,000
+The booking is on the calendar, next to
+the maintenance, automatic revisions included
 
 22
-00:02:53,000 --> 00:03:03,000
+00:02:58,000 --> 00:03:05,000
+Operator: today's machines and their checks
+
+23
+00:03:05,000 --> 00:03:13,000
 Safety check on the CAT 950M loader.
 Critical answers need a one-second hold.
 
-23
-00:03:03,000 --> 00:03:13,000
+24
+00:03:13,000 --> 00:03:21,000
 The brakes fail:
 "Do not operate this machine"
 
-24
-00:03:13,000 --> 00:03:25,000
+25
+00:03:21,000 --> 00:03:30,000
 Submitting records a critical defect
 and blocks the loader
 
-25
-00:03:25,000 --> 00:03:33,000
-Mechanic: the new defect is waiting
-on the maintenance board
-
 26
-00:03:33,000 --> 00:03:43,000
+00:03:30,000 --> 00:03:38,000
+Mechanic: the new defect is waiting,
+next to the automatic revisions
+
+27
+00:03:38,000 --> 00:03:47,000
 Plan the repair, then start it.
 The loader is now in the workshop.
 
-27
-00:03:43,000 --> 00:03:55,000
-Log parts and labour:
-2 brake pad sets, 3 hours
-
 28
-00:03:55,000 --> 00:04:03,000
-Total repair cost: 1.150 RON
+00:03:47,000 --> 00:03:57,000
+Log parts and labour:
+2 brake pad sets, 3 hours, 1.150 RON
 
 29
-00:04:03,000 --> 00:04:15,000
+00:03:57,000 --> 00:04:15,000
 Complete: the defect is resolved
 and the loader is available again
 
@@ -151,10 +156,10 @@ visible today, not at month end
 
 33
 00:04:45,000 --> 00:04:52,000
-Live positions. No double bookings.
-Broken machines blocked.
+Live map. Predicted services.
+Recommendations that explain themselves.
 
 34
 00:04:52,000 --> 00:05:00,000
-Every cost visible per site,
-the day it happens
+No double bookings, broken machines blocked,
+every cost visible the day it happens
