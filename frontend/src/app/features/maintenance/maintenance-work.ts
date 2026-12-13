@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of, Subscription, switchMap } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
@@ -28,11 +29,13 @@ import { MaintenanceService } from './maintenance.service';
 import { serviceDueRemaining } from './service-due';
 
 const SEVERITY_ORDER: Record<Defect['severity'], number> = { critical: 0, medium: 1, low: 2 };
+/** How many finished jobs the Done column shows; the History tab has the rest. */
+export const DONE_SHOWN = 10;
 
 /**
- * The Work tab: what a mechanic should do, most urgent first. Open defects without a repair, then
- * work in progress, then planned work with the service-due facts of each machine, and due machines
- * that still have no revision.
+ * The Work tab: open defects without a repair on top, then a board of Planned (with the service-due
+ * facts of each machine, and due machines that still have no revision), In progress and Done (the
+ * latest finished jobs).
  */
 @Component({
   selector: 'app-maintenance-work',
@@ -47,6 +50,7 @@ const SEVERITY_ORDER: Record<Defect['severity'], number> = { critical: 0, medium
     MatFormFieldModule,
     MatSelectModule,
     NgTemplateOutlet,
+    RouterLink,
     RowCard,
     Skeleton,
     StatusBadge,
@@ -63,6 +67,9 @@ export class MaintenanceWork {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly roles = inject(RoleService);
+
+  /** Asks the page to open the History tab. */
+  readonly showHistory = output<void>();
 
   protected readonly canManage = computed(() => this.roles.can('maintenance.manage'));
   protected readonly loading = signal(true);
@@ -133,6 +140,15 @@ export class MaintenanceWork {
   protected readonly dueRows = computed(() =>
     this.unplannedDue().filter((item) => this.matches(item.equipment_id, 'revision')),
   );
+  private readonly doneAll = computed(() =>
+    this.interventions()
+      .filter((item) => item.status === 'done' && this.matches(item.equipment_id, item.kind))
+      .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? '') || b.id - a.id),
+  );
+  protected readonly doneCount = computed(() => this.doneAll().length);
+  protected readonly doneRows = computed(() => this.doneAll().slice(0, DONE_SHOWN));
+  /** A search or a kind is set. */
+  protected readonly filtered = computed(() => !!this.query().trim() || !!this.kind());
   protected readonly shownCount = computed(
     () =>
       this.defectRows().length + this.inProgressRows().length + this.plannedRows().length + this.dueRows().length,

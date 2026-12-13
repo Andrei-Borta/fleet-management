@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
@@ -7,7 +7,7 @@ import { PageHeader } from '../../shared/page-header/page-header';
 import { MaintenanceHistory } from './maintenance-history';
 import { MaintenanceWork } from './maintenance-work';
 
-/** The mechanic's page: work to do, most urgent first, and the finished work. */
+/** The mechanic's page: open defects and the work board, and the finished work. */
 @Component({
   selector: 'app-maintenance-page',
   imports: [MaintenanceHistory, MaintenanceWork, MatButtonModule, MatTabsModule, PageHeader, RouterLink],
@@ -19,9 +19,15 @@ import { MaintenanceWork } from './maintenance-work';
       >
     </app-page-header>
     <section class="maintenance">
-      <mat-tab-group class="card-tabs" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms">
+      <mat-tab-group
+        class="card-tabs"
+        mat-stretch-tabs="false"
+        mat-align-tabs="start"
+        animationDuration="0ms"
+        [(selectedIndex)]="tab"
+      >
         <mat-tab label="Work">
-          <app-maintenance-work />
+          <app-maintenance-work (showHistory)="tab.set(1)" />
         </mat-tab>
         <mat-tab label="History">
           <ng-template matTabContent>
@@ -38,4 +44,6 @@ import { MaintenanceWork } from './maintenance-work';
     }
   `,
 })
-export class MaintenancePage {}
+export class MaintenancePage {
+  protected readonly tab = signal(0);
+}
