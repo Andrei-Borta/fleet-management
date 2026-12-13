@@ -119,23 +119,27 @@ export function applyQuietTheme(map: MapLibreMap, mode: 'light' | 'dark'): void 
 /** The amber of site work areas drawn on a map (`--color-primary`). */
 export const AREA_COLOUR = '#e0a100';
 
-/**
- * Status dot colours for maps drawn on a canvas, where CSS tokens can't reach. They copy the
- * `--status-*-dot` tokens in `styles/_tokens.scss`; keep them in step.
- */
-export const STATUS_DOTS: Record<'light' | 'dark', Record<EquipmentStatus, string>> = {
-  light: {
-    available: '#1e7a4c',
-    reserved: '#2f62c0',
-    in_service: '#d97706',
-    defective: '#c62828',
-    retired: '#8b929c',
-  },
-  dark: {
-    available: '#4cc27f',
-    reserved: '#6f9be6',
-    in_service: '#f08a24',
-    defective: '#ef6b61',
-    retired: '#6f7680',
-  },
+/** The `--status-*-dot` token behind each equipment status. */
+const DOT_TOKENS: Record<EquipmentStatus, string> = {
+  available: '--status-available-dot',
+  reserved: '--status-reserved-dot',
+  in_service: '--status-service-dot',
+  defective: '--status-defective-dot',
+  retired: '--status-retired-dot',
 };
+
+/**
+ * Status dot colours for maps drawn on a canvas, where CSS can't reach: read from the
+ * `--status-*-dot` tokens of the theme the page shows now, so there is one place to change them.
+ */
+export function statusDots(): Record<EquipmentStatus, string> {
+  const style = getComputedStyle(document.documentElement);
+  const read = (status: EquipmentStatus) => style.getPropertyValue(DOT_TOKENS[status]).trim();
+  return {
+    available: read('available'),
+    reserved: read('reserved'),
+    in_service: read('in_service'),
+    defective: read('defective'),
+    retired: read('retired'),
+  };
+}

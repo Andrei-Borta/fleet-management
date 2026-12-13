@@ -15,6 +15,8 @@ import { SortOption } from './sort';
 @Component({
   selector: 'app-list-toolbar',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  // With a `label`, the toolbar is a named search landmark ("Map filters"), so screen readers can jump to it.
+  host: { '[attr.role]': "label() ? 'search' : null", '[attr.aria-label]': 'label() || null' },
   template: `
     @if (searchable()) {
       <label class="search">
@@ -38,7 +40,11 @@ import { SortOption } from './sort';
         <span class="count" data-testid="list-count">{{ count() }}</span>
       }
       @if (sortOptions().length) {
-        <mat-form-field class="chip-field sort-field" appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field
+          class="chip-field sort-field"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
           <mat-label>Sort by</mat-label>
           <mat-select data-testid="list-sort" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
             @for (option of sortOptions(); track option.value) {
@@ -124,6 +130,7 @@ export class ListToolbar {
   readonly searchable = input(true);
   readonly searchLabel = input('Search by name');
   readonly count = input('');
+  readonly label = input('');
   readonly sortOptions = input<SortOption[]>([]);
   readonly sort = model('');
 }

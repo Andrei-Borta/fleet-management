@@ -25,7 +25,7 @@
     </mat-tab>
     <mat-tab label="All" />
   </mat-tab-group>
-  <app-list-toolbar [(search)]="search" searchLabel="Search by machine or place">
+  <app-list-toolbar [(search)]="search" searchLabel="Search by machine or place" [count]="tabTotal() ? countText() : ''">
     <button
       toolbarFilter
       mat-stroked-button

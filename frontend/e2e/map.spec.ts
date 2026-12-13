@@ -56,6 +56,8 @@ test('map shows a coloured marker per machine and filters by site, type and stat
   await page.goto('/map');
   const map = page.getByTestId('fleet-map');
   await expect(map).toBeVisible();
+  // The filters form one named landmark, so a screen reader can jump to them.
+  await expect(page.getByRole('search', { name: 'Map filters' })).toBeVisible();
   await expect(page.getByTestId('map-marker-1')).toBeVisible();
   await expect(page.getByTestId('map-marker-2')).toBeVisible();
 

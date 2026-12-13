@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -24,6 +24,7 @@ import { SiteCost } from '../dashboard/costs.models';
 import { CostsService } from '../dashboard/costs.service';
 import { Site } from './sites.models';
 import { SitesService } from './sites.service';
+import { MiniMapRenderer } from '../../shared/mini-map/mini-map-renderer';
 
 const PAGE_SIZE = 20;
 
@@ -54,6 +55,7 @@ export class SitesPage {
   private readonly costs = inject(CostsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly miniMaps = inject(MiniMapRenderer);
   protected readonly pageSize = PAGE_SIZE;
   protected readonly dateRange = formatDateRange;
   protected readonly sortOptions: SortOption[] = [
@@ -110,10 +112,18 @@ export class SitesPage {
   });
 
   constructor() {
+    // The card pictures need a hidden map: build it while the list request is on its way.
+    this.miniMaps.warm();
+    // A new search, filter or sort starts again from the first page; a reload or a delete doesn't.
     effect(() => {
-      this.filtered();
+      this.query();
       this.sort();
-      this.pageIndex.set(0);
+      untracked(() => this.pageIndex.set(0));
+    });
+    // When the list shrinks under the current page (its last row deleted), show the last page there is.
+    effect(() => {
+      const last = Math.max(0, Math.ceil(this.filtered().length / PAGE_SIZE) - 1);
+      if (untracked(this.pageIndex) > last) this.pageIndex.set(last);
     });
     this.load();
     this.costs

@@ -381,7 +381,28 @@ test('typed coordinates move the pin and invalid ones do not', async ({ page }) 
   await dialog.getByRole('spinbutton', { name: 'Latitude' }).blur();
   await expect(dialog.getByText('Enter -90 to 90 with up to 6 decimal places.')).toBeVisible();
   await expect(picker).toHaveAttribute('data-pin', '44.5,26.2018');
+  // A 7th decimal fails the form's rule, so it doesn't move the pin either.
+  await dialog.getByRole('spinbutton', { name: 'Latitude' }).fill('44.6000001');
+  await dialog.getByRole('spinbutton', { name: 'Latitude' }).blur();
+  await expect(dialog.getByText('Enter -90 to 90 with up to 6 decimal places.')).toBeVisible();
+  await expect(picker).toHaveAttribute('data-pin', '44.5,26.2018');
   expect(errors).toEqual([]);
+});
+
+test('on a phone the picker zoom buttons in the depot dialog are touch-sized', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: [depot()] }));
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  await page.goto('/locations');
+  await page.getByRole('button', { name: 'Edit depot Main depot' }).click();
+  const zoomIn = page.getByRole('dialog').getByRole('button', { name: 'Zoom in' });
+  await expect(zoomIn).toBeVisible();
+  // Measured once the dialog has grown in.
+  await expect(async () => {
+    const box = (await zoomIn.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }).toPass({ timeout: 5000 });
 });
 
 test('the depot dialog uses the side-by-side layout', async ({ page }) => {
@@ -413,4 +434,33 @@ test('the edit link inside a linked site card opens the form, not the site', asy
   await expect(card.getByRole('link', { name: 'Bridge site', exact: true })).toBeVisible();
   await card.getByRole('link', { name: 'Edit site Bridge site' }).click();
   await expect(page).toHaveURL(/\/sites\/7\/edit$/);
+});
+
+test('deleting a depot on page 2 stays on page 2, and the last row of a page falls back a page', async ({
+  page,
+}) => {
+  const depots = Array.from({ length: 22 }, (_, index) => ({
+    id: index + 1,
+    name: 'Depot ' + String(index + 1).padStart(2, '0'),
+    kind: 'depot',
+    site_id: null,
+    address: 'Depot road',
+    lat: null,
+    lng: null,
+  }));
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ json: depots }));
+  await page.route(/\/api\/v1\/locations\/\d+$/, (route) => route.fulfill({ status: 204 }));
+  await page.goto('/locations');
+  const list = page.getByRole('list', { name: 'Locations' });
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+
+  await holdToConfirm(page.getByRole('button', { name: 'Delete depot Depot 21' }));
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list.getByText('Depot 22')).toBeVisible();
+
+  await holdToConfirm(page.getByRole('button', { name: 'Delete depot Depot 22' }));
+  // Page 2 is gone: the list shows the last page there is, not an empty one.
+  await expect(list.getByRole('listitem')).toHaveCount(20);
+  await expect(list.getByText('Depot 20')).toBeVisible();
 });

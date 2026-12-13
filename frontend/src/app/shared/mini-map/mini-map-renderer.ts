@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
 
 import { EquipmentStatus } from '../../features/equipment/equipment.models';
-import { AREA_COLOUR, BASE_STYLE, QUIET, STATUS_DOTS, applyQuietTheme } from '../../features/map/map-theme';
+import { AREA_COLOUR, BASE_STYLE, QUIET, applyQuietTheme, statusDots } from '../../features/map/map-theme';
 
 /** A machine dot on a mini map. */
 export interface MiniMapDot {
@@ -84,6 +84,16 @@ export class MiniMapRenderer {
     const job = this.queue.then(() => this.draw(scene, mode, key));
     this.queue = job.catch(() => undefined);
     return job;
+  }
+
+  /**
+   * Starts building the hidden map (style fetch, WebGL) ahead of the first picture: a list calls it as
+   * it starts loading, so the cold start runs alongside its API request instead of after it.
+   */
+  warm(): void {
+    if (Date.now() < this.failedUntil) return;
+    // A failure here surfaces again (and is handled) when the first picture awaits the same map.
+    this.load().catch(() => undefined);
   }
 
   private async draw(scene: MiniMapScene, mode: Mode, key: string): Promise<string | null> {
@@ -210,7 +220,7 @@ export class MiniMapRenderer {
   }
 
   private paintOverlays(map: MapLibreMap, mode: Mode): void {
-    const dots = STATUS_DOTS[mode];
+    const dots = statusDots();
     const land = QUIET[mode].land;
     map.setPaintProperty('mini-dots', 'circle-color', [
       'case',

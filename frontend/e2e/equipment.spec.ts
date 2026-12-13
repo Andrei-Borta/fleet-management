@@ -118,6 +118,42 @@ test('equipment photos show a blurred placeholder until they load', async ({ pag
   await expect(image.locator('img')).toHaveCSS('opacity', '1');
 });
 
+test('a photo that fails to load shows a plain machine icon, not a blur forever', async ({ page }) => {
+  await page.route('**/equipment/*.webp', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [{ id: 1, name: 'Crawler excavator', type: 'excavator', status: 'available', engine_hours: 10, hourly_cost: 100 }],
+    }),
+  );
+  await page.goto('/equipment');
+  const image = page.locator('app-equipment-image').first();
+  await expect(image).toHaveClass(/failed/);
+  await expect(image.locator('.fallback')).toBeVisible();
+  await expect(image.locator('.placeholder')).toHaveCount(0);
+  await expect(image.locator('img')).toHaveCount(0);
+});
+
+test('a machine card has a heading title, the guide radius and a focus ring around the whole card', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/equipment', (route) =>
+    route.fulfill({
+      json: [{ id: 1, name: 'Crawler excavator', type: 'excavator', status: 'available', engine_hours: 10, hourly_cost: 100 }],
+    }),
+  );
+  await page.goto('/equipment');
+  await expect(page.getByRole('heading', { level: 2, name: 'Crawler excavator' })).toBeVisible();
+  const card = page.locator('app-row-card').first();
+  const radius = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--radius-md').trim(),
+  );
+  await expect(card).toHaveCSS('border-top-left-radius', radius);
+  const link = card.getByRole('link', { name: 'Crawler excavator', exact: true });
+  await link.focus();
+  await expect(card).toHaveCSS('outline-style', 'solid');
+  await expect(link).toHaveCSS('outline-style', 'none');
+});
+
 test('searches by serial number', async ({ page }) => {
   await page.route('**/api/v1/equipment', (route) =>
     route.fulfill({

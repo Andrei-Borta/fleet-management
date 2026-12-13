@@ -664,7 +664,7 @@ app-equipment-hero .stats > * {
 .chip-field {
   --mat-form-field-container-height: 36px;
   --mat-form-field-container-vertical-padding: 6px;
-  --mat-form-field-outlined-label-text-populated-size: 12px;
+  --mat-form-field-outlined-label-text-populated-size: var(--text-caption);
   // Half the height makes a pill (the outline's corner pieces are as wide as this radius); the box
   // behind the outline takes the same radius so the corners nest.
   --chip-radius: 18px;
@@ -1008,8 +1008,9 @@ html {
 // desktop density (`.compact` row actions, toggles, carousel arrows, card header links). `min-height`
 // wins over the fixed heights the components set, so the desktop look stays untouched.
 @media (max-width: 599px) {
-  // The map's zoom buttons reach the phone touch target too.
-  main .maplibregl-ctrl-group button {
+  // The map's zoom buttons reach the phone touch target too, on pages and in dialogs (the picker).
+  main .maplibregl-ctrl-group button,
+  .cdk-overlay-container .maplibregl-ctrl-group button {
     width: var(--target-min);
     height: var(--target-min);
   }
