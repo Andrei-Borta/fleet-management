@@ -19,8 +19,12 @@ export class RecommendationsService {
   }
 }
 
-/** Why the date was predicted, e.g. "by engine hours, about 6,5 h a day". */
+/**
+ * Why the date was predicted, e.g. "by engine hours, about 6,5 h a day". A machine predicted by hours
+ * with no recent usage is due because its engine-hours limit is already reached.
+ */
 export function forecastBasis(item: MaintenanceForecast): string {
+  if (item.basis === 'hours' && item.avg_daily_hours <= 0) return 'engine hours limit reached';
   if (item.basis === 'hours') {
     return `by engine hours, about ${formatNumber(item.avg_daily_hours, 'ro', '1.0-1')} h a day`;
   }

@@ -48,7 +48,11 @@ test('the hero next service agrees with the engine-hours forecast', async ({ pag
   // By the calendar the service is months away; heavy use brings it to 5 days.
   await page.route(`**/api/v1/equipment/${machine.id}`, (route) =>
     route.fulfill({
-      json: { ...machine, service_interval_days: 180, last_service_at: `${isoInDays(-10)}T08:00:00Z` },
+      json: {
+        ...machine,
+        service_interval_days: 180,
+        last_service_at: `${isoInDays(-10)}T08:00:00Z`,
+      },
     }),
   );
   let predicted = isoInDays(5);
@@ -87,6 +91,8 @@ test('dashboard lists the next predicted services, soonest first', async ({ page
         forecast(11, 'CAT 320', '2026-12-14', 'hours', 7.25),
         forecast(12, 'Liebherr crane', '2026-12-20', 'days'),
         forecast(13, 'Idle roller', null, null),
+        // No hours logged lately, yet due by hours: the limit is already reached.
+        forecast(14, 'Parked excavator', '2026-12-13', 'hours', 0),
       ],
     }),
   );
@@ -94,8 +100,12 @@ test('dashboard lists the next predicted services, soonest first', async ({ page
 
   const card = page.getByRole('region', { name: 'Service forecast' });
   const items = card.getByTestId('forecast-item');
-  await expect(items).toHaveCount(2);
+  await expect(items).toHaveCount(3);
   await expect(card.getByText(/and \d+ more/)).toHaveCount(0);
+  await expect(items.filter({ hasText: 'Parked excavator' })).toContainText(
+    'engine hours limit reached',
+  );
+  await expect(items.filter({ hasText: 'Parked excavator' })).not.toContainText('0 h a day');
   await expect(items.first()).toContainText('CAT 320');
   await expect(items.first()).toContainText('by engine hours, about 7,3 h a day');
   await expect(items.first()).toContainText('14 Dec 2026');
@@ -173,7 +183,13 @@ test('marks the best alternative as recommended with its reason', async ({ page 
       json: {
         detail: 'Equipment is already booked or in maintenance for this period',
         conflicts: [
-          { kind: 'reservation', id: 1, start_date: '2026-11-10', end_date: '2026-11-20', status: 'approved' },
+          {
+            kind: 'reservation',
+            id: 1,
+            start_date: '2026-11-10',
+            end_date: '2026-11-20',
+            status: 'approved',
+          },
         ],
         alternatives: [
           {
@@ -205,21 +221,31 @@ test('marks the best alternative as recommended with its reason', async ({ page 
   await page.getByRole('button', { name: /CAT 320/ }).click();
   await page.getByRole('button', { name: 'Submit request' }).click();
 
-  const alternatives = page.getByRole('list', { name: 'Alternative equipment' }).getByRole('listitem');
+  const alternatives = page
+    .getByRole('list', { name: 'Alternative equipment' })
+    .getByRole('listitem');
   await expect(alternatives).toHaveCount(2);
   const best = page.getByTestId('recommended-alternative');
   await expect(best).toHaveCount(1);
   await expect(best).toContainText('Komatsu PC210');
   await expect(best).toContainText('Recommended');
-  await expect(best.getByTestId('recommendation-reason')).toHaveText('Free for the whole period, 12% used in the last 30 days, closest (4 km)');
+  await expect(best.getByTestId('recommendation-reason')).toHaveText(
+    'Free for the whole period, 12% used in the last 30 days, closest (4 km)',
+  );
   await expect(alternatives.nth(1)).not.toContainText('Recommended');
   await expect(alternatives.nth(1)).not.toContainText('lowest cost');
   // The recommended machine carries the one primary action.
-  await expect(best.getByRole('button', { name: 'Request Komatsu PC210' })).toHaveClass(/mat-mdc-unelevated-button/);
-  await expect(alternatives.nth(1).getByRole('button', { name: 'Request Volvo EC220' })).toHaveClass(/mat-mdc-outlined-button/);
+  await expect(best.getByRole('button', { name: 'Request Komatsu PC210' })).toHaveClass(
+    /mat-mdc-unelevated-button/,
+  );
+  await expect(
+    alternatives.nth(1).getByRole('button', { name: 'Request Volvo EC220' }),
+  ).toHaveClass(/mat-mdc-outlined-button/);
 
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
   }
 });
