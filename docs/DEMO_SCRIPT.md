@@ -1,214 +1,246 @@
-# Demo video: script and storyboard (≤ 5 min)
+# Demo video: script and storyboard (5 min)
 
-One continuous story through the four roles: a new excavator joins the fleet, a site manager books it
-after a conflict, the fleet manager approves it, an operator's safety check blocks a broken loader, a
-mechanic repairs it, and the dashboard shows what all of this cost.
+One continuous story through the four roles. The fleet manager watches the fleet move live on the
+map and adds an excavator. A site manager books it after a conflict, and the fleet manager approves
+it. An operator's safety check blocks a loader with failed brakes, a mechanic repairs it, and the
+site costs show what the repair did to the budget.
 
 | Time | Role | Scene |
 |---|---|---|
-| 0:00–0:25 | – | 1. The problem |
-| 0:25–1:05 | Fleet manager | 2. Dashboard overview → add an excavator |
-| 1:05–2:00 | Site manager | 3. Request a machine → **conflict** → book the suggested alternative |
-| 2:00–2:40 | Fleet manager | 4. Approve and reject in the inbox → calendar → site manager's bell |
-| 2:40–3:20 | Operator | 5. Daily safety checklist → critical failure → **auto-block** |
-| 3:20–4:15 | Mechanic | 6. Bell → maintenance board → plan, start, parts and labour, complete |
-| 4:15–4:45 | Fleet manager | 7. Site costs: the repair pushes Pipera further over budget |
-| 4:45–5:00 | – | 8. Wrap-up |
+| 0:00–0:20 | – | 1. The problem |
+| 0:20–1:05 | Fleet manager | 2. Dashboard → **live fleet map** (a machine on the road, a site's crew moving) |
+| 1:05–1:25 | Fleet manager | 3. Add the CAT 323 excavator |
+| 1:25–2:10 | Site manager | 4. Request a machine → **conflict** → request the suggested alternative |
+| 2:10–2:45 | Fleet manager | 5. Approvals inbox: approve, then reject the request that now conflicts → calendar |
+| 2:45–3:25 | Operator | 6. Today board → safety check → failed brakes → **machine blocked** |
+| 3:25–4:15 | Mechanic | 7. Maintenance board → plan, start, parts and labour, complete |
+| 4:15–4:45 | Fleet manager | 8. Site costs: the repair pushes Pipera further over budget |
+| 4:45–5:00 | – | 9. Wrap-up |
 
-The video has **no voice-over**: each scene has timed subtitles (35 cues, at most two lines of about
-40 characters, 5–10 s each). The same cues are in [`demo-subtitles.srt`](demo-subtitles.srt), ready to
-import into the video editor. Every number below comes from a dry run on a fresh seed
-(see [Dry run](#dry-run)).
+The video has **no voice-over**: each scene has timed subtitles (34 cues, at most two lines of about
+45 characters, 5–12 s each). The same cues are in [`demo-subtitles.srt`](demo-subtitles.srt), ready to
+import into the video editor. Every name and number below comes from a dry run on a fresh seed on
+13 Dec 2026 (see [Dry run](#dry-run)). The screenshots in [`images/`](images) come from the same run.
 
 ---
 
 ## Before recording
 
-1. **Same-day seed.** Start the stack and reseed on the day you record. Seed dates move with the run
-   date, so "today" in the app is always the seed's today:
-   ```bash
-   docker compose -f docker-compose.prod.yml -p fleet-prod up --build -d          # http://localhost:8080
-   docker compose -f docker-compose.prod.yml -p fleet-prod exec backend python seed.py --reset
+1. **Same-day seed.** Seed dates move with the run date, so record on the day you seed. In `backend/`:
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   python seed.py --reset
    ```
-   Or in dev mode: `python seed.py --reset` in `backend/`, then the backend and `npm start` (http://localhost:4200).
-2. **Dates.** `T` is the day you seed. Booking dates in this script are offsets from `T`
-   (for a recording on **12 Nov 2026**: T+7 = 19 Nov, T+11 = 23 Nov).
-3. **Browser.** 1920×1080 window, zoom 100%, light theme, one tab, bookmarks bar and extensions
-   hidden. Open the app once and set the role to **Fleet manager** so it starts on the dashboard.
-4. **Do not touch the data before recording.** Each scene relies on what the previous one created.
-   To retake from the start, reseed.
-5. **Recording.** 1080p, no audio needed. Record each scene as its own clip; cut on the role switch.
-6. **Subtitles.** Import `docs/demo-subtitles.srt`, then nudge each cue to the moment its click happens.
-   Keep each cue on screen long enough to read twice, and leave the bottom ~15% of the frame free of
-   important UI (the subtitles sit there).
+   Then start the backend and the frontend in dev mode (`npm start`, http://localhost:4200). Dev mode
+   matters: its sign-in page has one-click **Demo accounts** buttons, which the production build hides.
+2. **Start the GPS simulator** in its own terminal, from `backend/`, and leave it running for the whole
+   recording:
+   ```powershell
+   python -m scripts.gps_simulator
+   ```
+   It moves every machine every 5 s, and the maps glide them between fixes. Start it after the reseed:
+   it reads the machines when it starts.
+3. **Dates.** `T` is the day you seed. Booking dates here are offsets from `T`. For a recording on
+   **13 Dec 2026**: T+7 = 20 Dec, T+11 = 24 Dec.
+4. **Browser.** 1920×1080 window, zoom 100%, light theme, one tab, bookmarks bar and extensions
+   hidden. Sign in as **Fleet manager** before you start, so the first clip opens on the dashboard.
+5. **Switching users** (between scenes): the user menu at the bottom left → **Log out** → under
+   *Demo accounts*, the next role. Cut on the switch.
+6. **Hold to confirm.** Critical actions confirm with a **one-second hold** of the mouse button: the
+   critical checklist answers, *Submit and block machine*, *Reject* and *Complete*. A plain click only
+   shows a hint. Hold until the button's fill completes, then let go.
+7. **Do not touch the data before recording.** Each scene relies on what the previous one created. To
+   retake from the start, stop the simulator, reseed and start it again.
+8. **Recording.** 1080p, no audio needed. Record each scene as its own clip.
+9. **Subtitles.** Import `docs/demo-subtitles.srt`, then nudge each cue to the moment its click happens.
+   Leave the bottom ~15% of the frame free of important UI (the subtitles sit there).
 
 ---
 
 ## Storyboard
 
 Each scene lists the click path (**bold** = what you click or type), what must be on screen, and the
-subtitles with their times. Move the mouse slowly and pause on each result for the length of its
-subtitle, so viewers can read it and see the screen.
+subtitles with their times. Move the mouse slowly and pause on each result long enough to read its
+subtitle twice.
 
-### 1. The problem (0:00–0:25)
+### 1. The problem (0:00–0:20)
 
 **Screen:** title card "Fleet Management", then the dashboard with no clicks.
-
-**Subtitles**
 
 | Time | Subtitle |
 |---|---|
 | 0:00–0:05 | Construction fleets: dozens of machines / across many sites |
-| 0:05–0:10 | Machines get double-booked |
-| 0:10–0:15 | Broken machines keep working / until someone notices |
-| 0:15–0:20 | Site costs stay invisible / until the invoices arrive |
-| 0:20–0:25 | Fleet Management: one place for equipment, / bookings, repairs and costs |
+| 0:05–0:10 | Where is each machine right now? |
+| 0:10–0:15 | Double bookings, and broken machines / that keep working |
+| 0:15–0:20 | Fleet Management: one place for machines, / bookings, repairs and costs |
 
-### 2. Fleet manager: overview and a new excavator (0:25–1:05)
+### 2. Fleet manager: overview and the live map (0:20–1:05)
+
+![Dashboard](images/dashboard.png)
 
 **Click path**
-1. Dashboard (role **Fleet manager**). Point at the KPI tiles, then the **Service due** card, then the
-   bell (badge **2**).
-2. Side nav **Equipment** → **Add equipment**.
-3. Name **CAT 323 Excavator**, Type **excavator**, Serial number **CAT323-0001**,
+1. Dashboard. Point at the **Top priority** card, then the KPI tiles, then the **Fleet map** card.
+2. **Open map** (or side nav **Map**). Let it run for a few seconds without touching it.
+3. Zoom towards Bucharest's south-east until the **Hitachi ZX210 Excavator** is visible on the road,
+   and click it: its popup shows when it was last seen.
+4. **Location** → **A1 Highway Section 4**. The map frames the site's five machines.
+
+**On screen:** *Top priority*: **Volvo EC220E Excavator**, defective, with a critical defect
+"Hydraulic oil leak from the main boom cylinder". KPIs: **30** machines, **12** available, **15** on
+sites, **2** in the workshop (1 defective). The map header counts the machines with a position (29)
+and one is **offline** (JCB 3CX Backhoe Loader). The Hitachi ZX210 has a transfer today and drives the
+real road from the Main depot to North Ring Road. On A1 Highway Section 4 the five machines glide
+inside the work area.
+
+![Fleet map](images/fleet-map.png)
+
+| Time | Subtitle |
+|---|---|
+| 0:20–0:27 | Fleet manager: the whole fleet at a glance |
+| 0:27–0:35 | Top priority: a critical defect / on the Volvo excavator |
+| 0:35–0:43 | Every machine reports its GPS position / every few seconds |
+| 0:43–0:53 | The Hitachi excavator is on the road / from the depot to North Ring Road |
+| 0:53–1:05 | One site's crew, moving live / inside its work area |
+
+### 3. Fleet manager: a new excavator (1:05–1:25)
+
+**Click path**
+1. Side nav **Equipment** → **Add equipment**.
+2. Name **CAT 323 Excavator**, Type **excavator**, Serial number **CAT323-0001**,
    Hourly cost (RON) **190** → **Save**.
 
-**On screen:** 20 machines (12 available, 5 reserved, 1 in service, 1 defective, 1 retired). Service due
-lists **CAT D8 Bulldozer** and **Volvo EC220E Excavator** as *Overdue*. After saving, the new excavator
-is listed as *Available*.
-
-**Subtitles**
+**On screen:** the edit frame's photo switches to an excavator as you type the type. After saving, the
+CAT 323's page opens, *Available*.
 
 | Time | Subtitle |
 |---|---|
-| 0:25–0:31 | Fleet manager: the whole fleet at a glance |
-| 0:31–0:37 | Available, reserved, in service, defective |
-| 0:37–0:43 | Two machines are overdue for service. / They can't be booked until serviced. |
-| 0:43–0:48 | The bell already flagged them |
-| 0:48–1:05 | A new excavator arrives: / CAT 323 joins the fleet |
+| 1:05–1:15 | A new excavator arrives |
+| 1:15–1:25 | CAT 323 joins the fleet / and can be booked at once |
 
-### 3. Site manager: request, conflict, alternative (1:05–2:00)
+### 4. Site manager: request, conflict, alternative (1:25–2:10)
 
 **Click path**
-1. Role switcher → **Site manager** (lands on the dashboard).
+1. Log out → **Site manager**.
 2. Side nav **Sites** → **North Ring Road** → **Reserve equipment**.
 3. Start date **T+7**, End date **T+11**.
-4. **Equipment** → search **CAT 320** → **CAT 320 Excavator** → **Submit request**.
-5. On *Equipment unavailable*, next to **CAT 323 Excavator** → **Request this**.
+4. **Equipment** → search **CAT 320** → **CAT 320 Excavator** (marked *Unavailable for these dates*)
+   → **Submit request**.
+5. Next to **CAT 323 Excavator** → **Request this**.
 
-**On screen:** the picker marks CAT 320 *Unavailable for these dates*. The conflict reads "This
-equipment is reserved from T-1 to T+9". Alternatives: **JCB 220X**, **Hitachi ZX210**, **CAT 323**.
-After *Request this*: "Request sent" and the reservations list.
+**On screen:** *Equipment unavailable*: "This equipment is reserved from **T-1** to **T+9**" (12 to
+22 Dec). Alternatives: **JCB 220X Excavator**, *Recommended* ("free for the whole period, lowest cost,
+closest"), and **CAT 323 Excavator**. After *Request this*: "Request sent" and the reservations list.
 
-**Subtitles**
-
-| Time | Subtitle |
-|---|---|
-| 1:05–1:12 | Site manager at North Ring Road / needs an excavator next week |
-| 1:12–1:22 | Reserve equipment from the site page |
-| 1:22–1:32 | First choice: the CAT 320 |
-| 1:32–1:42 | Conflict: it's booked until then. / The app shows the overlapping booking. |
-| 1:42–1:52 | Free excavators of the same type / for exactly those dates |
-| 1:52–2:00 | Including the new CAT 323. / One click sends the request. |
-
-### 4. Fleet manager: approvals and the calendar (2:00–2:40)
-
-**Click path**
-1. Role → **Fleet manager**. Dashboard **Pending requests** card → **View requests** (Pending tab).
-2. Row for **CAT 323 Excavator** at North Ring Road → **Approve reservation** (check icon).
-3. Row for the seeded **CAT 320 Excavator** at North Ring Road, T+7–T+11 → **Approve reservation**: the inline
-   message explains the conflict. → **Reject reservation** → **Reject**.
-4. Side nav **Calendar** → **Month**.
-5. Role → **Site manager**, open the bell.
-
-**On screen:** "Reservation approved"; the CAT 320 approval fails with "Equipment is already booked or in
-maintenance for this period". The calendar shows CAT 323 at North Ring Road from T+7 to T+11. The site
-manager's bell shows *Reservation approved* and *Reservation rejected*.
-
-**Subtitles**
+![Reservation conflict](images/reservation-conflict.png)
 
 | Time | Subtitle |
 |---|---|
-| 2:00–2:08 | Fleet manager: the approvals inbox |
-| 2:08–2:16 | Approving re-checks the fleet |
-| 2:16–2:24 | An older CAT 320 request now conflicts, / so it is rejected |
-| 2:24–2:32 | The booking is on the central calendar, / next to maintenance |
-| 2:32–2:40 | The site manager is notified right away |
+| 1:25–1:33 | Site manager at North Ring Road / needs an excavator next week |
+| 1:33–1:43 | First choice: the CAT 320 |
+| 1:43–1:53 | Conflict: it's already booked. / The app names the overlapping booking. |
+| 1:53–2:03 | Free excavators for exactly those dates, / the best match first |
+| 2:03–2:10 | One click requests the new CAT 323 |
 
-### 5. Operator: safety checklist and auto-block (2:40–3:20)
+### 5. Fleet manager: approvals and the calendar (2:10–2:45)
 
 **Click path**
-1. Role → **Operator** (lands on **Operations**, *Safety checklist* tab).
-2. Equipment **CAT 950M Loader (DEMO-LOA-01)**.
-3. **OK** on every item except **Brakes** → **Not OK**. Pause on the red warning.
-4. **Submit checklist**.
-5. Side nav **Equipment** → **CAT 950M Loader**.
+1. Log out → **Fleet manager**. Side nav **Reservations** (the *Pending* tab opens).
+2. On **CAT 323 Excavator**, North Ring Road, T+7–T+11 → **Approve**.
+3. On the seeded **CAT 320 Excavator**, North Ring Road, T+7–T+11 → **Approve**. The inbox explains
+   the conflict. Then **hold Reject**.
+4. Side nav **Calendar**, month view.
 
-**On screen:** "Do not operate this machine. Submitting this checklist will block the equipment because
-a critical item has failed: Brakes." After submitting: "Checklist submitted. Equipment is blocked." The
-loader's page shows *Defective*.
+**On screen:** after the first approval, the CAT 323 leaves the *Pending* list. The CAT 320 approval
+fails with "Equipment is already booked or in maintenance for this period" and lists **Booking at
+North Ring Road, 12–22 Dec (approved)**. The calendar shows the CAT 323 at North Ring Road from T+7 to
+T+11, next to planned maintenance.
 
-**Subtitles**
+![Approval conflict in the inbox](images/approvals-conflict.png)
 
 | Time | Subtitle |
 |---|---|
-| 2:40–2:48 | Operator: daily safety check before the shift |
-| 2:48–2:58 | The loader's brakes fail. / That's a critical item. |
-| 2:58–3:08 | The app warns: do not operate this machine |
-| 3:08–3:20 | A critical defect is recorded / and the loader is blocked automatically |
+| 2:10–2:18 | Fleet manager: the approvals inbox |
+| 2:18–2:26 | Approving re-checks the fleet: / the CAT 323 is approved |
+| 2:26–2:36 | An older CAT 320 request now conflicts. / The inbox shows why, so it's rejected. |
+| 2:36–2:45 | The booking is on the calendar, / next to the planned maintenance |
 
-### 6. Mechanic: repair with parts and labour (3:20–4:15)
+### 6. Operator: safety check and auto-block (2:45–3:25)
+
+![Today board](images/today-board.png)
 
 **Click path**
-1. Role → **Mechanic** (lands on **Maintenance**). Open the bell: *Defect reported: CAT 950M Loader*.
-   Close it.
-2. *Open defects* → CAT 950M Loader → **Plan repair**. The card appears in **Planned**.
+1. Log out → **Operator** (lands on **Operations**, *Today* tab).
+2. On **CAT 950M Loader** (Pipera Business Park) → **Start check**.
+3. **Brakes** → **hold Not OK**. **Lights and indicators**, **Fluid or hydraulic leaks**,
+   **Tires or tracks** → **hold OK**. **Horn and warning signals**, **Mirrors and visibility** →
+   **OK** (a click is enough for these).
+4. Pause on the red warning, then **hold Submit and block machine**.
+
+**On screen:** every machine is *Not checked* at the start of the day. In the dialog: "Do not operate
+this machine. Submitting blocks it because Brakes failed." After submitting, the loader's card shows
+*Blocked* with the failed item.
+
+![Safety check](images/safety-check.png)
+
+| Time | Subtitle |
+|---|---|
+| 2:45–2:53 | Operator: today's machines and their checks |
+| 2:53–3:03 | Safety check on the CAT 950M loader. / Critical answers need a one-second hold. |
+| 3:03–3:13 | The brakes fail: / "Do not operate this machine" |
+| 3:13–3:25 | Submitting records a critical defect / and blocks the loader |
+
+### 7. Mechanic: repair with parts and labour (3:25–4:15)
+
+**Click path**
+1. Log out → **Mechanic** (lands on **Maintenance**). *Open defects* lists the CAT 950M Loader.
+2. On the CAT 950M Loader → **Plan repair**. The card appears in **Planned**.
 3. On the card → **Start**. It moves to **In progress**.
 4. **Parts and labour** → Part name **Brake pad set**, Qty **2**, Unit cost (RON) **350** → **Add part**;
    Hours **3**, Rate (RON/h) **150** → **Save labour** → **Close**.
-5. **Complete** → confirm.
+5. **Hold Complete**.
 
-**On screen:** the total reads **1.150,00 RON** (700 parts + 450 labour). After *Complete* the card is in
-**Done** and the defect is gone from *Open defects*.
+**On screen:** the dialog's total reads **1.150,00 RON** (700 parts + 450 labour). After *Complete* the
+card is in **Done** ("Safety checklist failure: Brakes", 1 part, 3 h labour, 1.150,00 RON) and the
+defect is gone from *Open defects*.
 
-**Subtitles**
+![Parts and labour](images/parts-and-labour.png)
 
 | Time | Subtitle |
 |---|---|
-| 3:20–3:28 | Mechanic: notified of the new defect |
-| 3:28–3:38 | Plan the repair, then start it. / The loader is now in service. |
-| 3:38–3:52 | Log parts and labour: / 2 brake pad sets, 3 hours |
-| 3:52–4:02 | Total repair cost: 1.150 RON |
-| 4:02–4:15 | Complete: the defect is resolved / and the loader is available again |
+| 3:25–3:33 | Mechanic: the new defect is waiting / on the maintenance board |
+| 3:33–3:43 | Plan the repair, then start it. / The loader is now in the workshop. |
+| 3:43–3:55 | Log parts and labour: / 2 brake pad sets, 3 hours |
+| 3:55–4:03 | Total repair cost: 1.150 RON |
+| 4:03–4:15 | Complete: the defect is resolved / and the loader is available again |
 
-### 7. Fleet manager: costs against budget (4:15–4:45)
+![Maintenance board after the repair](images/maintenance-board.png)
+
+### 8. Fleet manager: costs against budget (4:15–4:45)
 
 **Click path**
-1. Role → **Fleet manager**. Dashboard → **Site costs**.
-2. Row **Pipera Business Park** → **View cost breakdown**.
+1. Log out → **Fleet manager**. Top bar **Site costs**.
+2. Row **Pipera Business Park** → the **Breakdown** icon.
 
-**On screen:** Pipera Business Park **over budget, 118%** (it was 112% before the repair), with the
-1.150 RON repair under maintenance in the breakdown. Dambovita Bridge at **90%**. North Ring Road now
-includes the CAT 323 booking.
+**On screen:** Pipera Business Park **Over budget · 141.35%** (5.654,00 of 4.000,00 RON). Before the
+repair it was 112.6% (4.504,00 RON of logged hours and fuel). The breakdown shows the 1.150 RON repair
+under maintenance. Dambovita Bridge is at **90.59%**.
 
-**Subtitles**
+![Site costs](images/site-costs.png)
 
 | Time | Subtitle |
 |---|---|
 | 4:15–4:23 | Fleet manager: site costs against budget |
-| 4:23–4:33 | Bookings and repairs are charged / to the site that had the machine |
-| 4:33–4:45 | Pipera Business Park: 112% → 118%, / visible today, not at month end |
+| 4:23–4:33 | Logged hours, fuel and repairs are charged / to the site that had the machine |
+| 4:33–4:45 | Pipera Business Park: 113% → 141%, / visible today, not at month end |
 
-### 8. Wrap-up (4:45–5:00)
+### 9. Wrap-up (4:45–5:00)
 
-**Screen:** the dashboard, then the closing card with the team names.
-
-**Subtitles**
+**Screen:** the live map once more (A1 Highway Section 4), then the closing card with the team names.
 
 | Time | Subtitle |
 |---|---|
-| 4:45–4:52 | No double bookings. Broken machines blocked. / Costs visible per site. |
-| 4:52–5:00 | Next: user accounts with real permissions / and GPS tracking |
+| 4:45–4:52 | Live positions. No double bookings. / Broken machines blocked. |
+| 4:52–5:00 | Every cost visible per site, / the day it happens |
 
 ---
 
@@ -216,42 +248,45 @@ includes the CAT 323 booking.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| CAT 320 doesn't conflict | Dates outside T-1…T+9, or seeded on another day than today | Check the dates, reseed today |
-| CAT 323 isn't among the alternatives | It wasn't saved with type `excavator` | Edit its type, or reseed and redo scene 2 |
-| The bell shows nothing new | The feed refreshes every 30 s | Switch role away and back |
-| Pipera stays at 112% | The repair was planned on another day than the loader's booking | Reseed and record on one day |
-| Any scene fails mid-take | Data left over from a previous take | `seed.py --reset`, then restart from scene 2 |
+| The map's machines don't move | The simulator isn't running, or it started before the reseed | Restart `python -m scripts.gps_simulator` |
+| The Hitachi ZX210 isn't on the road | Its transfer is dated the seed's day; it reached North Ring Road already, or you seeded on another day | Restart the simulator: the drive starts again from the depot |
+| The sign-in page has no *Demo accounts* buttons | You're on the production build | Use dev mode (`npm start`), or type the demo email and password |
+| A button does nothing on click | It's a hold-to-confirm button (a hint appears) | Hold it for a second |
+| CAT 320 doesn't conflict | Dates outside T-1…T+9, or seeded on another day | Check the dates, reseed today |
+| CAT 323 isn't among the alternatives | It wasn't saved with type `excavator` | Edit its type, or reseed and redo scene 3 |
+| Pipera doesn't reach 141% | The repair was planned on another day than the loader's booking | Reseed and record on one day |
+| Any scene fails mid-take | Data left over from a previous take | Stop the simulator, `seed.py --reset`, restart it, start again from scene 2 |
 
 ---
 
 ## Seed data per scene
 
-Reviewed against a fresh `python seed.py --reset`. The seed writes its data as of 11 Nov 2026 and moves
-every date by the days between then and the day it runs, so the offsets from `T` below always hold.
+From a fresh `python seed.py --reset`. The seed moves every date by the days between its reference day
+and the day it runs, so the offsets from `T` always hold.
 
 | Scene | Seed records | Expected result |
 |---|---|---|
-| Dashboard overview | 20 machines | 12 available, 5 reserved, 1 in service, 1 defective, 1 retired. Service due: CAT D8 Bulldozer and Volvo EC220E Excavator, both overdue. The fleet manager's bell has 2 *Service due* notifications. |
-| Request → conflict | CAT 320 Excavator approved at North Ring Road T-1…T+9 | A request for T+7…T+11 conflicts. Alternatives: JCB 220X, Hitachi ZX210 and the new CAT 323 (Komatsu PC210 is booked from T+7). |
-| Approve → calendar | Pending CAT 320 request at North Ring Road T+7…T+11 | Approving it returns a conflict, so it is the one to reject. The pending CAT D8 request (T+20…T+34) is refused because the machine is overdue for service. |
-| Checklist → auto-block | CAT 950M Loader on site at Pipera Business Park T-3…T+4 | A failed critical item creates a critical defect and the loader becomes *Defective*; booking it is refused. |
-| Mechanic repair | The CAT 950M defect; the in-progress Volvo L120H repair is an alternative to show | Plan repair schedules it for today, inside the Pipera booking, so its cost goes to Pipera. Completing it resolves the defect and the loader is *Available*. |
-| Costs | Approved bookings and the seeded repairs | Pipera Business Park 112% before the repair, 118% after (+1.150 RON). Dambovita Bridge 90%; approving the pending Tadano ATF 60 request (T+11…T+14) would push it over budget. |
+| Dashboard and map | 30 machines; the Volvo EC220E has an open critical defect; the Hitachi ZX210 has an approved transfer dated `T` from the Main depot to North Ring Road | 12 available, 15 on sites, 1 in the workshop (Volvo L120H), 1 defective, 1 retired. 29 machines on the map, 1 offline (JCB 3CX). The fleet manager's bell has 4 notifications. |
+| Request → conflict | CAT 320 approved at North Ring Road T-1…T+9 | A request for T+7…T+11 conflicts. Alternatives: JCB 220X (recommended) and the new CAT 323. Hitachi ZX210 and Komatsu PC210 are booked over those dates; the Volvo EC220E is defective. |
+| Approvals | Pending CAT 320 request at North Ring Road T+7…T+11 | Approving it returns the conflict, so it is the one to reject. |
+| Safety check | CAT 950M Loader booked at Pipera Business Park T-3…T+4 | A failed critical item records a critical defect and the loader becomes *Defective*. |
+| Repair | The CAT 950M defect | *Plan repair* schedules it for today, inside the Pipera booking, so its cost goes to Pipera. *Complete* resolves the defect and the loader is *Available*. |
+| Costs | 21 usage logs and the seeded repairs | Pipera 112.6% before the repair, 141.35% after (+1.150 RON). Dambovita Bridge 90.59%, North Ring Road 0.28%, A1 Highway Section 4 1.2%. |
 
-Other seeded data visible during the demo: the operator's *Hours and fuel* tab lists 21 usage logs, and
-the maintenance board has one planned revision (CAT 320), one repair in progress (Volvo L120H) and one
-finished repair (Tadano ATF 60).
+Also on screen: the maintenance board's seeded work. Planned: automatic revisions for the Volvo EC220E
+and CAT D8 (both overdue) and the CAT 320's 500-hour revision. In progress: the Volvo L120H hydraulic
+hose. Done: the Tadano ATF 60 hook latch (845 RON).
 
 ## Dry run
 
-Run on 11 Nov 2026 on a fresh seed, every scene in order:
+Run on 13 Dec 2026 on a fresh seed with the simulator running, every scene in order, through the UI
+(a Playwright script driving the dev build): the CAT 323 added; the conflict and its alternatives
+(JCB 220X, CAT 323); the CAT 323 approved and the conflicting CAT 320 rejected; the safety check
+blocking the loader (*Defective*); the repair (in progress, 1.150,00 RON, then *Available*); and the
+costs (Pipera 141.35%). The screenshots in `docs/images/` were taken during this run.
 
-- Through the API: conflict and alternatives (JCB 220X, Hitachi ZX210, CAT 323), approve and reject,
-  the CAT D8 refusal, the site manager's notifications, the checklist auto-block and the refused
-  booking, the mechanic's notification, the repair (in service → available, total 1.150 RON) and the
-  costs (Pipera 112% → 118%).
-- Through the UI: the same flow is covered by the Playwright specs `demo-flow`, `reservation-form`,
-  `operations-checklist`, `maintenance-board`, `notifications` and `costs`, which pass on `main`.
+The same flow is covered by the Playwright specs `demo-flow`, `reservation-form`, `operations-today`,
+`maintenance-work`, `map`, `site-map` and `costs`, which pass on `main`.
 
-Do one full rehearsal with the team on the recorded build before the final take, checking each scene's
-clicks fit inside its subtitle timings.
+Do one full rehearsal on the recording machine before the final take, checking that each scene's clicks
+fit inside its subtitle timings.
