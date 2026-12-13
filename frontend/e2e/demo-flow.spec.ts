@@ -226,7 +226,7 @@ test('demo storyline: request, conflict, approval, defect, repair and costs', as
     const siteRow = page.getByTestId('site-cost-row').filter({ hasText: `Floreasca Tower ${id}` });
     await expect(siteRow).toContainText('750,00 RON');
     await siteRow
-      .getByRole('button', { name: `View costs for Floreasca Tower ${id}`, exact: true })
+      .getByRole('button', { name: new RegExp(`^View costs for Floreasca Tower ${id} `) })
       .click();
     const breakdown = page.getByTestId('cost-breakdown');
     // Maintenance and the total are both 750 RON.

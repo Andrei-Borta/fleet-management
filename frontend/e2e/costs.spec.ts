@@ -55,7 +55,7 @@ test('shows totals, bars worst first and the breakdown under a row', async ({ pa
   await expect(rows(page).locator('.site-name')).toHaveText(['Bridge', 'Ring', 'Depot']);
   const bridge = rows(page).filter({ hasText: 'Bridge' });
   await expect(bridge.getByTestId('over-budget-icon')).toBeVisible();
-  const toggle = bridge.getByRole('button', { name: 'View costs for Bridge', exact: true });
+  const toggle = bridge.getByRole('button', { name: /^View costs for Bridge / });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -154,9 +154,7 @@ test('paginates site costs', async ({ page }) => {
   await expect(rows(page)).toHaveCount(20);
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(rows(page)).toHaveCount(1);
-  await expect(
-    page.getByRole('button', { name: 'View costs for Site 21', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^View costs for Site 21 / })).toBeVisible();
 });
 
 test('dashboard cost card links to the selected site breakdown', async ({ page }) => {
@@ -226,7 +224,7 @@ test('zero cost breakdown and invalid site parameter remain usable', async ({ pa
   await page.goto('/dashboard/costs?site_id=invalid');
   await expect(rows(page)).toHaveCount(3);
   await expect(page.getByTestId('cost-breakdown')).toHaveCount(0);
-  await page.getByRole('button', { name: 'View costs for Depot', exact: true }).click();
+  await page.getByRole('button', { name: /^View costs for Depot / }).click();
   const breakdown = page.getByTestId('cost-breakdown');
   for (const id of ['hours-cost', 'fuel-cost', 'maintenance-cost', 'total-cost']) {
     await expect(breakdown.getByTestId(id)).toHaveText('0,00 RON');
@@ -281,4 +279,67 @@ test('the page fits a phone without sideways scrolling', async ({ page }) => {
   const status = page.getByRole('radiogroup', { name: 'Budget status' });
   await status.getByRole('radio', { name: /On track/ }).click();
   await expect(rows(page).locator('.site-name')).toHaveText(['Depot']);
+});
+
+test('rows read out their amounts and status, and over budget follows the backend', async ({
+  page,
+}) => {
+  const extra = [
+    // A few lei over a big budget rounds to 100% but is still over budget.
+    {
+      ...sites[2],
+      site_id: 4,
+      site_name: 'Highway',
+      budget: 2_000_000,
+      spent: 2_000_050,
+      hours_cost: 2_000_050,
+      fuel_cost: 0,
+      remaining: -50,
+      percent_used: 100,
+      over_budget: true,
+    },
+    // Spending with no budget counts as over budget, like the dashboard card says.
+    {
+      ...sites[1],
+      site_id: 5,
+      site_name: 'Yard',
+      spent: 300,
+      hours_cost: 300,
+      percent_used: 100,
+      over_budget: true,
+    },
+  ];
+  await page.route('**/api/v1/dashboard/costs', (route) =>
+    route.fulfill({ json: { sites: [...sites, ...extra] } }),
+  );
+  await page.goto('/dashboard/costs');
+  await expect(
+    page.getByRole('button', { name: /Bridge.*1\.250,00 RON.*Over budget.*125%/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ring.*Close to the limit.*90%/ })).toBeVisible();
+  await expect(page.getByTestId('sites-over')).toContainText('3');
+  await page
+    .getByRole('radiogroup', { name: 'Budget status' })
+    .getByRole('radio', { name: /Over budget 3/ })
+    .click();
+  await expect(rows(page).locator('.site-name')).toHaveText(['Bridge', 'Highway', 'Yard']);
+  const toggle = page.getByRole('button', { name: /^View costs for Bridge/ });
+  await expect(toggle).not.toHaveAttribute('aria-controls');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-controls', 'breakdown-1');
+  const controls = await toggle.getAttribute('aria-controls');
+  await expect(page.locator(`#${controls}`)).toBeVisible();
+});
+
+test('a site link shows only that site, even when others share its name', async ({ page }) => {
+  const twin = { ...sites[0], site_id: 9, site_name: 'Bridge North' };
+  await page.route('**/api/v1/dashboard/costs', (route) =>
+    route.fulfill({ json: { sites: [...sites, twin] } }),
+  );
+  await page.goto('/dashboard/costs?site_id=1');
+  await expect(rows(page).locator('.site-name')).toHaveText(['Bridge']);
+  // Editing the search goes back to ordinary filtering.
+  await page.getByTestId('list-search').fill('Bridge ');
+  await page.getByTestId('list-search').fill('Bridge');
+  await expect(rows(page).locator('.site-name')).toHaveText(['Bridge', 'Bridge North']);
 });

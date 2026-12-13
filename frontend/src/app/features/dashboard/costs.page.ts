@@ -16,6 +16,9 @@ import { BUDGET_MARK, CostStatus, costStatus, segments, totals } from './costs.v
 
 type StatusFilter = 'all' | CostStatus;
 
+/** Worst first: over budget, then close to the limit, then on track; by % used within each. */
+const STATUS_RANK: Record<CostStatus, number> = { over: 0, near: 1, ok: 2 };
+
 /** Sites per page; the paginator only appears past this. */
 const PAGE_SIZE = 20;
 
@@ -45,6 +48,8 @@ export class CostsPage {
   protected readonly expandedId = signal<number | null>(null);
   /** The site named by `?site_id`; the list narrows to it once the report has loaded. */
   private readonly linkedId = signal<number | null>(null);
+  /** The linked site, shown alone while the search still holds its name (names need not be unique). */
+  private readonly pinned = signal<SiteCost | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = PAGE_SIZE;
   protected readonly budgetMark = BUDGET_MARK;
@@ -64,11 +69,16 @@ export class CostsPage {
   private readonly sorted = computed(() =>
     [...this.items()].sort(
       (a, b) =>
+        STATUS_RANK[costStatus(a)] - STATUS_RANK[costStatus(b)] ||
         b.percent_used - a.percent_used ||
         a.site_name.localeCompare(b.site_name, undefined, { numeric: true }),
     ),
   );
   protected readonly filtered = computed(() => {
+    const pinned = this.pinned();
+    if (pinned && this.search() === pinned.site_name) {
+      return this.sorted().filter((s) => s.site_id === pinned.site_id);
+    }
     const query = this.search().trim().toLowerCase();
     return this.sorted().filter(
       (s) =>
@@ -103,6 +113,8 @@ export class CostsPage {
     this.pageIndex.set(0);
   }
   protected setSearch(value: string): void {
+    // Typing ends the link's exact match: from here the search filters by name as usual.
+    this.pinned.set(null);
     this.search.set(value);
     this.pageIndex.set(0);
   }
@@ -143,12 +155,14 @@ export class CostsPage {
   }
   /** A `?site_id` link shows just that site (by searching its name) with its breakdown open. */
   private narrowToLinked(): void {
+    if (this.linkedId() === null || !this.items().length) return;
     const site = this.items().find((s) => s.site_id === this.linkedId());
+    // Once: a later refresh keeps whatever the user has searched since, even if the site was missing.
+    this.linkedId.set(null);
     if (!site) return;
+    this.pinned.set(site);
     this.status.set('all');
     this.search.set(site.site_name);
     this.pageIndex.set(0);
-    // Once: a later refresh keeps whatever the user has searched since.
-    this.linkedId.set(null);
   }
 }

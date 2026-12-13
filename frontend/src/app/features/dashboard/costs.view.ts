@@ -1,6 +1,9 @@
 import { SiteCost } from './costs.models';
 
-/** Budget status of a site: over budget (> 100%), close to the limit (80–100%) or on track. */
+/**
+ * Budget status of a site: over budget (the backend's `over_budget`, spent > budget, which also covers
+ * spending with no budget), close to the limit (80% or more) or on track.
+ */
 export type CostStatus = 'over' | 'near' | 'ok';
 
 /** The bar's axis runs past the budget, so overspending shows beyond the 100% marker. */
@@ -10,8 +13,8 @@ export const AXIS_MAX = 125;
 export const BUDGET_MARK = (100 / AXIS_MAX) * 100;
 
 export function costStatus(s: SiteCost): CostStatus {
+  if (s.over_budget) return 'over';
   if (s.budget <= 0) return 'ok';
-  if (s.percent_used > 100) return 'over';
   return s.percent_used >= 80 ? 'near' : 'ok';
 }
 

@@ -129,12 +129,12 @@
             type="button"
             class="row-toggle"
             [attr.aria-expanded]="open"
-            [attr.aria-controls]="'breakdown-' + s.site_id"
-            [attr.aria-label]="'View costs for ' + s.site_name"
+            [attr.aria-controls]="open ? 'breakdown-' + s.site_id : null"
             (click)="toggle(s.site_id)"
           >
             <span class="who">
-              <span class="site-name">{{ s.site_name }}</span>
+              <span class="cdk-visually-hidden">View costs for </span
+              ><span class="site-name">{{ s.site_name }}</span>
               <span class="amounts">
                 @if (s.budget > 0) {
                   {{ money(s.spent) }} of {{ money(s.budget) }}
@@ -183,6 +183,13 @@
                   data-testid="over-budget-icon"
                   >warning</span
                 ><span class="cdk-visually-hidden">Over budget, </span>
+              } @else if (state === 'near') {
+                <span
+                  class="material-symbols-rounded"
+                  aria-hidden="true"
+                  data-testid="near-limit-icon"
+                  >trending_up</span
+                ><span class="cdk-visually-hidden">Close to the limit, </span>
               }
               {{ s.budget > 0 ? s.percent_used + '%' : '–' }}
             </span>

@@ -56,7 +56,7 @@
 
 .row-toggle {
   display: grid;
-  grid-template-columns: minmax(160px, 1.2fr) 3fr 76px 24px;
+  grid-template-columns: minmax(160px, 1.2fr) 3fr minmax(88px, auto) 24px;
   align-items: center;
   gap: var(--space-4);
   width: 100%;
