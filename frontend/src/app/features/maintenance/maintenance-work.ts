@@ -24,9 +24,15 @@ import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { Equipment } from '../equipment/equipment.models';
 import { EquipmentService } from '../equipment/equipment.service';
 import { InterventionDialog, InterventionDialogData } from './intervention-dialog';
-import { Defect, DueEquipment, Intervention, InterventionKind, InterventionStatus } from './maintenance.models';
+import {
+  Defect,
+  DueEquipment,
+  Intervention,
+  InterventionKind,
+  InterventionStatus,
+} from './maintenance.models';
 import { MaintenanceService } from './maintenance.service';
-import { serviceDueRemaining } from './service-due';
+import { serviceDueRemaining, serviceLate } from './service-due';
 
 const SEVERITY_ORDER: Record<Defect['severity'], number> = { critical: 0, medium: 1, low: 2 };
 /** How many finished jobs the Done column shows; the History tab has the rest. */
@@ -89,7 +95,9 @@ export class MaintenanceWork {
   private readonly query = debounced(this.search);
   protected readonly kind = signal<'' | InterventionKind>('');
 
-  private readonly dueById = computed(() => new Map(this.due().map((item) => [item.equipment_id, item])));
+  private readonly dueById = computed(
+    () => new Map(this.due().map((item) => [item.equipment_id, item])),
+  );
 
   private matches(equipmentId: number, kind: InterventionKind): boolean {
     const query = this.query().trim().toLowerCase();
@@ -104,7 +112,8 @@ export class MaintenanceWork {
       .filter((defect) => !planned.has(defect.id))
       .sort(
         (a, b) =>
-          SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.reported_at.localeCompare(b.reported_at),
+          SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
+          a.reported_at.localeCompare(b.reported_at),
       );
   });
   private byStatus(status: InterventionStatus): Intervention[] {
@@ -154,7 +163,10 @@ export class MaintenanceWork {
   protected readonly filtered = computed(() => !!this.query().trim() || !!this.kind());
   protected readonly shownCount = computed(
     () =>
-      this.defectRows().length + this.inProgressRows().length + this.plannedRows().length + this.dueRows().length,
+      this.defectRows().length +
+      this.inProgressRows().length +
+      this.plannedRows().length +
+      this.dueRows().length,
   );
   protected readonly hasWork = computed(() => this.allCount() > 0);
   protected readonly countText = computed(() => `${this.shownCount()} to do`);
@@ -220,11 +232,15 @@ export class MaintenanceWork {
     return this.machines().get(id)?.type ?? this.dueById().get(id)?.type ?? 'generic';
   }
 
-  /** "Service overdue: 2 days overdue · 12,5 h left", or null when the machine isn't due. */
+  /**
+   * "Service overdue: 2 days overdue · 12,5 h left", "Service due: engine hours reached · 5 days left",
+   * or null when the machine isn't due. "Overdue" only when a limit is passed, not just reached.
+   */
   protected serviceFact(equipmentId: number): { text: string; overdue: boolean } | null {
     const item = this.dueById().get(equipmentId);
     if (!item) return null;
-    return { text: `${item.overdue ? 'Service overdue' : 'Service due'}: ${serviceDueRemaining(item)}`, overdue: item.overdue };
+    const label = serviceLate(item) ? 'Service overdue' : 'Service due';
+    return { text: `${label}: ${serviceDueRemaining(item)}`, overdue: item.overdue };
   }
 
   protected planRepair(defect: Defect): void {
@@ -280,7 +296,9 @@ export class MaintenanceWork {
       .subscribe({
         next: (updated) => {
           this.replace(updated);
-          this.notifications.success(status === 'done' ? 'Intervention completed' : 'Intervention started');
+          this.notifications.success(
+            status === 'done' ? 'Intervention completed' : 'Intervention started',
+          );
           this.load(true);
         },
         error: (error: unknown) => {
@@ -304,7 +322,8 @@ export class MaintenanceWork {
           showError('A revision could not be planned yet. Try again.');
         }
       },
-      (error) => showError(asConflict(error)?.detail ?? 'A revision could not be planned. Try again.'),
+      (error) =>
+        showError(asConflict(error)?.detail ?? 'A revision could not be planned. Try again.'),
     );
     this.request?.add(() => this.planning.set(false));
   }
@@ -324,7 +343,9 @@ export class MaintenanceWork {
   }
 
   private replace(updated: Intervention): void {
-    this.interventions.update((items) => items.map((item) => (item.id === updated.id ? updated : item)));
+    this.interventions.update((items) =>
+      items.map((item) => (item.id === updated.id ? updated : item)),
+    );
   }
 
   /** 409s are not shown by the interceptor; everything else already was. */

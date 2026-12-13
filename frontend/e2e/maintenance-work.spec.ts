@@ -38,7 +38,10 @@ const equipment = [
 
 function withTotal(item: Intervention): Intervention {
   const parts = item.parts.reduce((sum, part) => sum + part.qty * part.unit_cost, 0);
-  return { ...item, total_cost: Math.round((parts + item.labor_hours * item.labor_rate) * 100) / 100 };
+  return {
+    ...item,
+    total_cost: Math.round((parts + item.labor_hours * item.labor_rate) * 100) / 100,
+  };
 }
 
 async function mockApi(page: Page) {
@@ -88,7 +91,10 @@ async function mockApi(page: Page) {
 
   await page.route('**/api/v1/equipment', (route) => route.fulfill({ json: equipment }));
   await page.route('**/api/v1/maintenance/due*', (route) => {
-    if (state.plannerPlans && !state.interventions.some((i) => i.equipment_id === 1 && i.kind === 'revision')) {
+    if (
+      state.plannerPlans &&
+      !state.interventions.some((i) => i.equipment_id === 1 && i.kind === 'revision')
+    ) {
       state.interventions.push(
         withTotal({
           id: state.nextId++,
@@ -158,7 +164,11 @@ async function mockApi(page: Page) {
   await page.route('**/api/v1/maintenance/interventions/*/parts', async (route) => {
     const id = Number(route.request().url().split('/').at(-2));
     const item = state.interventions.find((i) => i.id === id)!;
-    item.parts.push({ id: state.nextPartId++, intervention_id: id, ...route.request().postDataJSON() });
+    item.parts.push({
+      id: state.nextPartId++,
+      intervention_id: id,
+      ...route.request().postDataJSON(),
+    });
     Object.assign(item, withTotal(item));
     return route.fulfill({ status: 201, json: item });
   });
@@ -167,7 +177,10 @@ async function mockApi(page: Page) {
     const item = state.interventions.find((i) => i.id === id)!;
     const changes = route.request().postDataJSON();
     if (item.status === 'done') {
-      return route.fulfill({ status: 409, json: { detail: 'Completed interventions cannot be changed' } });
+      return route.fulfill({
+        status: 409,
+        json: { detail: 'Completed interventions cannot be changed' },
+      });
     }
     Object.assign(item, changes);
     if (changes.status === 'done') {
@@ -219,7 +232,9 @@ test('puts open defects first, then a board of Planned, In progress and Done', a
   await expect(page).toHaveURL(/\/equipment\/1$/);
 });
 
-test('shows service due on the planned revision and offers Plan now when there is none', async ({ page }) => {
+test('shows service due on the planned revision and offers Plan now when there is none', async ({
+  page,
+}) => {
   const state = await mockApi(page);
   await page.goto('/maintenance');
 
@@ -227,7 +242,9 @@ test('shows service due on the planned revision and offers Plan now when there i
   await expect(planned).toHaveCount(2);
   // The revision first, the due machine without a plan at the end.
   await expect(planned.first()).toContainText('Liebherr crane');
-  await expect(planned.first().getByTestId('service-fact')).toHaveText('Service overdue: 2 days overdue · 12,5 h left');
+  await expect(planned.first().getByTestId('service-fact')).toHaveText(
+    'Service overdue: 2 days overdue · 12,5 h left',
+  );
   await expect(planned.nth(1)).toContainText('CAT 320');
   await expect(planned.nth(1).getByTestId('service-fact')).toHaveText('Service due: 5 days left');
   await expect(planned.nth(1)).toContainText('No revision planned');
@@ -254,13 +271,19 @@ test('plans a repair from an open defect and takes it through to done', async ({
   await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toHaveCount(0);
   const repair = card(page, 'Planned', 'Hydraulic leak on boom');
   await expect(repair).toContainText('Repair');
-  expect(state.interventions.at(-1)).toMatchObject({ equipment_id: 1, defect_id: 7, kind: 'repair' });
+  expect(state.interventions.at(-1)).toMatchObject({
+    equipment_id: 1,
+    defect_id: 7,
+    kind: 'repair',
+  });
 
   await page.getByRole('button', { name: 'Start intervention 11' }).click();
   await expect(card(page, 'In progress', 'CAT 320')).toBeVisible();
 
   const complete = page.getByRole('button', { name: 'Complete intervention 11' });
-  await expect(complete).toHaveAccessibleDescription(/Parts and labour cannot be changed afterwards/);
+  await expect(complete).toHaveAccessibleDescription(
+    /Parts and labour cannot be changed afterwards/,
+  );
   await holdToConfirm(complete);
   await expect(page.getByText('Intervention completed', { exact: true })).toBeVisible();
   // The click that ends a completed hold is not a plain click: no "hold" hint.
@@ -308,7 +331,9 @@ test('keeps the defect listed when resolving fails', async ({ page }) => {
   await expect(page.getByText('Defect not found')).toBeVisible();
   await expect(page.getByText('Defect resolved', { exact: true })).toHaveCount(0);
   await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }),
+  ).toBeEnabled();
 });
 
 test('adds parts and labour and shows the total cost on the card', async ({ page }) => {
@@ -336,7 +361,10 @@ test('adds parts and labour and shows the total cost on the card', async ({ page
 test('shows a conflict from the API and puts the card back', async ({ page }) => {
   await mockApi(page);
   await page.route('**/api/v1/maintenance/interventions/10', (route) =>
-    route.fulfill({ status: 409, json: { detail: 'Cannot start a revision before its scheduled date' } }),
+    route.fulfill({
+      status: 409,
+      json: { detail: 'Cannot start a revision before its scheduled date' },
+    }),
   );
   await page.goto('/maintenance');
 
@@ -375,7 +403,9 @@ test('shows the empty state and retries a failed load', async ({ page }) => {
   await page.route('**/api/v1/maintenance/due*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/maintenance/defects*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/maintenance/interventions', (route) =>
-    fail ? route.fulfill({ status: 500, json: { detail: 'Server error' } }) : route.fulfill({ json: [] }),
+    fail
+      ? route.fulfill({ status: 500, json: { detail: 'Server error' } })
+      : route.fulfill({ json: [] }),
   );
   await page.goto('/maintenance');
 
@@ -394,7 +424,9 @@ test('operator sees the work read-only', async ({ page }) => {
   await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Report defect' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Plan repair for defect 7' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole('button', { name: 'Start intervention 10' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Plan now for CAT 320' })).toHaveCount(0);
 
@@ -412,7 +444,9 @@ test('reloads service due after an intervention changes status', async ({ page }
   const reload = page.waitForRequest('**/api/v1/maintenance/due*', { timeout: 3000 });
   await page.getByRole('button', { name: 'Start intervention 10' }).click();
   await reload;
-  await expect(card(page, 'In progress', 'Liebherr crane').getByTestId('service-fact')).toBeVisible();
+  await expect(
+    card(page, 'In progress', 'Liebherr crane').getByTestId('service-fact'),
+  ).toBeVisible();
   // The machine's revision is in progress, so it is not offered for planning again.
   await expect(page.getByRole('button', { name: 'Plan now for Liebherr crane' })).toHaveCount(0);
 });
@@ -467,7 +501,9 @@ test('explains invalid parts and labour inline', async ({ page }) => {
   await expect(dialog.getByText('Enter 0 or more hours.')).toBeVisible();
 });
 
-test('Enter in the part name moves to the quantity instead of adding the part', async ({ page }) => {
+test('Enter in the part name moves to the quantity instead of adding the part', async ({
+  page,
+}) => {
   await mockApi(page);
   let posts = 0;
   page.on('request', (request) => {
@@ -499,7 +535,13 @@ test('Enter in the part name moves to the quantity instead of adding the part', 
 
 // --- History tab --------------------------------------------------------------------------------
 
-function done(id: number, equipmentId: number, kind: 'repair' | 'revision', completed: string, cost: number): Intervention {
+function done(
+  id: number,
+  equipmentId: number,
+  kind: 'repair' | 'revision',
+  completed: string,
+  cost: number,
+): Intervention {
   return {
     id,
     equipment_id: equipmentId,
@@ -576,7 +618,9 @@ test('history says so when nothing is finished yet', async ({ page }) => {
 test('Done shows the latest 10 finished jobs and opens History for the rest', async ({ page }) => {
   const state = await mockApi(page);
   for (let day = 1; day <= 12; day++) {
-    state.interventions.push(done(30 + day, 2, 'revision', `2026-11-${String(day).padStart(2, '0')}T10:00:00Z`, day * 10));
+    state.interventions.push(
+      done(30 + day, 2, 'revision', `2026-11-${String(day).padStart(2, '0')}T10:00:00Z`, day * 10),
+    );
   }
   await page.goto('/maintenance');
 
@@ -587,12 +631,16 @@ test('Done shows the latest 10 finished jobs and opens History for the rest', as
   await expect(finished.last()).toContainText('Completed 03 Nov 2026');
   await expect(section(page, 'Done').getByRole('heading')).toContainText('12');
   // Finished work has no actions but its costs.
-  await expect(finished.first().getByRole('button', { name: 'View costs for intervention 42' })).toBeVisible();
+  await expect(
+    finished.first().getByRole('button', { name: 'View costs for intervention 42' }),
+  ).toBeVisible();
   await expect(page.getByText('4 to do')).toBeVisible();
 
   await section(page, 'Done').getByRole('button', { name: 'All finished work' }).click();
   await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('list', { name: 'Finished work' }).getByRole('listitem')).toHaveCount(12);
+  await expect(page.getByRole('list', { name: 'Finished work' }).getByRole('listitem')).toHaveCount(
+    12,
+  );
 });
 
 test('a plain click on Complete or Resolve says to hold it', async ({ page }) => {
@@ -605,7 +653,9 @@ test('a plain click on Complete or Resolve says to hold it', async ({ page }) =>
   await page.goto('/maintenance');
 
   await page.getByRole('button', { name: 'Complete intervention 10' }).click();
-  await expect(page.getByText('Hold to complete. Parts and labour cannot be changed afterwards.')).toBeVisible();
+  await expect(
+    page.getByText('Hold to complete. Parts and labour cannot be changed afterwards.'),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Resolve defect 7 as a false alarm' }).click();
   await expect(page.getByText('Hold to resolve as a false alarm')).toBeVisible();
   expect(changes).toBe(0);
@@ -621,9 +671,13 @@ test('the part form keeps its labels whole and lines up its fields', async ({ pa
   await expect(form.getByText('Enter a unit cost of 0 or more.')).toBeVisible();
 
   // No label is cut off.
-  const cut = await form.locator('mat-label').evaluateAll((labels) =>
-    labels.filter((label) => label.parentElement!.scrollWidth > label.parentElement!.clientWidth + 1).map((l) => l.textContent),
-  );
+  const cut = await form
+    .locator('mat-label')
+    .evaluateAll((labels) =>
+      labels
+        .filter((label) => label.parentElement!.scrollWidth > label.parentElement!.clientWidth + 1)
+        .map((l) => l.textContent),
+    );
   expect(cut).toEqual([]);
   // The name has a row of its own; quantity, unit cost and the button share the next one.
   const box = async (name: string) => (await form.getByLabel(name).boundingBox())!;
@@ -639,18 +693,42 @@ test('the part form keeps its labels whole and lines up its fields', async ({ pa
 
 // --- Follow-ups --------------------------------------------------------------------------------
 
-test('an overdue machine without a revision leads Planned; one merely due comes last', async ({ page }) => {
+test('an overdue machine without a revision leads Planned; one merely due comes last', async ({
+  page,
+}) => {
   const state = await mockApi(page);
   await page.route('**/api/v1/maintenance/due*', (route) =>
     route.fulfill({
       json: [
-        { equipment_id: 1, name: 'CAT 320', type: 'excavator', status: 'defective', days_until_due: -3, hours_until_due: null, overdue: true },
-        { equipment_id: 3, name: 'Bomag roller', type: 'roller', status: 'available', days_until_due: 4, hours_until_due: null, overdue: false },
+        {
+          equipment_id: 1,
+          name: 'CAT 320',
+          type: 'excavator',
+          status: 'defective',
+          days_until_due: -3,
+          hours_until_due: null,
+          overdue: true,
+        },
+        {
+          equipment_id: 3,
+          name: 'Bomag roller',
+          type: 'roller',
+          status: 'available',
+          days_until_due: 4,
+          hours_until_due: null,
+          overdue: false,
+        },
       ],
     }),
   );
   state.interventions.push(
-    withTotal({ ...state.interventions[0], id: 12, equipment_id: 2, scheduled_date: '2026-11-05', description: 'Earlier revision' }),
+    withTotal({
+      ...state.interventions[0],
+      id: 12,
+      equipment_id: 2,
+      scheduled_date: '2026-11-05',
+      description: 'Earlier revision',
+    }),
   );
   await page.goto('/maintenance');
   const planned = section(page, 'Planned').getByRole('listitem');
@@ -705,7 +783,9 @@ test('operator sees work in progress without Complete', async ({ page }) => {
   state.interventions[0].status = 'in_progress';
   await page.goto('/maintenance');
   const job = card(page, 'In progress', 'Liebherr crane');
-  await expect(job.getByRole('button', { name: 'Parts and labour for intervention 10' })).toHaveText(/View costs/);
+  await expect(
+    job.getByRole('button', { name: 'Parts and labour for intervention 10' }),
+  ).toHaveText(/View costs/);
   await expect(job.getByRole('button', { name: 'Complete intervention 10' })).toHaveCount(0);
 });
 
@@ -727,10 +807,39 @@ for (const scheme of ['light', 'dark'] as const) {
     state.interventions.push(done(20, 1, 'repair', '2026-11-02T10:00:00Z', 750));
     await page.goto('/maintenance');
     await expect(page.getByRole('region', { name: /Open defects/ })).toBeVisible();
-    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const overflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(await overflow()).toBeLessThanOrEqual(0);
     await page.getByRole('tab', { name: 'History' }).click();
     await expect(page.getByRole('list', { name: 'Finished work' })).toBeVisible();
     expect(await overflow()).toBeLessThanOrEqual(0);
   });
 }
+
+test('a revision due by engine hours says so, without calling the spare days overdue', async ({
+  page,
+}) => {
+  await mockApi(page);
+  // Registered last, so it wins over mockApi's list: due by hours (0 h left) with 5 days to spare.
+  await page.route('**/api/v1/maintenance/due*', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 1,
+          name: 'CAT 320',
+          type: 'excavator',
+          status: 'available',
+          days_until_due: 5,
+          hours_until_due: 0,
+          overdue: true,
+        },
+      ],
+    }),
+  );
+  await page.goto('/maintenance');
+  const fact = section(page, 'Planned')
+    .getByRole('listitem')
+    .filter({ hasText: 'CAT 320' })
+    .getByTestId('service-fact');
+  await expect(fact).toHaveText('Service due: engine hours reached · 5 days left');
+});
