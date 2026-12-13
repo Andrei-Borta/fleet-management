@@ -127,8 +127,8 @@
       }
       <app-location-picker
         editMap
-        [lat]="form.controls.lat.value"
-        [lng]="form.controls.lng.value"
+        [lat]="form.controls.lat.valid ? form.controls.lat.value : null"
+        [lng]="form.controls.lng.valid ? form.controls.lng.value : null"
         (picked)="place($event)"
       />
       <ng-container editActions>

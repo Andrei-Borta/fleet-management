@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,6 +28,7 @@ import { DepotDialog } from './depot-dialog';
 import { editDialogConfig } from '../../shared/edit-frame/edit-dialog-config';
 import { Location, LocationKind } from './locations.models';
 import { LocationsService } from './locations.service';
+import { MiniMapRenderer } from '../../shared/mini-map/mini-map-renderer';
 
 const PAGE_SIZE = 20;
 
@@ -56,6 +57,7 @@ export class LocationsPage {
   private readonly api = inject(LocationsService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
+  private readonly miniMaps = inject(MiniMapRenderer);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly roles = inject(RoleService);
   protected readonly pageSize = PAGE_SIZE;
@@ -113,10 +115,19 @@ export class LocationsPage {
   protected readonly error = signal('');
 
   constructor() {
+    // The card pictures need a hidden map: build it while the list request is on its way.
+    this.miniMaps.warm();
+    // A new search, filter or sort starts again from the first page; a reload or a delete doesn't.
     effect(() => {
-      this.filtered();
+      this.query();
+      this.kind();
       this.sort();
-      this.pageIndex.set(0);
+      untracked(() => this.pageIndex.set(0));
+    });
+    // When the list shrinks under the current page (its last row deleted), show the last page there is.
+    effect(() => {
+      const last = Math.max(0, Math.ceil(this.filtered().length / PAGE_SIZE) - 1);
+      if (untracked(this.pageIndex) > last) this.pageIndex.set(last);
     });
     this.load();
   }

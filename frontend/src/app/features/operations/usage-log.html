@@ -53,7 +53,7 @@
     <ul class="card-list" aria-labelledby="usage-totals-heading">
       @for (group of visibleTotals(); track group.equipment_id + ':' + group.site_id) {
         <li>
-          <app-row-card [heading]="machineName(group.equipment_id)" [subtitle]="siteName(group.site_id)">
+          <app-row-card [heading]="machineName(group.equipment_id)" [subtitle]="siteName(group.site_id)" [level]="3">
             <app-equipment-image rowMedia size="thumb" [type]="machineType(group.equipment_id)" />
             <span class="fact"
               ><span class="material-symbols-rounded" aria-hidden="true">event_note</span
@@ -83,7 +83,7 @@
     <ul class="card-list" aria-labelledby="usage-history-heading">
       @for (item of visibleHistory(); track item.id) {
         <li>
-          <app-row-card [heading]="machineName(item.equipment_id)" [subtitle]="siteName(item.site_id)">
+          <app-row-card [heading]="machineName(item.equipment_id)" [subtitle]="siteName(item.site_id)" [level]="3">
             <app-equipment-image rowMedia size="thumb" [type]="machineType(item.equipment_id)" />
             <span class="fact"
               ><span class="material-symbols-rounded" aria-hidden="true">calendar_today</span

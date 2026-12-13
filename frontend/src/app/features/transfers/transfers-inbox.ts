@@ -23,7 +23,8 @@ import { TransfersService } from './transfers.service';
 
 @Component({
   selector: 'app-transfers-inbox',
-  imports: [Skeleton, 
+  imports: [
+    Skeleton,
     HoldToConfirm,
     DatePipe,
     EquipmentImage,
@@ -67,6 +68,19 @@ export class TransfersInbox {
       ),
       (t) => t.transfer_date,
     );
+  });
+  /** Transfers in the open tab, before the search. */
+  protected readonly tabTotal = computed(
+    () =>
+      this.items().filter(
+        (t) => this.tab() === 2 || t.status === (this.tab() === 0 ? 'requested' : 'approved'),
+      ).length,
+  );
+  protected readonly countText = computed(() => {
+    const total = this.tabTotal();
+    const shown = this.filtered().length;
+    const noun = total === 1 ? 'transfer' : 'transfers';
+    return shown === total ? `${total} ${noun}` : `${shown} of ${total} ${noun}`;
   });
   protected readonly visible = computed(() =>
     this.filtered().slice(
@@ -117,8 +131,12 @@ export class TransfersInbox {
     this.busy.set(t.id);
     this.message.set('');
     // Optimistic: the row shows its new status at once; a refusal reloads the list.
-    const status = ({ approve: 'approved', reject: 'rejected', complete: 'completed' } as const)[action];
-    this.items.update((items) => items.map((item) => (item.id === t.id ? { ...item, status } : item)));
+    const status = ({ approve: 'approved', reject: 'rejected', complete: 'completed' } as const)[
+      action
+    ];
+    this.items.update((items) =>
+      items.map((item) => (item.id === t.id ? { ...item, status } : item)),
+    );
     this.api
       .act(t.id, action)
       .pipe(

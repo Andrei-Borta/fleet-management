@@ -143,11 +143,16 @@ export class DepotDialog {
     ]),
   });
 
-  /** The typed coordinates, followed by the picker (which ignores anything invalid). */
-  protected readonly coords = toSignal(
-    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
-    { initialValue: this.form.getRawValue() },
-  );
+  /** The typed coordinates the picker follows; one the form rejects (out of range, a 7th decimal) is
+   * passed as null, so the pin stays where it was. */
+  protected readonly coords = toSignal(this.form.valueChanges.pipe(map(() => this.validCoords())), {
+    initialValue: this.validCoords(),
+  });
+
+  private validCoords(): { lat: number | null; lng: number | null } {
+    const { lat, lng } = this.form.controls;
+    return { lat: lat.valid ? lat.value : null, lng: lng.valid ? lng.value : null };
+  }
 
   protected place(point: PickedPoint): void {
     this.form.patchValue({ lat: point.lat, lng: point.lng });

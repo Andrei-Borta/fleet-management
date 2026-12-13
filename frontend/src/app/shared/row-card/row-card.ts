@@ -1,25 +1,32 @@
 import { Component, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 /**
  * A wide list row (STYLE_GUIDE, Lists): a picture on the left (`rowMedia`), the title and facts in
  * the middle (`heading` + default content), the status and actions on the right (`rowAside`).
  * With a `link`, the title is a link that covers the whole card; anything in `rowAside` stays
- * clickable on its own. Put each card in an `li` of a `ul.row-list`.
+ * clickable on its own. The title is a heading: `level` 2 under the page title (the default), 3 inside
+ * a section with its own h2. Put each card in an `li` of a `ul.card-list`.
  */
 @Component({
   selector: 'app-row-card',
-  imports: [RouterLink],
+  imports: [NgTemplateOutlet, RouterLink],
   template: `
     <div class="media"><ng-content select="[rowMedia]" /></div>
     <div class="body">
-      <p class="title">
+      <ng-template #title>
         @if (link(); as target) {
           <a class="stretched" [routerLink]="target">{{ heading() }}</a>
         } @else {
           {{ heading() }}
         }
-      </p>
+      </ng-template>
+      @if (level() === 3) {
+        <h3 class="title"><ng-container [ngTemplateOutlet]="title" /></h3>
+      } @else {
+        <h2 class="title"><ng-container [ngTemplateOutlet]="title" /></h2>
+      }
       @if (subtitle()) {
         <span class="serial">{{ subtitle() }}</span>
       }
@@ -39,18 +46,23 @@ import { RouterLink } from '@angular/router';
       padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
       background: var(--color-surface);
       border: 1px solid var(--color-border-soft);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-md);
       transition: border-color 120ms ease;
     }
     :host(.linked:hover) {
       border-color: var(--color-border);
+    }
+    /* Keyboard focus rings the whole card the link covers, not just the title text. */
+    :host(.linked:has(.stretched:focus-visible)) {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
     }
     .media {
       width: 132px;
       height: 84px;
       display: grid;
       overflow: hidden;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-sm);
     }
     .title {
       margin: 0;
@@ -72,6 +84,9 @@ import { RouterLink } from '@angular/router';
       }
       &:hover {
         text-decoration: underline;
+      }
+      &:focus-visible {
+        outline: none;
       }
     }
     .serial {
@@ -125,4 +140,5 @@ export class RowCard {
   readonly heading = input.required<string>();
   readonly subtitle = input('');
   readonly link = input<unknown[] | string | null>(null);
+  readonly level = input<2 | 3>(2);
 }

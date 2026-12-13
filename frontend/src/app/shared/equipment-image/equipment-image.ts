@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 
+import { MatIconModule } from '@angular/material/icon';
+
 import { ThemeService } from '../../core/theme.service';
 import { EQUIPMENT_PLACEHOLDERS } from './equipment-placeholders';
 
@@ -19,11 +21,19 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
  */
 @Component({
   selector: 'app-equipment-image',
+  imports: [MatIconModule],
   template: `
-    <span class="placeholder" aria-hidden="true" [style.background-image]="'url(' + placeholder() + ')'"></span>
-    <img [src]="src()" [alt]="alt()" loading="lazy" decoding="async" draggable="false" (load)="loaded.set(true)" />
+    @if (failed()) {
+      <!-- The photo could not load (offline, missing file): a sharp icon instead of a blur forever. -->
+      <span class="fallback" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null" [attr.aria-hidden]="alt() ? null : 'true'">
+        <mat-icon>construction</mat-icon>
+      </span>
+    } @else {
+      <span class="placeholder" aria-hidden="true" [style.background-image]="'url(' + placeholder() + ')'"></span>
+      <img [src]="src()" [alt]="alt()" loading="lazy" decoding="async" draggable="false" (load)="loaded.set(true)" (error)="failed.set(true)" />
+    }
   `,
-  host: { '[class]': 'size()', '[class.loaded]': 'loaded()' },
+  host: { '[class]': 'size()', '[class.loaded]': 'loaded()', '[class.failed]': 'failed()' },
   styles: `
     :host {
       display: inline-grid;
@@ -48,6 +58,17 @@ export function equipmentPhoto(type: string | null | undefined, dark = false): s
       background: center / contain no-repeat;
       filter: blur(6px);
       transition: opacity 240ms ease-out;
+    }
+    .fallback {
+      display: grid;
+      place-items: center;
+      grid-area: 1 / 1;
+      color: var(--color-text-muted);
+    }
+    :host(.hero) .fallback mat-icon {
+      width: var(--text-hero);
+      height: var(--text-hero);
+      font-size: var(--text-hero);
     }
     :host(.loaded) img {
       opacity: 1;
@@ -115,12 +136,14 @@ export class EquipmentImage {
     return EQUIPMENT_PLACEHOLDERS[file] ?? '';
   });
   protected readonly loaded = signal(false);
+  protected readonly failed = signal(false);
 
   constructor() {
-    // A new photo (type or theme change) starts blurred again until it loads.
+    // A new photo (type or theme change) starts blurred again until it loads, and gets a new try.
     effect(() => {
       this.src();
       this.loaded.set(false);
+      this.failed.set(false);
     });
   }
 }

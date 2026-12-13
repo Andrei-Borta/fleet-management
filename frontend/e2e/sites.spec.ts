@@ -396,6 +396,22 @@ test('redraws the map pictures in dark mode', async ({ page }) => {
   await expect(image).not.toHaveAttribute('src', light!, { timeout: 15_000 });
 });
 
+test('on a phone the "Start date" sort chip keeps room between its label and arrow', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockSites(page, [listSite(1), listSite(2)]);
+  await page.goto('/sites');
+  await page.getByRole('combobox', { name: 'Sort by' }).click();
+  await page.getByRole('option', { name: 'Start date' }).click();
+  const chip = page.locator('.sort-field');
+  await expect(chip.locator('.mat-mdc-select-value-text')).toHaveText('Start date');
+  const text = (await chip.locator('.mat-mdc-select-value-text').boundingBox())!;
+  const arrow = (await chip.locator('.mat-mdc-select-arrow').boundingBox())!;
+  expect(arrow.x - (text.x + text.width)).toBeGreaterThanOrEqual(6);
+  const label = await chip.locator('.mat-mdc-floating-label').evaluate((element) => getComputedStyle(element).fontSize);
+  const caption = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text-caption').trim());
+  expect(label).toBe(caption);
+});
+
 test('sorts sites by budget', async ({ page }) => {
   await mockSites(page, [listSite(1, { name: 'Alpha site', budget: 1_000 }), listSite(2, { name: 'Zulu site', budget: 90_000 })]);
   await page.goto('/sites');
@@ -434,6 +450,66 @@ test('the site form places its coordinates with the map picker', async ({ page }
   await expect.poll(() => sent).not.toBeNull();
   expect(typeof sent!['lat']).toBe('number');
   expect(typeof sent!['lng']).toBe('number');
+});
+
+test('the mini map style starts loading while the site list is still on its way', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/v1/sites', async (route) => {
+    await held;
+    await route.fulfill({ json: [listSite(1)] });
+  });
+  await page.route('**/api/v1/logistics/positions/latest', (route) => route.fulfill({ json: [] }));
+  const style = page.waitForRequest(/tiles\.openfreemap\.org\/styles\//, { timeout: 5000 });
+  await page.goto('/sites');
+  await style;
+  release();
+  await expect(siteCards(page).first().getByTestId('mini-map-image')).toHaveAttribute('src', /^data:image\/png/, {
+    timeout: 15_000,
+  });
+});
+
+test('mini map dots take their colour from the status tokens', async ({ page }) => {
+  // Repaint the "reserved" token magenta: the dots in the picture must follow it.
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = ':root, :root.dark, html { --status-reserved-dot: #ff00ff !important; }';
+      document.head.append(style);
+    });
+  });
+  const site = listSite(1);
+  await mockSites(page, [site], [position(1, site), position(2, site)]);
+  await page.goto('/sites');
+  const image = siteCards(page).first().getByTestId('mini-map-image');
+  await expect(image).toHaveAttribute('src', /^data:image\/png/, { timeout: 15_000 });
+  const magenta = await image.evaluate(async (element: HTMLImageElement) => {
+    await element.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = element.naturalWidth;
+    canvas.height = element.naturalHeight;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(element, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index] > 230 && pixels[index + 1] < 40 && pixels[index + 2] > 230) return true;
+    }
+    return false;
+  });
+  expect(magenta).toBe(true);
+});
+
+test('a site coordinate with a 7th decimal does not move the picker pin', async ({ page }) => {
+  await page.route('**/api/v1/sites', (route) => route.fulfill({ json: [] }));
+  await page.goto('/sites/new');
+  const picker = page.locator('app-edit-frame.page').getByTestId('location-picker');
+  await page.getByRole('spinbutton', { name: 'Latitude' }).fill('44.5');
+  await page.getByRole('spinbutton', { name: 'Longitude' }).fill('26.1');
+  await expect(picker).toHaveAttribute('data-pin', '44.5,26.1');
+  await page.getByRole('spinbutton', { name: 'Latitude' }).fill('44.6000001');
+  await page.getByRole('spinbutton', { name: 'Latitude' }).blur();
+  await expect(page.getByText('Enter -90 to 90 with up to 6 decimal places.')).toBeVisible();
+  await expect(picker).toHaveAttribute('data-pin', '44.5,26.1');
 });
 
 test('a hanging map style drops every card to its outline within one timeout', async ({ page }) => {

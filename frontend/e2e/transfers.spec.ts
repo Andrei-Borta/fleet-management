@@ -276,4 +276,9 @@ test('searching on a later page of transfers starts again from the first page', 
   await page.getByTestId('list-search').last().fill('Excavator 1');
   await expect(cards.first()).toContainText('Excavator 1');
   await expect(cards).toHaveCount(11);
+  // The toolbar counts the tab's transfers and how many the search leaves.
+  const count = page.getByTestId('list-count').last();
+  await expect(count).toHaveText('11 of 25 transfers');
+  await page.getByTestId('list-search').last().fill('');
+  await expect(count).toHaveText('25 transfers');
 });

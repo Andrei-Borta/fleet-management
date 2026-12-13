@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -128,11 +128,19 @@ export class EquipmentPage {
   });
 
   constructor() {
-    // A new filter or sort starts again from the first page.
+    // A new search, filter or sort starts again from the first page; a reload or a delete doesn't.
     effect(() => {
-      this.filtered();
+      this.query();
+      this.type();
+      this.status();
+      this.location();
       this.sort();
-      this.pageIndex.set(0);
+      untracked(() => this.pageIndex.set(0));
+    });
+    // When the list shrinks under the current page (its last row deleted), show the last page there is.
+    effect(() => {
+      const last = Math.max(0, Math.ceil(this.filtered().length / PAGE_SIZE) - 1);
+      if (untracked(this.pageIndex) > last) this.pageIndex.set(last);
     });
     this.load();
   }
