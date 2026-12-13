@@ -253,6 +253,20 @@ def test_find_conflicts_maintenance_in_progress_blocks_with_no_end(db):
     assert find_conflicts(db, equipment.id, D(2026, 11, 1), D(2026, 11, 9)) == []
 
 
+def test_find_conflicts_maintenance_started_early_blocks_from_its_start(db):
+    equipment = make_equipment(db)
+    intervention = make_intervention(
+        db, equipment, scheduled=D(2026, 11, 20), status=InterventionStatus.IN_PROGRESS
+    )
+    intervention.started_at = datetime(2026, 11, 12, 9, 0, tzinfo=UTC)
+    db.flush()
+
+    conflicts = find_conflicts(db, equipment.id, D(2026, 11, 14), D(2026, 11, 15))
+
+    assert [(c.id, c.start_date) for c in conflicts] == [(intervention.id, D(2026, 11, 12))]
+    assert find_conflicts(db, equipment.id, D(2026, 11, 1), D(2026, 11, 11)) == []
+
+
 def test_find_conflicts_ignores_finished_maintenance(db):
     equipment = make_equipment(db)
     make_intervention(db, equipment, status=InterventionStatus.DONE)

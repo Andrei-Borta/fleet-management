@@ -164,6 +164,21 @@ def test_maintenance_planned_in_progress_and_done(db: Session) -> None:
     assert events[finished.id].status == "done"
 
 
+def test_maintenance_started_early_shows_from_its_start(db: Session) -> None:
+    equipment = make_equipment(db, "cal-early")
+    # Scheduled after the range, but already being worked on inside it.
+    running = maintain(db, equipment, END + timedelta(days=10), InterventionStatus.IN_PROGRESS)
+    running.started_at = datetime(2099, 3, 20, 8, 0, tzinfo=UTC)
+    db.flush()
+
+    events = {
+        e.id: e for e in service.list_calendar_events(db, START, END, equipment_id=equipment.id)
+    }
+
+    assert running.id in events
+    assert events[running.id].start == date(2099, 3, 20)
+
+
 def test_maintenance_done_without_usable_completion_date(db: Session) -> None:
     equipment = make_equipment(db, "cal-done-odd")
     # Finished before the scheduled day: the block still covers the scheduled day.

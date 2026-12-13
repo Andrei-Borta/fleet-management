@@ -72,7 +72,7 @@ def test_authenticate_user(db: Session, user: User) -> None:
 
 
 def test_token_round_trip_and_account_changes(db: Session, user: User) -> None:
-    token = service.create_access_token(db, user)
+    token = service.create_access_token(user)
     claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
     assert claims["sub"] == str(user.id)
     assert claims["role"] == "operator"
@@ -82,7 +82,7 @@ def test_token_round_trip_and_account_changes(db: Session, user: User) -> None:
     with pytest.raises(service.AuthenticationError):
         service.get_user_from_token(db, token)
     with pytest.raises(service.AuthenticationError):
-        service.create_access_token(db, user)
+        service.create_access_token(user)
 
 
 def test_invalid_tokens(db: Session, user: User) -> None:
@@ -114,10 +114,34 @@ def test_missing_secret_fails_closed(
     db: Session, user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "jwt_secret", None)
-    with pytest.raises(RuntimeError, match="JWT_SECRET"):
-        service.create_access_token(db, user)
-    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+    with pytest.raises(service.AuthNotConfiguredError, match="JWT_SECRET"):
+        service.create_access_token(user)
+    with pytest.raises(service.AuthNotConfiguredError, match="JWT_SECRET"):
         service.get_user_from_token(db, "token")
+
+
+def test_missing_secret_says_so_instead_of_a_server_error(
+    auth_client: TestClient, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "jwt_secret", None)
+    response = auth_client.post(
+        "/api/v1/auth/login", json={"email": user.email, "password": "correct-password"}
+    )
+    assert response.status_code == 503
+    assert "JWT_SECRET" in response.json()["detail"]
+    me = auth_client.get("/api/v1/auth/me", headers={"Authorization": "Bearer token"})
+    assert me.status_code == 503
+
+
+def test_startup_warns_when_the_secret_is_missing(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from app.main import warn_if_auth_unconfigured
+
+    monkeypatch.setattr(settings, "jwt_secret", None)
+    with caplog.at_level("WARNING"):
+        warn_if_auth_unconfigured()
+    assert "JWT_SECRET" in caplog.text
 
 
 def test_login_me_and_role_transition(auth_client: TestClient, db: Session, user: User) -> None:
@@ -260,7 +284,7 @@ def test_create_user_propagates_unrelated_integrity_errors(
 def test_update_user_changes_apply_to_an_existing_token(
     db: Session, user: User, fleet_manager: User
 ) -> None:
-    token = service.create_access_token(db, user)
+    token = service.create_access_token(user)
     changes = UserUpdate(full_name="New Name", role=Role.MECHANIC)
 
     updated = service.update_user(db, user.id, changes, actor_id=fleet_manager.id)

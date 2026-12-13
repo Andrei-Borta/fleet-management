@@ -11,7 +11,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def login(data: LoginRequest, db: DbSession) -> TokenResponse:
     try:
         user = service.authenticate_user(db, data.email, data.password)
-        return TokenResponse(access_token=service.create_access_token(db, user))
+        return TokenResponse(access_token=service.create_access_token(user))
     except service.AuthenticationError as exc:
         raise _unauthorized() from exc
 

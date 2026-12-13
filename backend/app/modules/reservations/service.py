@@ -3,9 +3,9 @@
 Every public function here MUST have pytest tests (see AGENTS.md).
 """
 
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import Role
@@ -101,6 +101,13 @@ def _validate_period(start: date, end: date) -> None:
         raise InvalidDataError("start date must not be after end date")
 
 
+def _maintenance_start(intervention: ServiceIntervention) -> date:
+    """A job blocks from its scheduled day, or from the day it started if it is under way early."""
+    if intervention.status == InterventionStatus.IN_PROGRESS and intervention.started_at:
+        return min(intervention.started_at.date(), intervention.scheduled_date)
+    return intervention.scheduled_date
+
+
 def _maintenance_end(intervention: ServiceIntervention) -> date | None:
     """A planned job blocks its scheduled day; one in progress has no known end."""
     if intervention.status == InterventionStatus.PLANNED:
@@ -143,13 +150,13 @@ def find_conflicts(db: Session, equipment_id: int, start: date, end: date) -> li
         ConflictRead(
             kind="maintenance",
             id=intervention.id,
-            start_date=intervention.scheduled_date,
+            start_date=_maintenance_start(intervention),
             end_date=_maintenance_end(intervention),
             status=intervention.status.value,
         )
         for intervention in interventions
         if periods_overlap(
-            start, end, intervention.scheduled_date, _maintenance_end(intervention) or date.max
+            start, end, _maintenance_start(intervention), _maintenance_end(intervention) or date.max
         )
     ]
     return reservation_conflicts + maintenance_conflicts
@@ -252,8 +259,9 @@ def _validate_calendar_range(start: date, end: date) -> None:
 
 
 def _maintenance_period(intervention: ServiceIntervention) -> tuple[date, date | None]:
-    """Planned jobs take their scheduled day, finished ones run until completion."""
-    start = intervention.scheduled_date
+    """Planned jobs take their scheduled day, finished ones run until completion; a job under way
+    since before its scheduled day shows from the day it started."""
+    start = _maintenance_start(intervention)
     if intervention.status == InterventionStatus.PLANNED:
         return start, start
     if intervention.status == InterventionStatus.IN_PROGRESS or intervention.completed_at is None:
@@ -311,7 +319,14 @@ def list_calendar_events(
             select(ServiceIntervention, Equipment)
             .join(Equipment, ServiceIntervention.equipment_id == Equipment.id)
             .where(
-                ServiceIntervention.scheduled_date <= end,
+                or_(
+                    ServiceIntervention.scheduled_date <= end,
+                    and_(
+                        ServiceIntervention.status == InterventionStatus.IN_PROGRESS,
+                        ServiceIntervention.started_at
+                        < datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC),
+                    ),
+                ),
                 # Skip jobs finished before the period instead of loading the whole history.
                 or_(
                     ServiceIntervention.completed_at.is_(None),

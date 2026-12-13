@@ -20,6 +20,13 @@ class InvalidDataError(ValueError):
     """The requested values are invalid for the current resource."""
 
 
+class AuthNotConfiguredError(RuntimeError):
+    """Sign-in can't work: the server has no JWT_SECRET. Fails closed, with a clear message."""
+
+    def __init__(self) -> None:
+        super().__init__("Sign-in is not configured on the server: set JWT_SECRET.")
+
+
 def register_error_handlers(app: FastAPI) -> None:
     """Translate domain errors at the HTTP boundary."""
 
@@ -34,6 +41,14 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ForbiddenError)
     async def forbidden_handler(_request: Request, exc: ForbiddenError) -> JSONResponse:
         return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"detail": str(exc)})
+
+    @app.exception_handler(AuthNotConfiguredError)
+    async def auth_not_configured_handler(
+        _request: Request, exc: AuthNotConfiguredError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": str(exc)}
+        )
 
     @app.exception_handler(InvalidDataError)
     async def invalid_data_handler(_request: Request, exc: InvalidDataError) -> JSONResponse:

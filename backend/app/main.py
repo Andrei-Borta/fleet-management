@@ -28,8 +28,17 @@ def plan_revisions_on_startup() -> None:
         logger.exception("Automatic revision planning at startup failed")
 
 
+def warn_if_auth_unconfigured() -> None:
+    """Say at startup, not at the first sign-in, that sign-in can't work without a secret."""
+    if not settings.jwt_secret:
+        logger.warning(
+            "JWT_SECRET is not set: sign-in answers 503 until it is (see backend/.env.example)."
+        )
+
+
 @asynccontextmanager
 async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    warn_if_auth_unconfigured()
     if settings.plan_revisions_on_startup:
         plan_revisions_on_startup()
     yield
