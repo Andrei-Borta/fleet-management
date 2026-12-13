@@ -2,7 +2,7 @@
 
 Narration for the 5-minute video in [DEMO_SCRIPT.md](DEMO_SCRIPT.md), one block per scene, timed to
 the same clips. The subtitles stay as short on-screen captions; the voice-over tells the story in
-full. It runs at about 135 words a minute (666 words), with room for short pauses after each result.
+full. It runs at about 135 words a minute (668 words), with room for short pauses after each result.
 
 ## Generating it with a text-to-speech voice
 
@@ -92,14 +92,13 @@ full. It runs at about 135 words a minute (666 words), with room for short pause
 > When the work is done, they hold Complete. The defect is resolved, and the loader is available
 > again.
 
-### 8. Fleet manager: costs against budget (4:15–4:45) · 72 words
+### 8. Fleet manager: costs against budget (4:15–4:45) · 74 words
 
-> Finally, the money. Site costs compare what each site has spent with its budget.
-> The hours and fuel that operators log, and every repair, are charged to the site that had the
-> machine.
-> Pipera Business Park was already at one hundred and thirteen percent. The brake repair takes it to
-> one hundred and forty-one, and the fleet manager sees that today, not when the invoices arrive at
-> the end of the month.
+> Finally, the money. Each bar is a site's spending against its own budget: hours, fuel and repairs,
+> charged to the site that had the machine.
+> Pipera Business Park was already over budget, at one hundred and thirteen percent. The brake repair
+> pushes it to one hundred and forty-one… you can see the bar cross the budget line.
+> The fleet manager sees that today, not when the invoices arrive at the end of the month.
 
 ### 9. Wrap-up (4:45–5:00) · 33 words
 

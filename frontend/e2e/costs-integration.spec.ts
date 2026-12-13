@@ -62,8 +62,11 @@ test('real API: shows logged usage costs against the site budget', async ({ page
     }
     await siteLink.click();
     await expect(page).toHaveURL(new RegExp(`/dashboard/costs\\?site_id=${site.id}$`));
-    await expect(page.getByRole('cell', { name: '1.210,00 RON', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: `View costs for ${unique}`, exact: true }).click();
+    // The link narrows the list to the site and opens its breakdown.
+    await expect(page.getByTestId('site-cost-row')).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^View costs for ${unique} `) }),
+    ).toHaveAttribute('aria-expanded', 'true');
     const breakdown = page.getByTestId('cost-breakdown');
     await expect(breakdown.getByTestId('hours-cost')).toHaveText('1.000,00 RON');
     await expect(breakdown.getByTestId('fuel-cost')).toHaveText('210,00 RON');

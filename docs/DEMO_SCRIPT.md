@@ -221,12 +221,15 @@ defect is gone from *Open defects*.
 ### 8. Fleet manager: costs against budget (4:15–4:45)
 
 **Click path**
-1. Log out → **Fleet manager**. Top bar **Site costs**.
-2. Row **Pipera Business Park** → the **Breakdown** icon.
+1. Log out → **Fleet manager**. Top bar **Site costs**. Pause on the totals and the bars.
+2. Click the **Pipera Business Park** row: its breakdown opens under it.
+3. Optional: the **Over budget** filter, then **All** again.
 
-**On screen:** Pipera Business Park **Over budget · 141.35%** (5.654,00 of 4.000,00 RON). Before the
-repair it was 112.6% (4.504,00 RON of logged hours and fuel). The breakdown shows the 1.150 RON repair
-under maintenance. Dambovita Bridge is at **90.59%**.
+**On screen:** the totals: **1** site over budget (Pipera Business Park) and **1** close to the limit
+(Dambovita Bridge). Each site is a bar of hours, fuel and maintenance against its own budget, worst first.
+Pipera's bar runs past the budget line, hatched red, at **141.35%** (5.654,00 of 4.000,00 RON). Before
+the repair it was 112.6% (4.504,00 RON of logged hours and fuel). Its breakdown shows the 1.150 RON repair
+under maintenance and "Over budget by 1.654,00 RON". Dambovita Bridge is at **90.59%**.
 
 ![Site costs](images/site-costs.png)
 

@@ -100,6 +100,11 @@ import { SortOption } from './sort';
       align-items: center;
       gap: var(--space-2);
     }
+    .filters {
+      // Lets a wide filter (a segmented toggle) scroll inside the bar on phones instead of widening the page.
+      min-width: 0;
+      max-width: 100%;
+    }
     .filters:empty {
       display: none;
     }

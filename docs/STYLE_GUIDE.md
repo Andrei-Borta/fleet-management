@@ -156,7 +156,7 @@ Bars are thin (14px) with 4px rounded ends. Fleet status is drawn in HTML, not a
 |---|---|
 | **Primary button** | `mat-flat-button`, rendered **outlined**: `--color-primary-outline` border, amber icon, `--color-primary-text` label, `--color-primary-wash` on hover. **Max one per view**, in the page header or bottom right of a form/dialog. |
 | **Secondary** | `mat-stroked-button`. Tertiary/cancel: `mat-button`. Destructive: `mat-flat-button` with class `danger`, always behind a confirm dialog. |
-| **Lists** | List pages (equipment, sites, locations, reservations, transfers) are an `<app-list-toolbar>` (search, filter chips in `[toolbarFilter]`, a "Sort by" chip, the count) over a `ul.card-list` with an `aria-label`, one `<app-row-card>` per item: media on the left (`<app-equipment-image size="card">` or `<app-mini-map>`), title and mono subtitle, `.fact` lines (icon + value), status badge and row actions in `[rowAside]`. A card with a `link` makes its title a stretched link; actions in the aside stay clickable. 20 cards per page with `mat-paginator` when there are more. Tables remain only for dense data (users, costs) with the old rules: `mat-table` in a `.card`, `--color-surface-alt` header, 52px rows, `.num` right-aligned. |
+| **Lists** | List pages (equipment, sites, locations, reservations, transfers) are an `<app-list-toolbar>` (search, filter chips in `[toolbarFilter]`, a "Sort by" chip, the count) over a `ul.card-list` with an `aria-label`, one `<app-row-card>` per item: media on the left (`<app-equipment-image size="card">` or `<app-mini-map>`), title and mono subtitle, `.fact` lines (icon + value), status badge and row actions in `[rowAside]`. A card with a `link` makes its title a stretched link; actions in the aside stay clickable. 20 cards per page with `mat-paginator` when there are more. Tables remain only for dense data (users) with the old rules: `mat-table` in a `.card`, `--color-surface-alt` header, 52px rows, `.num` right-aligned. |
 | **Forms** | `mat-form-field appearance="outline"`, one column on mobile, two on desktop (`.form-grid`). Validation errors inline via `mat-error`. Required fields marked by Material. Actions at the bottom right: Cancel (`mat-button`) and Save (`mat-flat-button`). |
 | **Cards** | `.card`: surface, 1px border, `--radius-md`, no shadow. The first `h2` (or a `.card-header` row) is the ruled header: a muted `.card-icon`, the title, optional controls on the right, a `--color-border-soft` rule below. No description line. Never nest cards. |
 | **KPI / stat tile** | `.kpi.stat-tile` or `.stat-tile` in a `.stat-grid` (§6.3). A KPI that counts work (pending approvals, defects) links to that work. |
@@ -177,6 +177,13 @@ Bars are thin (14px) with 4px rounded ends. Fleet status is drawn in HTML, not a
 `.stat-tile` with an `.icon-chip.tone-<status>` (status colour at about 11% over the surface, icon in the dot
 colour), a `.stat-label` and a neutral `.text-display` / `.stat-value` with an optional `.stat-unit`. Tiles sit
 in a `.stat-grid`: 2×2 inside the hero, one row of four on medium screens, 2×2 again on phones.
+
+### 6.3a Budget bars (Site costs)
+One row per site in a `.card`, worst first: name and amounts, a 14px bar on `--chart-track`, the percentage
+and a chevron. The bar shows hours (`--chart-1`), fuel (`--chart-2`) and maintenance (`--chart-4`) as a share
+of the site's own budget on an axis to 125%, a 2px `--color-text` marker at the budget, and the part past it
+hatched in `--status-defective-dot`. The whole row is a button with `aria-expanded`; its breakdown opens
+under it. Above the list: three `.stat-tile`s and a status toggle in `<app-list-toolbar>`.
 
 ### 6.4 The hero
 `<app-equipment-hero [type] [name] [subtitle]>` (`shared/equipment-hero/`): photo, name and facts, stat tiles.
