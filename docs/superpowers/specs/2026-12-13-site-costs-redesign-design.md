@@ -56,8 +56,9 @@ the least code.
 ## Decided
 
 - Layout A from the mockups: totals strip, chips, bars sorted worst first, inline breakdown.
-- Thresholds: over budget > 100%, above 80% is 80–100%, on track < 80%.
-- Refresh becomes a small "Updated …" action in the header area instead of a button in a filter card.
+- Thresholds: over budget is the backend's `over_budget` (spent > budget, so also spending with no
+  budget), above 80% is 80% or more otherwise, on track below that. Rows sort by status, then % used.
+- Refresh becomes an icon button in the page header instead of a button in a filter card.
 
 ## Left to the builder
 
