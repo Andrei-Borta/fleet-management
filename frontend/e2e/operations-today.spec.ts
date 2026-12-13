@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { loginAs } from './support/auth';
+import { authHeaders } from './support/auth';
 import { expect, test } from './support/fixtures';
 import { holdToConfirm } from './support/hold';
 
@@ -472,14 +472,6 @@ test.describe('on a phone', () => {
   });
 });
 
-test('an operator lands on the Today board', async ({ page }) => {
-  await mockOps(page, { equipment: [machine(1)] });
-  await page.goto('/operations');
-  await loginAs(page, 'operator');
-  await expect(page).toHaveURL(/\/operations$/);
-  await expect(cards(page)).toHaveCount(1);
-});
-
 // --- Review fixes ------------------------------------------------------------------------------
 
 test('a board left on screen past midnight turns over to the new day', async ({ page }) => {
@@ -547,4 +539,94 @@ test('blocking shows progress and the dialog cannot be closed while it saves', a
   await expect(dialog).toBeVisible();
   release();
   await expect(dialog).toBeHidden();
+});
+
+// --- Follow-ups ------------------------------------------------------------------------------
+
+test('a machine in the workshop says so, even after a failed check, and offers no check', async ({ page }) => {
+  await mockOps(page, {
+    equipment: [machine(1, { status: 'in_service' }), machine(2, { status: 'in_service' })],
+    checklists: [checklist(4, 1, ['Brakes'])],
+  });
+  await page.goto('/operations');
+  for (const name of ['Machine 1', 'Machine 2']) {
+    await expect(card(page, name)).toContainText('In workshop');
+    await expect(card(page, name).getByRole('button', { name: 'Start check' })).toHaveCount(0);
+    await expect(card(page, name).getByRole('link', { name: 'View machine' })).toBeVisible();
+  }
+  await page.getByTestId('today-state-filter').click();
+  await page.getByRole('option', { name: 'In workshop' }).click();
+  await expect(cards(page)).toHaveCount(2);
+});
+
+test('a slow reload that lands last never overwrites a newer one', async ({ page }) => {
+  let reads = 0;
+  const held: import('@playwright/test').Route[] = [];
+  await mockOps(page, { equipment: [machine(1)] });
+  await page.route('**/api/v1/equipment', (route) => {
+    reads++;
+    // Read 2 is slow and stale; read 3 brings the machine's new name.
+    if (reads === 2) {
+      held.push(route);
+      return;
+    }
+    return route.fulfill({ json: [machine(1, reads >= 3 ? { name: 'Machine 1 renamed' } : {})] });
+  });
+  await page.route('**/api/v1/operations/usage', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 201, json: { id: reads, equipment_id: 1, site_id: 7, date: '2026-12-13', hours: 1, fuel_liters: 1 } })
+      : route.fulfill({ json: { items: [], total_hours: 0, total_fuel_liters: 0 } }),
+  );
+  await page.goto('/operations');
+  for (let i = 0; i < 2; i++) {
+    await cards(page).first().getByRole('button', { name: 'Log hours' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log hours and fuel' });
+    await dialog.getByLabel('Hours worked').fill('1');
+    await dialog.getByLabel('Fuel (liters)').fill('1');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(card(page, 'Machine 1 renamed')).toHaveCount(1);
+  await held[0].fulfill({ json: [machine(1)] });
+  await page.waitForTimeout(300);
+  await expect(card(page, 'Machine 1 renamed')).toHaveCount(1);
+});
+
+test('the board shows a loading state while the machines load', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await mockOps(page, { equipment: [machine(1)] });
+  await page.route('**/api/v1/equipment', async (route) => {
+    await gate;
+    await route.fulfill({ json: [machine(1)] });
+  });
+  await page.goto('/operations');
+  await expect(page.getByRole('status', { name: 'Loading machines' }).or(page.getByLabel('Loading machines'))).toBeVisible();
+  release();
+  await expect(cards(page)).toHaveCount(1);
+});
+
+test('an operator who opens the app lands on the Today board', async ({ page }) => {
+  await mockOps(page, { equipment: [machine(1)] });
+  // Sign in as the operator, then open the app's root: the redirect, not the test, picks the page.
+  const headers = await authHeaders(page.request, 'operator');
+  await page.goto('/login');
+  await page.evaluate((token) => localStorage.setItem('fleet.access_token', token), headers.Authorization.slice(7));
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/operations$/);
+  await expect(cards(page)).toHaveCount(1);
+});
+
+test('a recorded answer stands apart from its row and is announced once', async ({ page }) => {
+  const dialog = await openCheck(page);
+  await holdToConfirm(answer(dialog, 'Brakes', 'Not OK'));
+  const brakes = row(dialog, 'Brakes');
+  await expect(brakes).toHaveAttribute('data-answer', 'bad');
+  // What a screen reader gets (the icon is hidden): said once, not twice like the button.
+  await expect(brakes.getByTestId('answer-state')).toMatchAriaSnapshot('- text: "Recorded: Not OK"');
+  const backgrounds = await brakes.evaluate((element) => {
+    const pressed = element.querySelector('[aria-pressed="true"]')!;
+    return [getComputedStyle(element).backgroundColor, getComputedStyle(pressed).backgroundColor];
+  });
+  expect(backgrounds[1]).not.toBe(backgrounds[0]);
 });

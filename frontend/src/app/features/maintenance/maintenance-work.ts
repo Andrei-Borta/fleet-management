@@ -137,9 +137,12 @@ export class MaintenanceWork {
   protected readonly plannedRows = computed(() =>
     this.byStatus('planned').filter((item) => this.matches(item.equipment_id, item.kind)),
   );
-  protected readonly dueRows = computed(() =>
+  private readonly dueRows = computed(() =>
     this.unplannedDue().filter((item) => this.matches(item.equipment_id, 'revision')),
   );
+  /** Overdue machines with no revision lead the Planned column; ones merely due come last. */
+  protected readonly overdueRows = computed(() => this.dueRows().filter((item) => item.overdue));
+  protected readonly dueSoonRows = computed(() => this.dueRows().filter((item) => !item.overdue));
   private readonly doneAll = computed(() =>
     this.interventions()
       .filter((item) => item.status === 'done' && this.matches(item.equipment_id, item.kind))

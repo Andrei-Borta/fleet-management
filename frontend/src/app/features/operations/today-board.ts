@@ -31,7 +31,7 @@ import { localToday, TodayState, todayStatus, TodayStatus } from './today-status
 
 const PAGE_SIZE = 20;
 /** Status sort: what still needs doing first. */
-const STATE_ORDER: Record<TodayState, number> = { not_checked: 0, blocked: 1, checked: 2 };
+const STATE_ORDER: Record<TodayState, number> = { not_checked: 0, blocked: 1, in_workshop: 2, checked: 3 };
 
 export interface TodayRow {
   machine: Equipment;
@@ -173,8 +173,12 @@ export class TodayBoard {
     this.midnight = setTimeout(() => this.load(true), next.getTime() - now.getTime());
   }
 
+  /** Numbers each load, so only the newest one's answer is used (a slow one can land last). */
+  private loadSeq = 0;
+
   load(quiet = false): void {
     const day = localToday();
+    const seq = ++this.loadSeq;
     this.scheduleMidnight();
     if (!quiet) this.loading.set(true);
     this.failed.set(false);
@@ -186,10 +190,13 @@ export class TodayBoard {
     })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.loading.set(false)),
+        finalize(() => {
+          if (seq === this.loadSeq) this.loading.set(false);
+        }),
       )
       .subscribe({
         next: ({ machines, checklists, usage, sites }) => {
+          if (seq !== this.loadSeq) return;
           this.day.set(day);
           this.machines.set(machines);
           this.checklists.set(checklists);
@@ -197,7 +204,7 @@ export class TodayBoard {
           this.sites.set(sites);
         },
         error: () => {
-          if (!quiet) this.failed.set(true);
+          if (!quiet && seq === this.loadSeq) this.failed.set(true);
         },
       });
   }
