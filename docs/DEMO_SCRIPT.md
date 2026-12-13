@@ -17,9 +17,10 @@ site costs show what the repair did to the budget.
 | 4:15–4:45 | Fleet manager | 8. Site costs: the repair pushes Pipera further over budget |
 | 4:45–5:00 | – | 9. Wrap-up |
 
-The video has **no voice-over**: each scene has timed subtitles (34 cues, at most two lines of about
-45 characters, 5–12 s each). The same cues are in [`demo-subtitles.srt`](demo-subtitles.srt), ready to
-import into the video editor. Every name and number below comes from a dry run on a fresh seed on
+The video has a **voice-over and subtitles**. The narration for each scene is in
+[`DEMO_VOICEOVER.md`](DEMO_VOICEOVER.md), written for a text-to-speech voice. The subtitles are short
+captions of the key points (34 cues, at most two lines of about 45 characters, 5–12 s each), in
+[`demo-subtitles.srt`](demo-subtitles.srt), ready to import into the video editor. Every name and number below comes from a dry run on a fresh seed on
 13 Dec 2026 (see [Dry run](#dry-run)). The screenshots in [`images/`](images) come from the same run.
 
 ---
@@ -51,7 +52,9 @@ import into the video editor. Every name and number below comes from a dry run o
    shows a hint. Hold until the button's fill completes, then let go.
 7. **Do not touch the data before recording.** Each scene relies on what the previous one created. To
    retake from the start, stop the simulator, reseed and start it again.
-8. **Recording.** 1080p, no audio needed. Record each scene as its own clip.
+8. **Recording.** 1080p, no audio needed. Record each scene as its own clip, then generate each
+   scene's voice-over from [`DEMO_VOICEOVER.md`](DEMO_VOICEOVER.md) and lay it under its clip. If the
+   audio and the clicks drift apart, slow your mouse rather than speeding up the voice.
 9. **Subtitles.** Import `docs/demo-subtitles.srt`, then nudge each cue to the moment its click happens.
    Leave the bottom ~15% of the frame free of important UI (the subtitles sit there).
 
