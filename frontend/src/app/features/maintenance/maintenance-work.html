@@ -99,6 +99,12 @@
       <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
     </div>
   } @else {
+    @if (dueFailed()) {
+      <p class="due-note" role="status">
+        <span class="material-symbols-rounded" aria-hidden="true">info</span>Service due could not be loaded.
+        <button mat-button class="compact" type="button" (click)="load(true)">Try again</button>
+      </p>
+    }
     @if (defectRows().length) {
       <section class="work-section" aria-labelledby="work-defects">
         <h2 id="work-defects" class="section-title">

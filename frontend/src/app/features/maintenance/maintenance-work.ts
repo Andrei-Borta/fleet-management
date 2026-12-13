@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { finalize, forkJoin, Subscription, switchMap } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of, Subscription, switchMap } from 'rxjs';
 
 import { asConflict } from '../../core/api-error';
 import { NotificationService } from '../../core/notification.service';
@@ -74,6 +74,8 @@ export class MaintenanceWork {
   protected readonly interventions = signal<Intervention[]>([]);
   protected readonly defects = signal<Defect[]>([]);
   protected readonly due = signal<DueEquipment[]>([]);
+  /** The last due list could not be read: the work still shows, without fresh service facts. */
+  protected readonly dueFailed = signal(false);
   private readonly machines = signal(new Map<number, Equipment>());
 
   protected readonly search = signal('');
@@ -150,26 +152,35 @@ export class MaintenanceWork {
     this.request?.unsubscribe();
     if (!quiet) this.loading.set(true);
     this.failed.set(false);
+    let dueError: unknown = null;
     this.request = this.api
       .due()
       .pipe(
-        switchMap((due) => {
-          this.due.set(due);
-          return forkJoin({
+        // A planner hiccup must not hide the defects and the work: keep the last due list instead.
+        catchError((error: unknown) => {
+          dueError = error;
+          return of(null);
+        }),
+        switchMap((due) =>
+          forkJoin({
             interventions: this.api.interventions(),
             defects: this.api.openDefects(),
             equipment: this.equipmentApi.list(),
-          });
-        }),
+          }).pipe(map((work) => ({ ...work, due }))),
+        ),
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ interventions, defects, equipment }) => {
+        next: ({ interventions, defects, equipment, due }) => {
+          // All four together, so a new due list never meets the old work (no stale Plan now).
           this.interventions.set(interventions);
           this.defects.set(defects);
           this.machines.set(new Map(equipment.map((item) => [item.id, item])));
-          then?.();
+          if (due) this.due.set(due);
+          this.dueFailed.set(!due);
+          if (dueError && failed) failed(dueError);
+          else then?.();
         },
         error: (error: unknown) => {
           if (failed) failed(error);

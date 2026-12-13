@@ -400,6 +400,43 @@ test('reloads service due after an intervention changes status', async ({ page }
   await page.getByRole('button', { name: 'Start intervention 10' }).click();
   await reload;
   await expect(card(page, 'In progress', 'Liebherr crane').getByTestId('service-fact')).toBeVisible();
+  // The machine's revision is in progress, so it is not offered for planning again.
+  await expect(page.getByRole('button', { name: 'Plan now for Liebherr crane' })).toHaveCount(0);
+});
+
+test('sorts open defects by severity, then the oldest report first', async ({ page }) => {
+  const state = await mockApi(page);
+  // The API order is medium, critical (new), critical (old): the page must reorder it.
+  state.defects.reverse();
+  state.defects.push({
+    id: 9,
+    equipment_id: 2,
+    description: 'Brake line chafed',
+    severity: 'critical',
+    status: 'open',
+    reported_at: '2026-10-01T08:00:00Z',
+    resolved_at: null,
+  });
+  await page.goto('/maintenance');
+
+  const defects = section(page, 'Open defects').getByRole('listitem');
+  await expect(defects).toHaveCount(3);
+  await expect(defects.nth(0)).toContainText('Brake line chafed');
+  await expect(defects.nth(1)).toContainText('Hydraulic leak on boom');
+  await expect(defects.nth(2)).toContainText('Seat belt frayed');
+});
+
+test('a failed service-due request still shows the work', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/v1/maintenance/due*', (route) =>
+    route.fulfill({ status: 409, json: { detail: 'Equipment is being updated. Try again.' } }),
+  );
+  await page.goto('/maintenance');
+
+  await expect(card(page, 'Open defects', 'Hydraulic leak on boom')).toBeVisible();
+  await expect(card(page, 'Planned', 'Liebherr crane')).toBeVisible();
+  await expect(page.getByText('Service due could not be loaded.')).toBeVisible();
+  await expect(page.getByText('Maintenance could not be loaded.')).toHaveCount(0);
 });
 
 test('explains invalid parts and labour inline', async ({ page }) => {
