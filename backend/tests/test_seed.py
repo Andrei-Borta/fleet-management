@@ -24,7 +24,8 @@ from app.modules.maintenance.rules import is_service_due
 from app.modules.operations.models import UsageLog
 from app.modules.reservations.models import Reservation, ReservationStatus
 from app.modules.sites.models import Site
-from seed import ANCHOR, seed
+from app.modules.users.models import User
+from seed import ANCHOR, DEMO_PASSWORD, seed
 from seed_geo import DEPOT_NAME, ROUTES, SITE_AREAS
 
 EXPECTED = {
@@ -133,6 +134,62 @@ def test_seed_reset_removes_existing_fleet_data(db: Session) -> None:
 
     assert count(db, Site) == EXPECTED["sites"]
     assert count(db, Equipment) == EXPECTED["equipment"]
+
+
+DEMO_ACCOUNTS = {
+    "fleet@demo.ro": ("Fleet Manager", Role.FLEET_MANAGER),
+    "site@demo.ro": ("Site Manager", Role.SITE_MANAGER),
+    "mechanic@demo.ro": ("Mechanic", Role.MECHANIC),
+    "operator@demo.ro": ("Operator", Role.OPERATOR),
+}
+
+
+def test_seed_reset_leaves_only_the_demo_accounts_as_seeded(db: Session) -> None:
+    from pwdlib import PasswordHash
+
+    hasher = PasswordHash.recommended()
+    seed(db, reset=True)
+    db.add(
+        User(
+            email="account-leftover@example.test",
+            full_name="Account to manage",
+            role=Role.OPERATOR,
+            password_hash=hasher.hash("initial-demo-password"),
+        )
+    )
+    operator = db.scalars(select(User).where(User.email == "operator@demo.ro")).one()
+    operator.full_name = "Renamed by a test"
+    operator.role = Role.MECHANIC
+    operator.is_active = False
+    operator.password_hash = hasher.hash("changed-password")
+    db.commit()
+
+    seed(db, reset=True)
+    db.expire_all()
+
+    users = {user.email: user for user in db.scalars(select(User)).all()}
+    assert set(users) == set(DEMO_ACCOUNTS)
+    for email, (name, role) in DEMO_ACCOUNTS.items():
+        user = users[email]
+        assert (user.full_name, user.role, user.is_active) == (name, role, True)
+        assert hasher.verify(DEMO_PASSWORD, user.password_hash)
+
+
+def test_seed_without_reset_keeps_other_accounts(db: Session) -> None:
+    seed(db, reset=True)
+    db.add(
+        User(
+            email="teammate@example.test",
+            full_name="Teammate",
+            role=Role.MECHANIC,
+            password_hash="x",
+        )
+    )
+    db.commit()
+
+    assert seed(db) == {}
+
+    assert db.scalars(select(User).where(User.email == "teammate@example.test")).one()
 
 
 def machines_by_serial(db: Session) -> dict[str, Equipment]:
